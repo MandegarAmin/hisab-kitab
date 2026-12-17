@@ -6,6 +6,6 @@
 //
 // Leave both empty to run in local mode (no accounts, data in this browser only).
 window.HISAB_CONFIG = {
-  supabaseUrl: "",
+  supabaseUrl: "https://esjkelbghtnabyzjmuob.supabase.co",
   supabaseAnonKey: "sb_publishable_GXePKFWuPGp5d-gneiK5Bg_ZWzcMxTv",
 };
