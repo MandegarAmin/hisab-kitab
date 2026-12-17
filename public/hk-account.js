@@ -16,6 +16,12 @@
     ".hkacc-btn:hover{border-color:#fff;transform:scale(1.04)}",
     ".hkacc-av{width:100%;height:100%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;background-size:cover;background-position:center}",
     ".top.hkl > .hkacc,.top.hkl > .hright{position:absolute;z-index:3}",
+    // Night-mode switch at the same height as the Synced pill.
+    ".top .thsw{width:50px;height:var(--hksh,28px)}",
+    ".top .thsw .knob{top:2px;left:2px;width:calc(var(--hksh,28px) - 6px);height:calc(var(--hksh,28px) - 6px)}",
+    ".top .thsw[aria-checked=true] .knob{transform:translateX(calc(50px - var(--hksh,28px)))}",
+    ".top .thsw svg{width:13px;height:13px}",
+    ".top .thsw .st:nth-of-type(1){left:10px;top:7px}.top .thsw .st:nth-of-type(2){left:17px;top:15px}.top .thsw .st:nth-of-type(3){left:7px;top:17px}",
     "@media(max-width:760px){.hkacc-btn{width:38px;height:38px}}",
     ".hkp-avrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}",
     ".hkp-av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:24px;font-weight:700;background-size:cover;background-position:center;border:1px solid var(--line)}",
@@ -84,6 +90,8 @@
   }
   function layout() {
     if (!top || !toprow || !hright || !msw) return;
+    var sp = document.getElementById("sync");
+    if (sp && sp.offsetHeight >= 20) document.documentElement.style.setProperty("--hksh", sp.offsetHeight + "px");
     var cs = getComputedStyle(top);
     var edgeR = parseFloat(cs.paddingRight) || 16;
     var hTop = top.getBoundingClientRect().top;
@@ -93,7 +101,7 @@
     hright.style.right = px(edgeR);
     var tr = toprow.getBoundingClientRect();
     hright.style.top = px(tr.top - hTop + (tr.height - hright.offsetHeight) / 2);
-    if (brand && hits(hright, brand, 12)) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
+    if ((brand && hits(hright, brand, 12)) || matchMedia("(max-width:460px)").matches) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
     // Profile picture: right edge of the page, level with the month switcher.
     if (wrap.parentNode !== top) top.appendChild(wrap);
     wrap.style.position = ""; wrap.style.right = px(edgeR);
@@ -108,7 +116,7 @@
       if (hright.parentNode === top) {
         var tr2 = toprow.getBoundingClientRect();
         hright.style.top = px(tr2.top - hTop + (tr2.height - hright.offsetHeight) / 2);
-        if (brand && hits(hright, brand, 12)) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
+        if ((brand && hits(hright, brand, 12)) || matchMedia("(max-width:460px)").matches) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
       }
     }
   }
@@ -361,10 +369,22 @@
   // so the badge sits in an empty strip below the tabs instead of covering them.
   var bcss = document.createElement("style");
   bcss.textContent = [
+    // Phones and small tablets keep the bottom tab bar, with a strip under it for the badge.
+    "@media screen and (max-width:899px){",
     "html.hk-badge .tabs{padding-bottom:calc(6px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
     "html.hk-badge .fab{bottom:calc(84px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
     "html.hk-badge .toast{bottom:calc(90px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
     "html.hk-badge main{padding-bottom:calc(110px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
+    "}",
+    // Wider screens: the tabs become a sidebar on the left, below the header.
+    "@media screen and (min-width:900px){",
+    "html .tabs{top:var(--hh,116px);bottom:0;right:auto;width:92px;grid-template-columns:1fr;grid-auto-rows:min-content;align-content:start;gap:4px;border-top:0;border-right:1px solid var(--line);padding:14px 6px calc(14px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}",
+    "html .tabs a{min-height:64px;padding:8px 0;border-radius:12px}",
+    "html .tabs a:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}",
+    "html main{margin-left:max(92px,calc((100vw - 1100px) / 2));margin-right:auto;padding-bottom:calc(40px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
+    "html .fab{bottom:calc(84px + env(safe-area-inset-bottom))}",
+    "html .toast{bottom:calc(28px + env(safe-area-inset-bottom))}",
+    "}",
   ].join("\n");
   document.head.appendChild(bcss);
   function findBadge() {

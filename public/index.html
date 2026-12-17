@@ -884,7 +884,7 @@ function show(){
   const h=location.hash.slice(1);view=["month","year","goals","todo","budgets"].includes(h)?h:"month";
   for(const v of ["month","year","goals","todo","budgets"])$("v-"+v).classList.toggle("show",v===view);
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
-  $("msw").style.display=view==="budgets"?"none":"";$("mmon").hidden=view==="year";$("fab").hidden=view!=="month";
+  $("msw").style.visibility=view==="budgets"?"hidden":"";$("mmon").hidden=view==="year";$("fab").hidden=view!=="month";
   render();
 }
 function render(){
