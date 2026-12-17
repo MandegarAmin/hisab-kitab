@@ -293,7 +293,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
       <div class="card" id="hk-acct">
         <h2>Account</h2>
         <div class="small">Signed in as <b id="hk-acct-email" style="color:var(--ink)"></b>. Your data is saved to your account, so it matches on every device you sign in from. Other users can't see it; the app administrator can view it for support.</div>
-        <div class="row2"><a class="btn" id="hk-admin" href="admin.html" style="text-decoration:none;display:none">Admin</a><button class="btn" id="hk-signout" type="button">Sign out</button></div>
+        <div class="row2"><button class="btn" id="hk-manage" type="button">Manage account</button><button class="btn" id="hk-signout" type="button">Sign out</button></div>
       </div>
       <div class="card" id="deskcard" hidden>
         <h2>Desktop app</h2>
@@ -769,7 +769,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=new Intl.NumberFormat(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const nf0=new Intl.NumberFormat(undefined,{maximumFractionDigits:0});
-const money=v=>Math.abs(v)<0.005?"–":(v<0?"(":"")+nf.format(Math.abs(v))+(v<0?")":"");
+const money=v=>Math.abs(v)<0.005?"–":(v<0?"(":"")+(window.HK_CUR?window.HK_CUR+" ":"")+nf.format(Math.abs(v))+(v<0?")":"");
 const pct=v=>!isFinite(v)||Math.abs(v)<0.0005?"–":(v*100).toFixed(1)+"%";
 const parseAmt=s=>{const v=parseFloat(String(s).replace(/[^0-9.\-]/g,""));return isFinite(v)?Math.round(v*100)/100:NaN};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
@@ -2138,5 +2138,6 @@ addEventListener("keydown",e=>{if(!open)return;const tg=e.target;if(tg&&tg!==doc
 render();
 }
 </script>
+<script src="hk-account.js"></script>
 </body>
 </html>

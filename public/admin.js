@@ -76,7 +76,7 @@
     const q = $("user-search").value.trim().toLowerCase();
     const tb = $("users");
     tb.replaceChildren();
-    for (const u of users.filter((u) => !q || (u.email || "").toLowerCase().includes(q))) {
+    for (const u of users.filter((u) => !q || (u.email || "").toLowerCase().includes(q) || (u.name || "").toLowerCase().includes(q))) {
       const status = [];
       if (u.admin) status.push("Admin");
       if (u.banned) status.push("Disabled");
@@ -105,7 +105,7 @@
       }
 
       tb.append(el("tr", {},
-        el("td", { textContent: u.email + (u.id === me.id ? " (you)" : "") }),
+        el("td", {}, el("div", { textContent: (u.name || "—") + (u.id === me.id ? " (you)" : "") }), el("div", { className: "hint", style: "margin:0", textContent: u.email })),
         el("td", { textContent: fmtDay(u.created_at) }),
         el("td", { textContent: fmtDate(u.last_sign_in_at) }),
         el("td", { className: "num", textContent: String(u.months) }),
@@ -149,7 +149,7 @@
   async function viewUser(u) {
     const d = await run(() => api("viewUserData", { userId: u.id }));
     if (!d) return;
-    $("viewer-title").textContent = `Data for ${d.email}`;
+    $("viewer-title").textContent = `Data for ${d.name ? d.name + " (" + d.email + ")" : d.email}`;
     $("viewer-summary").textContent = `${d.months.length} month(s) with data · ${d.openTasks} open task(s) · ${d.subscriptions} subscription(s) · last change ${d.lastUpdated ? fmtDate(d.lastUpdated) : "never"}`;
     $("viewer-months").replaceChildren(...(d.months.length ? d.months.map((m) => el("tr", {},
       el("td", { textContent: m.month }),
@@ -178,6 +178,7 @@
     create_user: "Created user", invite_user: "Invited user", delete_user: "Deleted user",
     disable_user: "Disabled user", enable_user: "Enabled user", send_password_reset: "Sent password reset",
     grant_admin: "Made admin", revoke_admin: "Removed admin", view_user_data: "Viewed data",
+    delete_own_account: "Deleted own account",
   };
   async function loadAudit() {
     const rows = await api("auditLog");

@@ -1,7 +1,7 @@
 // POST /.netlify/functions/admin  { action, ...params }
 // Authorization: Bearer <the signed-in user's Supabase access token>
 import { createClient } from "@supabase/supabase-js";
-import { HttpError, requireAdmin, handleAction } from "../lib/admin-core.mjs";
+import { HttpError, requireAdmin, requireUser, deleteSelf, handleAction } from "../lib/admin-core.mjs";
 
 export default async (req, context) => {
   if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405 });
@@ -20,6 +20,10 @@ export default async (req, context) => {
   try {
     let body;
     try { body = await req.json(); } catch { throw new HttpError(400, "Invalid JSON."); }
+    if (body?.action === "deleteSelf") {
+      const user = await requireUser(db, req.headers.get("authorization"));
+      return Response.json({ data: await deleteSelf(db, user) });
+    }
     const admin = await requireAdmin(db, req.headers.get("authorization"));
     const siteUrl = (context?.site?.url || new URL(req.url).origin).replace(/\/$/, "") + "/login.html";
     const result = await handleAction(db, admin, body, { siteUrl });

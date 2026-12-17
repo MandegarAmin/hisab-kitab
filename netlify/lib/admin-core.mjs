@@ -37,6 +37,7 @@ const summarize = (u, admins, usage) => {
   return {
     id: u.id,
     email: u.email,
+    name: (u.user_metadata && u.user_metadata.full_name) || "",
     created_at: u.created_at,
     last_sign_in_at: u.last_sign_in_at ?? null,
     confirmed: Boolean(u.email_confirmed_at || u.confirmed_at),
@@ -96,13 +97,30 @@ async function audit(db, admin, action, target, details) {
   }));
 }
 
-// Authenticate the caller and confirm they are an admin.
-export async function requireAdmin(db, authHeader) {
+// Authenticate the caller (any signed-in user).
+export async function requireUser(db, authHeader) {
   const token = (authHeader || "").replace(/^Bearer\s+/i, "");
   if (!token) throw new HttpError(401, "Not signed in.");
   const { data, error } = await db.auth.getUser(token);
   if (error || !data?.user) throw new HttpError(401, "Your session has expired. Sign in again.");
-  const user = data.user;
+  return data.user;
+}
+
+// A signed-in user deletes their own account and all its data.
+// The last remaining admin can't, so the app always keeps one admin.
+export async function deleteSelf(db, user) {
+  const admins = await adminIds(db);
+  if (admins.has(user.id) && admins.size <= 1) {
+    throw new HttpError(400, "You're the only admin. Make someone else an admin before deleting your account.");
+  }
+  await audit(db, { id: user.id, email: user.email }, "delete_own_account", user);
+  must(await db.auth.admin.deleteUser(user.id));
+  return { ok: true };
+}
+
+// Authenticate the caller and confirm they are an admin.
+export async function requireAdmin(db, authHeader) {
+  const user = await requireUser(db, authHeader);
   const row = must(await db.from("admins").select("user_id").eq("user_id", user.id).maybeSingle());
   if (!row) throw new HttpError(403, "Admins only.");
   return { id: user.id, email: user.email };
@@ -213,6 +231,8 @@ export async function handleAction(db, admin, body, { siteUrl } = {}) {
       const todo = byKey.todo || {};
       return {
         email: target.email,
+        name: target.user_metadata?.full_name || "",
+        dob: target.user_metadata?.dob || "",
         months,
         latestMonth: months[0]?.month || null,
         latestExpenses: (latest?.tx || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))

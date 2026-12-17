@@ -30,6 +30,9 @@
   }
   window.HK_UID = user.id;
   window.HK_EMAIL = user.email || "";
+  // Optional currency symbol from the user's profile (Manage account).
+  var cur = (user.user_metadata && user.user_metadata.currency) || "";
+  window.HK_CUR = String(cur).trim().slice(0, 5);
 
   var client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
   window.HK_SUPABASE = client;
@@ -125,21 +128,9 @@
     use: async function (name) { return Object.prototype.hasOwnProperty.call(api, name) ? api[name] : null; },
   };
 
-  // ---------- Account card (Budgets tab) ----------
   window.HK_signOut = async function () {
     try { await client.auth.signOut(); } catch (e) { /* fall through */ }
     location.replace("login.html");
   };
 
-  document.addEventListener("DOMContentLoaded", async function () {
-    var em = document.getElementById("hk-acct-email");
-    if (em) em.textContent = user.email || "";
-    var so = document.getElementById("hk-signout");
-    if (so) so.onclick = window.HK_signOut;
-    try {
-      var r = await client.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
-      var link = document.getElementById("hk-admin");
-      if (link && r.data) link.style.display = "";
-    } catch (e) { /* not an admin */ }
-  });
 })();

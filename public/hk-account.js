@@ -1,0 +1,267 @@
+// Account menu in the header (top right) and the "Manage account" sheet.
+// Profile details (name, date of birth, currency symbol) live in the user's own
+// Supabase auth profile (user_metadata), which only that user and admins can see.
+(function () {
+  var client = window.HK_SUPABASE;
+  if (!client) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var user = null;
+  var isAdmin = false;
+
+  var css = document.createElement("style");
+  css.textContent = [
+    ".hkacc{position:relative;flex:none}",
+    ".hkacc-btn{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 3px;border-radius:99px;border:1px solid rgb(255 255 255 / .22);background:rgb(255 255 255 / .14);color:#fff;font-size:14px;font-weight:600;max-width:210px;transition:background .15s}",
+    ".hkacc-btn:hover{background:rgb(255 255 255 / .22)}",
+    ".hkacc-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:12px;font-weight:700;flex:none;letter-spacing:.02em}",
+    ".hkacc-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".hkacc-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;flex:none;opacity:.8}",
+    "@media(max-width:760px){.hkacc-nm,.hkacc-btn svg{display:none}.hkacc-btn{padding:0 3px;width:34px;justify-content:center}}",
+    ".hkacc-menu{position:fixed;z-index:40;min-width:240px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgb(0 0 0 / .22);padding:6px;display:none}",
+    ".hkacc-menu.show{display:block}",
+    ".hkacc-who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;display:grid;gap:2px}",
+    ".hkacc-who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".hkacc-who span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".hkacc-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 12px;border-radius:10px;text-align:left}",
+    ".hkacc-item:hover,.hkacc-item:focus-visible{background:var(--bg)}",
+    ".hkacc-item svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;flex:none;color:var(--mute)}",
+    ".hkacc-item.out{color:var(--bad)}.hkacc-item.out svg{color:var(--bad)}",
+    "#hkprof .sheet h3{font-size:15px;margin:18px 0 8px;font-weight:600}",
+    "#hkprof .sheet h3:first-of-type{margin-top:4px}",
+    "#hkprof .note{font-size:13px;color:var(--mute);margin:-4px 0 10px}",
+    "#hkprof .ok{color:var(--ok);font-size:14px;min-height:20px}",
+    "#hkprof .sec{border-top:1px solid var(--line);margin-top:14px;padding-top:2px}",
+    "#hkprof .row2 .btn{flex:1;justify-content:center}",
+    "@media(min-width:700px){#hkprof{align-items:center}#hkprof .sheet{border-radius:22px}}",
+  ].join("\n");
+  document.head.appendChild(css);
+
+  var ICON = {
+    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
+    out: '<svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>',
+    down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  };
+
+  function displayName() {
+    var n = (user && user.user_metadata && user.user_metadata.full_name) || "";
+    return n.trim() || (user && user.email ? user.email.split("@")[0] : "Account");
+  }
+  function initials() {
+    var n = (user && user.user_metadata && user.user_metadata.full_name || "").trim();
+    if (n) { var p = n.split(/\s+/); return ((p[0][0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
+    return (user && user.email ? user.email[0] : "?").toUpperCase();
+  }
+
+  // ---------- Header button + menu ----------
+  var wrap = document.createElement("div");
+  wrap.className = "hkacc";
+  wrap.innerHTML =
+    '<button type="button" class="hkacc-btn" id="hkacc-btn" aria-haspopup="menu" aria-expanded="false"><span class="hkacc-av" id="hkacc-av"></span><span class="hkacc-nm" id="hkacc-nm"></span>' + ICON.down + '</button>' +
+    '<div class="hkacc-menu" id="hkacc-menu" role="menu">' +
+    '<div class="hkacc-who"><b id="hkacc-mn"></b><span id="hkacc-me"></span></div>' +
+    '<button type="button" class="hkacc-item" role="menuitem" id="hkacc-manage">' + ICON.user + 'Manage account</button>' +
+    '<a class="hkacc-item" role="menuitem" id="hkacc-admin" href="admin.html" hidden>' + ICON.shield + 'Admin</a>' +
+    '<button type="button" class="hkacc-item out" role="menuitem" id="hkacc-out">' + ICON.out + 'Sign out</button>' +
+    '</div>';
+  var hright = document.querySelector(".top .hright");
+  if (hright) hright.appendChild(wrap);
+
+  function renderHeader() {
+    $("hkacc-av").textContent = initials();
+    $("hkacc-nm").textContent = displayName();
+    $("hkacc-mn").textContent = displayName();
+    $("hkacc-me").textContent = user ? user.email : "";
+    $("hkacc-btn").title = user ? user.email : "";
+    $("hkacc-admin").hidden = !isAdmin;
+    var em = $("hk-acct-email"); if (em) em.textContent = user ? user.email : "";
+  }
+
+  function setMenu(open) {
+    if (open) {
+      // The header clips its children, so place the menu against the viewport.
+      var r = $("hkacc-btn").getBoundingClientRect(), m = $("hkacc-menu");
+      m.style.top = Math.round(r.bottom + 8) + "px";
+      m.style.right = Math.max(8, Math.round(document.documentElement.clientWidth - r.right)) + "px";
+    }
+    $("hkacc-menu").classList.toggle("show", open);
+    $("hkacc-btn").setAttribute("aria-expanded", String(open));
+  }
+  $("hkacc-btn").onclick = function (e) { e.stopPropagation(); setMenu(!$("hkacc-menu").classList.contains("show")); };
+  document.addEventListener("click", function (e) { if (!wrap.contains(e.target)) setMenu(false); });
+  window.addEventListener("resize", function () { setMenu(false); });
+  window.addEventListener("scroll", function () { setMenu(false); }, { passive: true });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { setMenu(false); closeProf(); } });
+  $("hkacc-out").onclick = function () { window.HK_signOut(); };
+  $("hkacc-manage").onclick = function () { setMenu(false); openProf(); };
+  var so = $("hk-signout"); if (so) so.onclick = function () { window.HK_signOut(); };
+  var mg = $("hk-manage"); if (mg) mg.onclick = function () { openProf(); };
+
+  // ---------- Manage account sheet ----------
+  var scrim = document.createElement("div");
+  scrim.className = "scrim";
+  scrim.id = "hkprof";
+  scrim.innerHTML =
+    '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hkp-title"><div class="grab"></div>' +
+    '<h2 id="hkp-title" style="text-align:center">Manage account</h2>' +
+
+    '<form id="hkp-profile" novalidate><h3>Profile</h3>' +
+    '<label class="fld">Full name<input id="hkp-name" maxlength="80" autocomplete="name"></label>' +
+    '<div class="two"><label class="fld">Date of birth<input id="hkp-dob" type="date"></label>' +
+    '<label class="fld">Currency symbol<input id="hkp-cur" maxlength="5" placeholder="e.g. Rs, $, €" autocomplete="off"></label></div>' +
+    '<div class="note">The currency symbol is shown in front of amounts in the app and your PDFs.</div>' +
+    '<div class="err" id="hkp-perr"></div><div class="ok" id="hkp-pok"></div>' +
+    '<div class="acts"><span></span><button type="submit" class="btn pri">Save profile</button></div></form>' +
+
+    '<div class="sec"><h3>Appearance</h3>' +
+    '<label class="fld">Theme on this device<select id="hkp-theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my device</option></select></label></div>' +
+
+    '<form class="sec" id="hkp-email" novalidate><h3>Email</h3>' +
+    '<label class="fld">Email address<input id="hkp-em" type="email" autocomplete="email"></label>' +
+    '<div class="note">We\'ll send a confirmation link to the new address. The change happens once you click it.</div>' +
+    '<div class="err" id="hkp-eerr"></div><div class="ok" id="hkp-eok"></div>' +
+    '<div class="acts"><span></span><button type="submit" class="btn">Change email</button></div></form>' +
+
+    '<form class="sec" id="hkp-pw" novalidate><h3>Password</h3>' +
+    '<div class="two"><label class="fld">New password<input id="hkp-pw1" type="password" autocomplete="new-password" minlength="6"></label>' +
+    '<label class="fld">Repeat new password<input id="hkp-pw2" type="password" autocomplete="new-password" minlength="6"></label></div>' +
+    '<div class="err" id="hkp-wer"></div><div class="ok" id="hkp-wok"></div>' +
+    '<div class="acts"><span></span><button type="submit" class="btn">Change password</button></div></form>' +
+
+    '<div class="sec"><h3>Your data</h3>' +
+    '<div class="note">Download everything saved in your account as a JSON file.</div>' +
+    '<div class="row2"><button type="button" class="btn" id="hkp-export">Download my data</button></div>' +
+    '<div class="ok" id="hkp-xok"></div></div>' +
+
+    '<div class="sec"><h3>Delete account</h3>' +
+    '<div class="note">Permanently deletes your account and everything in it. This can\'t be undone.</div>' +
+    '<div class="row2"><button type="button" class="btn dan" id="hkp-del">Delete my account…</button></div>' +
+    '<div class="delbox" id="hkp-delbox" hidden><div>Type <b>DELETE</b> to confirm. Your account and all your data will be removed.</div>' +
+    '<input id="hkp-delconf" autocomplete="off" style="height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px">' +
+    '<div class="err" id="hkp-derr" style="min-height:0"></div>' +
+    '<div class="r" style="display:flex;gap:8px"><button type="button" class="btn dan" id="hkp-delgo">Delete everything</button><button type="button" class="btn" id="hkp-delno">Cancel</button></div></div></div>' +
+
+    '<div class="acts" style="margin-top:16px"><button type="button" class="btn" id="hkp-out">Sign out</button><span style="flex:1"></span><button type="button" class="btn pri" id="hkp-close">Done</button></div>' +
+    '</div>';
+  document.body.appendChild(scrim);
+
+  var lastFocus = null;
+  function openProf() {
+    lastFocus = document.activeElement;
+    var m = (user && user.user_metadata) || {};
+    $("hkp-name").value = m.full_name || "";
+    $("hkp-dob").value = m.dob || "";
+    $("hkp-dob").max = new Date().toISOString().slice(0, 10);
+    $("hkp-cur").value = m.currency || "";
+    $("hkp-em").value = user ? user.email : "";
+    $("hkp-pw1").value = ""; $("hkp-pw2").value = "";
+    var th = null; try { th = localStorage.getItem("hk-theme"); } catch (e) { /* ignore */ }
+    $("hkp-theme").value = th === "dark" || th === "light" ? th : "system";
+    ["hkp-perr", "hkp-pok", "hkp-eerr", "hkp-eok", "hkp-wer", "hkp-wok", "hkp-xok", "hkp-derr"].forEach(function (id) { $(id).textContent = ""; });
+    $("hkp-delbox").hidden = true;
+    scrim.classList.add("show");
+    setTimeout(function () { $("hkp-name").focus(); }, 60);
+  }
+  function closeProf() {
+    if (!scrim.classList.contains("show")) return;
+    scrim.classList.remove("show");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  scrim.addEventListener("click", function (e) { if (e.target === scrim) closeProf(); });
+  $("hkp-close").onclick = closeProf;
+  $("hkp-out").onclick = function () { window.HK_signOut(); };
+
+  $("hkp-profile").onsubmit = async function (e) {
+    e.preventDefault();
+    $("hkp-perr").textContent = ""; $("hkp-pok").textContent = "";
+    var dob = $("hkp-dob").value;
+    if (dob && (dob > new Date().toISOString().slice(0, 10) || dob < "1900-01-01")) { $("hkp-perr").textContent = "Enter a real date of birth."; return; }
+    var cur = $("hkp-cur").value.trim();
+    var oldCur = (user.user_metadata && user.user_metadata.currency) || "";
+    var r = await client.auth.updateUser({ data: { full_name: $("hkp-name").value.trim(), dob: dob, currency: cur } });
+    if (r.error) { $("hkp-perr").textContent = r.error.message; return; }
+    user = r.data.user;
+    renderHeader();
+    if (cur !== oldCur) { $("hkp-pok").textContent = "Saved. Updating amounts…"; setTimeout(function () { location.reload(); }, 600); }
+    else $("hkp-pok").textContent = "Profile saved.";
+  };
+
+  $("hkp-theme").onchange = function (e) {
+    var v = e.target.value, want = v;
+    try {
+      if (v === "system") { localStorage.removeItem("hk-theme"); want = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
+    } catch (_) { /* ignore */ }
+    var now = document.documentElement.classList.contains("hk-dark") ? "dark" : "light";
+    if (want !== now && $("themebtn")) $("themebtn").click();
+    if (v === "system") { try { localStorage.removeItem("hk-theme"); } catch (_) { /* ignore */ } }
+  };
+
+  $("hkp-email").onsubmit = async function (e) {
+    e.preventDefault();
+    $("hkp-eerr").textContent = ""; $("hkp-eok").textContent = "";
+    var em = $("hkp-em").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { $("hkp-eerr").textContent = "Enter a valid email address."; return; }
+    if (em.toLowerCase() === (user.email || "").toLowerCase()) { $("hkp-eerr").textContent = "That's already your email."; return; }
+    var r = await client.auth.updateUser({ email: em }, { emailRedirectTo: new URL("./", location.href).href });
+    if (r.error) { $("hkp-eerr").textContent = r.error.message; return; }
+    $("hkp-eok").textContent = "Check " + em + " for a confirmation link.";
+  };
+
+  $("hkp-pw").onsubmit = async function (e) {
+    e.preventDefault();
+    $("hkp-wer").textContent = ""; $("hkp-wok").textContent = "";
+    var a = $("hkp-pw1").value, b = $("hkp-pw2").value;
+    if (a.length < 6) { $("hkp-wer").textContent = "Use at least 6 characters."; return; }
+    if (a !== b) { $("hkp-wer").textContent = "The two passwords don't match."; return; }
+    var r = await client.auth.updateUser({ password: a });
+    if (r.error) { $("hkp-wer").textContent = r.error.message; return; }
+    $("hkp-pw1").value = ""; $("hkp-pw2").value = "";
+    $("hkp-wok").textContent = "Password changed.";
+  };
+
+  $("hkp-export").onclick = async function () {
+    $("hkp-xok").textContent = "Preparing…";
+    var r = await client.from("documents").select("key,data,updated_at").eq("user_id", user.id);
+    if (r.error) { $("hkp-xok").textContent = r.error.message; return; }
+    var out = { exported_at: new Date().toISOString(), email: user.email, profile: user.user_metadata || {}, documents: r.data };
+    var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "hisab-kitab-data-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    $("hkp-xok").textContent = "Downloaded.";
+  };
+
+  $("hkp-del").onclick = function () { $("hkp-delbox").hidden = false; $("hkp-delconf").value = ""; $("hkp-delconf").focus(); };
+  $("hkp-delno").onclick = function () { $("hkp-delbox").hidden = true; };
+  $("hkp-delgo").onclick = async function () {
+    $("hkp-derr").textContent = "";
+    if ($("hkp-delconf").value.trim() !== "DELETE") { $("hkp-derr").textContent = "Type DELETE to confirm."; return; }
+    var s = (await client.auth.getSession()).data.session;
+    var res = await fetch("/.netlify/functions/admin", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + (s ? s.access_token : "") },
+      body: JSON.stringify({ action: "deleteSelf" }),
+    });
+    var j = {}; try { j = await res.json(); } catch (_) { /* ignore */ }
+    if (!res.ok) { $("hkp-derr").textContent = j.error || "Couldn't delete the account. Please try again."; return; }
+    try { localStorage.removeItem("mexp2027-v1:" + user.id); } catch (_) { /* ignore */ }
+    window.HK_signOut();
+  };
+
+  // ---------- Start ----------
+  (async function () {
+    var s = await client.auth.getSession();
+    user = s.data.session ? s.data.session.user : null;
+    if (!user) return;
+    renderHeader();
+    // Fresh copy of the profile (it may have changed on another device).
+    var u = await client.auth.getUser();
+    if (u.data && u.data.user) { user = u.data.user; renderHeader(); }
+    var r = await client.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
+    isAdmin = !!(r && r.data);
+    renderHeader();
+    var link = $("hk-admin"); if (link && isAdmin) link.style.display = "";
+  })();
+})();
