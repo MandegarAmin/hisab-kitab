@@ -46,6 +46,7 @@ const summarize = (u, admins, usage) => {
     months: m.months || 0,
     expenses: m.expenses || 0,
     last_activity: m.last || null,
+    avatar: m.avatar || "",
   };
 };
 
@@ -73,6 +74,11 @@ async function usageCounts(db) {
   for (const r of rows) {
     const u = (usage.byUser[r.user_id] ||= { months: 0, expenses: 0, last: null });
     if (!u.last || r.updated_at > u.last) u.last = r.updated_at;
+    if (r.key === "profile") {
+      const av = r.data && r.data.avatar;
+      if (typeof av === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(av)) u.avatar = av;
+      continue;
+    }
     if (r.key.startsWith("m-")) {
       const s = monthSummary(r.key, r.data);
       if (s.expenses || s.income) { u.months++; usage.totalMonths++; }

@@ -105,7 +105,9 @@
       }
 
       tb.append(el("tr", {},
-        el("td", {}, el("div", { textContent: (u.name || "—") + (u.id === me.id ? " (you)" : "") }), el("div", { className: "hint", style: "margin:0", textContent: u.email })),
+        el("td", {}, el("div", { className: "who" },
+          u.avatar ? el("img", { className: "av", src: u.avatar, alt: "" }) : el("span", { className: "av", textContent: ((u.name || u.email || "?").trim()[0] || "?").toUpperCase() }),
+          el("div", {}, el("div", { textContent: (u.name || "—") + (u.id === me.id ? " (you)" : "") }), el("div", { className: "hint", style: "margin:0", textContent: u.email })))),
         el("td", { textContent: fmtDay(u.created_at) }),
         el("td", { textContent: fmtDate(u.last_sign_in_at) }),
         el("td", { className: "num", textContent: String(u.months) }),

@@ -12,12 +12,15 @@
   var css = document.createElement("style");
   css.textContent = [
     ".hkacc{position:relative;flex:none}",
-    ".hkacc-btn{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 3px;border-radius:99px;border:1px solid rgb(255 255 255 / .22);background:rgb(255 255 255 / .14);color:#fff;font-size:14px;font-weight:600;max-width:210px;transition:background .15s}",
-    ".hkacc-btn:hover{background:rgb(255 255 255 / .22)}",
-    ".hkacc-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:12px;font-weight:700;flex:none;letter-spacing:.02em}",
-    ".hkacc-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".hkacc-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;flex:none;opacity:.8}",
-    "@media(max-width:760px){.hkacc-nm,.hkacc-btn svg{display:none}.hkacc-btn{padding:0 3px;width:34px;justify-content:center}}",
+    ".hkacc-btn{display:block;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid rgb(255 255 255 / .55);background:rgb(255 255 255 / .14);overflow:hidden;transition:border-color .15s,transform .15s}",
+    ".hkacc-btn:hover{border-color:#fff;transform:scale(1.04)}",
+    ".hkacc-av{width:100%;height:100%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;background-size:cover;background-position:center}",
+    ".top.hkl .hkacc,.top.hkl > .hright{position:absolute;z-index:3}",
+    ".top.hkl > .hright{gap:10px}",
+    "@media(max-width:760px){.hkacc-btn{width:38px;height:38px}}",
+    ".hkp-avrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}",
+    ".hkp-av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:24px;font-weight:700;background-size:cover;background-position:center;border:1px solid var(--line)}",
+    ".hkp-avrow .r{display:flex;flex-wrap:wrap;gap:8px}",
     ".hkacc-menu{position:fixed;z-index:40;min-width:240px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgb(0 0 0 / .22);padding:6px;display:none}",
     ".hkacc-menu.show{display:block}",
     ".hkacc-who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;display:grid;gap:2px}",
@@ -58,22 +61,83 @@
   var wrap = document.createElement("div");
   wrap.className = "hkacc";
   wrap.innerHTML =
-    '<button type="button" class="hkacc-btn" id="hkacc-btn" aria-haspopup="menu" aria-expanded="false"><span class="hkacc-av" id="hkacc-av"></span><span class="hkacc-nm" id="hkacc-nm"></span>' + ICON.down + '</button>' +
+    '<button type="button" class="hkacc-btn" id="hkacc-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span class="hkacc-av" id="hkacc-av"></span></button>' +
     '<div class="hkacc-menu" id="hkacc-menu" role="menu">' +
     '<div class="hkacc-who"><b id="hkacc-mn"></b><span id="hkacc-me"></span></div>' +
     '<button type="button" class="hkacc-item" role="menuitem" id="hkacc-manage">' + ICON.user + 'Manage account</button>' +
     '<a class="hkacc-item" role="menuitem" id="hkacc-admin" href="admin.html" hidden>' + ICON.shield + 'Admin</a>' +
     '<button type="button" class="hkacc-item out" role="menuitem" id="hkacc-out">' + ICON.out + 'Sign out</button>' +
     '</div>';
-  var hright = document.querySelector(".top .hright");
-  if (hright) hright.appendChild(wrap);
+  var top = document.getElementById("top");
+  var toprow = top && top.querySelector(".toprow");
+  var hright = top && top.querySelector(".hright");
+  var msw = document.getElementById("msw");
+  var brand = top && top.querySelector(".brand");
+  if (top) top.appendChild(wrap);
 
+  // ---------- Header layout ----------
+  // Wide screens: profile picture at the right edge, level with the month switcher;
+  // sync + night mode at the left edge (same margin), level with the logo row.
+  // When that would collide with the logo or switcher, fall back step by step.
+  var avatar = null;
+  function px(n) { return Math.round(n) + "px"; }
+  function hits(a, b, pad) {
+    var r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect();
+    return !(r1.right + pad <= r2.left || r2.right + pad <= r1.left || r1.bottom <= r2.top || r2.bottom <= r1.top);
+  }
+  function layout() {
+    if (!top || !toprow || !hright || !msw) return;
+    var cs = getComputedStyle(top);
+    var edgeL = parseFloat(cs.paddingLeft) || 16, edgeR = parseFloat(cs.paddingRight) || 16;
+    var hTop = top.getBoundingClientRect().top;
+    function centerOn(el, row) {
+      var r = row.getBoundingClientRect();
+      el.style.top = px(r.top - hTop + (r.height - el.offsetHeight) / 2);
+    }
+    top.classList.add("hkl");
+    // Profile picture: right edge, switcher row.
+    if (wrap.parentNode !== top) top.appendChild(wrap);
+    wrap.style.left = ""; wrap.style.right = px(edgeR);
+    centerOn(wrap, msw);
+    var arrows = msw.querySelectorAll("button.arr");
+    var lastArr = arrows[arrows.length - 1] || msw;
+    var avInRow = hits(wrap, lastArr, 10);
+    // Sync + night mode: left edge, logo row.
+    if (hright.parentNode !== top) top.appendChild(hright);
+    hright.style.right = ""; hright.style.left = px(edgeL);
+    centerOn(hright, toprow);
+    var mode = "row1";
+    if (hits(hright, brand, 16)) {
+      mode = "row2"; centerOn(hright, msw);
+      var firstArr = arrows[0] || msw;
+      if (hits(hright, firstArr, 10)) mode = "inline";
+    }
+    if (mode === "inline") {
+      hright.style.left = hright.style.top = "";
+      toprow.appendChild(hright);
+    }
+    if (avInRow) {
+      // Not enough room beside the switcher: sit at the end of the top row instead.
+      wrap.style.right = wrap.style.top = "";
+      if (mode === "inline") { hright.appendChild(wrap); }
+      else { wrap.style.right = px(edgeR); centerOn(wrap, toprow); }
+      if (mode !== "inline" && hits(wrap, brand, 12)) { wrap.style.right = wrap.style.top = ""; hright.style.left = hright.style.top = ""; toprow.appendChild(hright); hright.appendChild(wrap); }
+    }
+    if (wrap.parentNode === hright) { wrap.style.position = "relative"; wrap.style.right = wrap.style.top = ""; } else wrap.style.position = "";
+  }
+  window.addEventListener("resize", layout);
+  if (window.ResizeObserver && top) new ResizeObserver(function () { layout(); }).observe(top);
+  setTimeout(layout, 0);
+
+  function paintAvatar(el) {
+    if (avatar) { el.style.backgroundImage = 'url("' + avatar + '")'; el.textContent = ""; }
+    else { el.style.backgroundImage = ""; el.textContent = initials(); }
+  }
   function renderHeader() {
-    $("hkacc-av").textContent = initials();
-    $("hkacc-nm").textContent = displayName();
+    paintAvatar($("hkacc-av"));
     $("hkacc-mn").textContent = displayName();
     $("hkacc-me").textContent = user ? user.email : "";
-    $("hkacc-btn").title = user ? user.email : "";
+    $("hkacc-btn").title = user ? displayName() + " (" + user.email + ")" : "";
     $("hkacc-admin").hidden = !isAdmin;
     var em = $("hk-acct-email"); if (em) em.textContent = user ? user.email : "";
   }
@@ -106,6 +170,11 @@
     '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hkp-title"><div class="grab"></div>' +
     '<h2 id="hkp-title" style="text-align:center">Manage account</h2>' +
 
+    '<h3>Profile picture</h3>' +
+    '<div class="hkp-avrow"><div class="hkp-av" id="hkp-av"></div><div><div class="r">' +
+    '<label class="btn" style="cursor:pointer">Upload photo<input type="file" id="hkp-file" accept="image/*" hidden></label>' +
+    '<button type="button" class="btn dan" id="hkp-avdel">Remove</button></div>' +
+    '<div class="err" id="hkp-averr" style="min-height:0;margin-top:6px"></div><div class="ok" id="hkp-avok" style="min-height:0;margin-top:6px"></div></div></div>' +
     '<form id="hkp-profile" novalidate><h3>Profile</h3>' +
     '<label class="fld">Full name<input id="hkp-name" maxlength="80" autocomplete="name"></label>' +
     '<div class="two"><label class="fld">Date of birth<input id="hkp-dob" type="date"></label>' +
@@ -150,6 +219,9 @@
   function openProf() {
     lastFocus = document.activeElement;
     var m = (user && user.user_metadata) || {};
+    paintAvatar($("hkp-av"));
+    $("hkp-avdel").hidden = !avatar;
+    $("hkp-averr").textContent = ""; $("hkp-avok").textContent = "";
     $("hkp-name").value = m.full_name || "";
     $("hkp-dob").value = m.dob || "";
     $("hkp-dob").max = new Date().toISOString().slice(0, 10);
@@ -185,6 +257,52 @@
     renderHeader();
     if (cur !== oldCur) { $("hkp-pok").textContent = "Saved. Updating amounts…"; setTimeout(function () { location.reload(); }, 600); }
     else $("hkp-pok").textContent = "Profile saved.";
+  };
+
+  // Profile picture: cropped to a square, resized to 256px and stored as a small JPEG
+  // in the user's own "profile" document (private by Row Level Security).
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("That file isn't an image we can read.")); };
+      img.src = url;
+    });
+  }
+  async function saveProfileDoc(data) {
+    var r = await client.from("documents").upsert({ user_id: user.id, key: "profile", data: data, updated_at: new Date().toISOString() }, { onConflict: "user_id,key" });
+    if (r.error) {
+      if (/check constraint|documents_key_check/i.test(r.error.message || "")) throw new Error("Profile pictures need a quick database update first (see the setup notes).");
+      throw new Error(r.error.message);
+    }
+  }
+  $("hkp-file").onchange = async function (e) {
+    var f = e.target.files[0]; e.target.value = "";
+    $("hkp-averr").textContent = ""; $("hkp-avok").textContent = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { $("hkp-averr").textContent = "Choose an image file."; return; }
+    if (f.size > 15 * 1024 * 1024) { $("hkp-averr").textContent = "That image is too large (over 15 MB)."; return; }
+    try {
+      var img = await loadImage(f), S = 256, c = document.createElement("canvas");
+      c.width = c.height = S;
+      var side = Math.min(img.naturalWidth, img.naturalHeight);
+      var sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, S, S);
+      g.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+      var data = c.toDataURL("image/jpeg", 0.85);
+      $("hkp-avok").textContent = "Saving…";
+      await saveProfileDoc({ avatar: data });
+      avatar = data; paintAvatar($("hkp-av")); renderHeader(); $("hkp-avdel").hidden = false;
+      $("hkp-avok").textContent = "Profile picture saved.";
+    } catch (err) { $("hkp-avok").textContent = ""; $("hkp-averr").textContent = err.message; }
+  };
+  $("hkp-avdel").onclick = async function () {
+    $("hkp-averr").textContent = ""; $("hkp-avok").textContent = "";
+    try {
+      await saveProfileDoc({ avatar: "" });
+      avatar = null; paintAvatar($("hkp-av")); renderHeader(); $("hkp-avdel").hidden = true;
+      $("hkp-avok").textContent = "Profile picture removed.";
+    } catch (err) { $("hkp-averr").textContent = err.message; }
   };
 
   $("hkp-theme").onchange = function (e) {
@@ -259,6 +377,11 @@
     // Fresh copy of the profile (it may have changed on another device).
     var u = await client.auth.getUser();
     if (u.data && u.data.user) { user = u.data.user; renderHeader(); }
+    try {
+      var pr = await client.from("documents").select("data").eq("user_id", user.id).eq("key", "profile").maybeSingle();
+      var a = pr && pr.data && pr.data.data && pr.data.data.avatar;
+      if (typeof a === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(a)) { avatar = a; renderHeader(); }
+    } catch (e) { /* no picture */ }
     var r = await client.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
     isAdmin = !!(r && r.data);
     renderHeader();
