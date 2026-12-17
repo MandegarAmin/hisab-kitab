@@ -1,0 +1,91 @@
+:root {
+  --bg: #f6f5f1;
+  --card: #ffffff;
+  --ink: #1f2328;
+  --muted: #667085;
+  --line: #e4e2dc;
+  --accent: #0f766e;
+  --pos: #15803d;
+  --neg: #b42318;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a;
+    --card: #1e2125;
+    --ink: #e8e6e1;
+    --muted: #9aa1ab;
+    --line: #2e3238;
+    --accent: #2dd4bf;
+    --pos: #4ade80;
+    --neg: #f87171;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; max-width: 1100px; margin-inline: auto; }
+
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 1.8rem; }
+.tagline { margin: 4px 0 0; color: var(--muted); }
+.top-actions { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.currency { font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; }
+.currency input { width: 70px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.card.wide { grid-column: 1 / -1; overflow-x: auto; }
+h2 { margin: 0 0 12px; font-size: 1.1rem; }
+h3 { margin: 18px 0 8px; font-size: 0.95rem; color: var(--muted); }
+
+input, select, button, .button-like {
+  font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink);
+}
+button, .button-like { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+button.ghost, .ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button.danger { color: var(--neg); }
+button.small { padding: 4px 8px; font-size: 0.85rem; }
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); flex: 1; }
+label input, label select { color: var(--ink); }
+.row { display: flex; gap: 10px; margin-bottom: 10px; }
+.inline-form { display: flex; gap: 8px; }
+.inline-form input { flex: 1; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 10px; }
+legend { font-size: 0.85rem; color: var(--muted); padding: 0 4px; }
+legend select { padding: 2px 6px; }
+
+.split-list { display: grid; gap: 6px; }
+.split-row { flex-direction: row; align-items: center; justify-content: space-between; color: var(--ink); font-size: 0.95rem; }
+.split-row input[type="number"] { width: 110px; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 8px 0 0; }
+.error { color: var(--neg); font-size: 0.85rem; min-height: 1em; margin: 8px 0 0; }
+
+.chips { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: flex; align-items: center; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 4px 4px 12px; }
+.chip-x { background: none; border: none; color: var(--muted); padding: 0 6px; font-size: 1.1rem; }
+
+.balances, .settlements { list-style: none; padding: 0; margin: 0; }
+.balances li, .settlements li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); gap: 8px; }
+.pos { color: var(--pos); font-weight: 600; }
+.neg { color: var(--neg); font-weight: 600; }
+.zero { color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.split-cell { color: var(--muted); font-size: 0.85rem; }
+tr.settlement td { color: var(--muted); font-style: italic; }
+
+footer { margin-top: 24px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+
+@media (max-width: 520px) {
+  body { padding: 12px; }
+  .row { flex-direction: column; }
+}

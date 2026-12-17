@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hisab-Kitab · Shared expenses</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Hisab-Kitab</h1>
+      <p class="tagline">Log shared expenses and settle who owes whom.</p>
+    </div>
+    <div class="top-actions">
+      <label class="currency">
+        Currency
+        <input id="currency" maxlength="5" />
+      </label>
+      <button id="export-btn" class="ghost">Export</button>
+      <label class="ghost button-like">
+        Import
+        <input id="import-file" type="file" accept="application/json" hidden />
+      </label>
+      <button id="reset-btn" class="ghost danger">Reset</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card" id="people-card">
+      <h2>People</h2>
+      <form id="person-form" class="inline-form">
+        <input id="person-name" placeholder="Add a name" required maxlength="40" />
+        <button type="submit">Add</button>
+      </form>
+      <ul id="people-list" class="chips"></ul>
+    </section>
+
+    <section class="card" id="expense-card">
+      <h2>Add expense</h2>
+      <form id="expense-form">
+        <div class="row">
+          <label>What for
+            <input id="exp-desc" required maxlength="80" placeholder="Dinner, rent, taxi…" />
+          </label>
+          <label>Amount
+            <input id="exp-amount" type="number" step="0.01" min="0.01" required />
+          </label>
+        </div>
+        <div class="row">
+          <label>Paid by
+            <select id="exp-payer" required></select>
+          </label>
+          <label>Date
+            <input id="exp-date" type="date" required />
+          </label>
+        </div>
+        <fieldset>
+          <legend>
+            Split
+            <select id="exp-mode">
+              <option value="equal">equally</option>
+              <option value="exact">by exact amounts</option>
+            </select>
+          </legend>
+          <div id="split-list" class="split-list"></div>
+          <p id="split-hint" class="hint"></p>
+        </fieldset>
+        <button type="submit">Add expense</button>
+        <p id="expense-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="card" id="balances-card">
+      <h2>Balances</h2>
+      <ul id="balances" class="balances"></ul>
+      <h3>Settle up</h3>
+      <ul id="settlements" class="settlements"></ul>
+    </section>
+
+    <section class="card wide" id="history-card">
+      <h2>History</h2>
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Description</th><th>Paid by</th><th class="num">Amount</th><th>Split</th><th></th></tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+      <p id="history-empty" class="hint">No expenses yet.</p>
+    </section>
+  </main>
+
+  <footer>Data is stored only in this browser (localStorage). Use Export to back it up.</footer>
+
+  <script src="split.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
