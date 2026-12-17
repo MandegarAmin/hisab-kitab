@@ -15,7 +15,7 @@
     ".hkacc-btn{display:block;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid rgb(255 255 255 / .55);background:rgb(255 255 255 / .14);overflow:hidden;transition:border-color .15s,transform .15s}",
     ".hkacc-btn:hover{border-color:#fff;transform:scale(1.04)}",
     ".hkacc-av{width:100%;height:100%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;background-size:cover;background-position:center}",
-    ".top.hkl > .hkacc{position:absolute;z-index:3}",
+    ".top.hkl > .hkacc,.top.hkl > .hright{position:absolute;z-index:3}",
     "@media(max-width:760px){.hkacc-btn{width:38px;height:38px}}",
     ".hkp-avrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}",
     ".hkp-av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:24px;font-weight:700;background-size:cover;background-position:center;border:1px solid var(--line)}",
@@ -84,12 +84,16 @@
   }
   function layout() {
     if (!top || !toprow || !hright || !msw) return;
-    // Sync + night mode stay where the app puts them: the right end of the logo row.
-    if (hright.parentNode !== toprow) { hright.style.left = hright.style.top = ""; toprow.appendChild(hright); }
     var cs = getComputedStyle(top);
     var edgeR = parseFloat(cs.paddingRight) || 16;
     var hTop = top.getBoundingClientRect().top;
     top.classList.add("hkl");
+    // Sync + night mode: right edge of the page (same margin as the picture), level with the logo row.
+    if (hright.parentNode !== top) top.appendChild(hright);
+    hright.style.right = px(edgeR);
+    var tr = toprow.getBoundingClientRect();
+    hright.style.top = px(tr.top - hTop + (tr.height - hright.offsetHeight) / 2);
+    if (brand && hits(hright, brand, 12)) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
     // Profile picture: right edge of the page, level with the month switcher.
     if (wrap.parentNode !== top) top.appendChild(wrap);
     wrap.style.position = ""; wrap.style.right = px(edgeR);
@@ -101,6 +105,11 @@
       // Phones: no room beside the switcher, so it joins the night-mode switch in the top row.
       wrap.style.right = wrap.style.top = ""; wrap.style.position = "relative";
       hright.appendChild(wrap);
+      if (hright.parentNode === top) {
+        var tr2 = toprow.getBoundingClientRect();
+        hright.style.top = px(tr2.top - hTop + (tr2.height - hright.offsetHeight) / 2);
+        if (brand && hits(hright, brand, 12)) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
+      }
     }
   }
   window.addEventListener("resize", layout);
