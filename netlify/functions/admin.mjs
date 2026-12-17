@@ -21,7 +21,7 @@ export default async (req, context) => {
     let body;
     try { body = await req.json(); } catch { throw new HttpError(400, "Invalid JSON."); }
     const admin = await requireAdmin(db, req.headers.get("authorization"));
-    const siteUrl = context?.site?.url || new URL(req.url).origin;
+    const siteUrl = (context?.site?.url || new URL(req.url).origin).replace(/\/$/, "") + "/login.html";
     const result = await handleAction(db, admin, body, { siteUrl });
     return Response.json({ data: result });
   } catch (err) {

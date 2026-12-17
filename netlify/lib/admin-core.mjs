@@ -32,30 +32,55 @@ async function getAuthUser(db, userId) {
 
 const isBanned = (u) => Boolean(u.banned_until && new Date(u.banned_until) > new Date());
 
-const summarize = (u, admins, counts) => ({
-  id: u.id,
-  email: u.email,
-  created_at: u.created_at,
-  last_sign_in_at: u.last_sign_in_at ?? null,
-  confirmed: Boolean(u.email_confirmed_at || u.confirmed_at),
-  banned: isBanned(u),
-  admin: admins.has(u.id),
-  people: counts.people[u.id] || 0,
-  expenses: counts.expenses[u.id] || 0,
-});
+const summarize = (u, admins, usage) => {
+  const m = usage.byUser[u.id] || {};
+  return {
+    id: u.id,
+    email: u.email,
+    created_at: u.created_at,
+    last_sign_in_at: u.last_sign_in_at ?? null,
+    confirmed: Boolean(u.email_confirmed_at || u.confirmed_at),
+    banned: isBanned(u),
+    admin: admins.has(u.id),
+    months: m.months || 0,
+    expenses: m.expenses || 0,
+    last_activity: m.last || null,
+  };
+};
+
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+
+// Sum up a month document: { inc, oth, tx: [{ amt, ... }] }
+export function monthSummary(key, data) {
+  const tx = Array.isArray(data?.tx) ? data.tx : [];
+  return {
+    month: key.slice(2),
+    income: num(data?.inc) + num(data?.oth),
+    spent: tx.reduce((a, t) => a + num(t?.amt), 0),
+    expenses: tx.length,
+  };
+}
 
 async function usageCounts(db) {
-  const people = must(await db.from("people").select("user_id"));
-  const expenses = must(await db.from("expenses").select("user_id, amount, kind"));
-  const counts = { people: {}, expenses: {}, totalAmount: 0 };
-  for (const r of people) counts.people[r.user_id] = (counts.people[r.user_id] || 0) + 1;
-  for (const r of expenses) {
-    counts.expenses[r.user_id] = (counts.expenses[r.user_id] || 0) + 1;
-    if (r.kind !== "settlement") counts.totalAmount += Number(r.amount);
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const page = must(await db.from("documents").select("user_id,key,data,updated_at").range(from, from + 999));
+    rows.push(...page);
+    if (page.length < 1000) break;
   }
-  counts.totalPeople = people.length;
-  counts.totalExpenses = expenses.length;
-  return counts;
+  const usage = { byUser: {}, totalExpenses: 0, totalSpent: 0, totalMonths: 0 };
+  for (const r of rows) {
+    const u = (usage.byUser[r.user_id] ||= { months: 0, expenses: 0, last: null });
+    if (!u.last || r.updated_at > u.last) u.last = r.updated_at;
+    if (r.key.startsWith("m-")) {
+      const s = monthSummary(r.key, r.data);
+      if (s.expenses || s.income) { u.months++; usage.totalMonths++; }
+      u.expenses += s.expenses;
+      usage.totalExpenses += s.expenses;
+      usage.totalSpent += s.spent;
+    }
+  }
+  return usage;
 }
 
 async function adminIds(db) {
@@ -107,9 +132,9 @@ export async function handleAction(db, admin, body, { siteUrl } = {}) {
         banned: users.filter(isBanned).length,
         activeLast7Days: users.filter((u) => u.last_sign_in_at && Date.parse(u.last_sign_in_at) > weekAgo).length,
         newLast30Days: users.filter((u) => Date.parse(u.created_at) > monthAgo).length,
-        people: counts.totalPeople,
         expenses: counts.totalExpenses,
-        totalExpenseAmount: counts.totalAmount,
+        totalSpent: Math.round(counts.totalSpent * 100) / 100,
+        usersWithData: Object.keys(counts.byUser).length,
       };
     }
 
@@ -177,20 +202,25 @@ export async function handleAction(db, admin, body, { siteUrl } = {}) {
     case "viewUserData": {
       const id = needId();
       const target = await getAuthUser(db, id);
-      const [people, expenses, settings] = await Promise.all([
-        db.from("people").select("id,name").eq("user_id", id).order("created_at"),
-        db.from("expenses").select("*").eq("user_id", id).order("date", { ascending: false }),
-        db.from("settings").select("currency").eq("user_id", id).maybeSingle(),
-      ]);
+      const docs = must(await db.from("documents").select("key,data,updated_at").eq("user_id", id));
       await audit(db, admin, "view_user_data", target);
+      const byKey = Object.fromEntries(docs.map((d) => [d.key, d.data]));
+      const months = docs.filter((d) => d.key.startsWith("m-")).map((d) => monthSummary(d.key, d.data))
+        .filter((m) => m.expenses || m.income)
+        .sort((a, b) => b.month.localeCompare(a.month));
+      const latest = months[0] ? byKey["m-" + months[0].month] : null;
+      const goals = byKey.goals || {};
+      const todo = byKey.todo || {};
       return {
         email: target.email,
-        currency: must(settings)?.currency || "Rs",
-        people: must(people),
-        expenses: must(expenses).map((r) => ({
-          id: r.id, kind: r.kind, desc: r.description, amount: Number(r.amount),
-          payer: r.payer, date: r.date, shares: r.shares,
-        })),
+        months,
+        latestMonth: months[0]?.month || null,
+        latestExpenses: (latest?.tx || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))
+          .map((t) => ({ date: t.date, cat: t.cat, desc: t.desc, amt: num(t.amt), pay: t.pay || "" })),
+        goals: (Array.isArray(goals.goals) ? goals.goals : []).map((g) => ({ name: g.name, target: num(g.target) })),
+        openTasks: (Array.isArray(todo.tasks) ? todo.tasks : []).filter((t) => !t.done).length,
+        subscriptions: (Array.isArray(todo.subs) ? todo.subs : []).length,
+        lastUpdated: docs.reduce((a, d) => (!a || d.updated_at > a ? d.updated_at : a), null),
       };
     }
 

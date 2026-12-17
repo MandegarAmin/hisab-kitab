@@ -1,5 +1,6 @@
 (function () {
-  const { balances, fromCents } = window.Split;
+  const nf = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const money = (v) => nf.format(+v || 0);
   const cfg = window.HISAB_CONFIG || {};
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...children) => {
@@ -59,8 +60,9 @@
       tile("New in last 30 days", s.newLast30Days),
       tile("Unconfirmed emails", s.users - s.confirmed),
       tile("Disabled", s.banned),
+      tile("Users with data", s.usersWithData),
       tile("Expenses logged", s.expenses),
-      tile("Total spent (all users)", fromCents(s.totalExpenseAmount)),
+      tile("Total spent (all users)", money(s.totalSpent)),
     );
   }
 
@@ -106,8 +108,9 @@
         el("td", { textContent: u.email + (u.id === me.id ? " (you)" : "") }),
         el("td", { textContent: fmtDay(u.created_at) }),
         el("td", { textContent: fmtDate(u.last_sign_in_at) }),
-        el("td", { className: "num", textContent: String(u.people) }),
+        el("td", { className: "num", textContent: String(u.months) }),
         el("td", { className: "num", textContent: String(u.expenses) }),
+        el("td", { textContent: u.last_activity ? fmtDate(u.last_activity) : "None" }),
         el("td", { textContent: status.join(", ") }),
         actions));
     }
@@ -146,22 +149,24 @@
   async function viewUser(u) {
     const d = await run(() => api("viewUserData", { userId: u.id }));
     if (!d) return;
-    const nameOf = (id) => d.people.find((p) => p.id === id)?.name ?? "(removed)";
-    const money = (c) => `${d.currency} ${fromCents(c)}`;
     $("viewer-title").textContent = `Data for ${d.email}`;
-    const bal = balances(d.people, d.expenses);
-    $("viewer-balances").replaceChildren(...(d.people.length ? d.people.map((p) => {
-      const v = bal[p.id] || 0;
-      const label = v > 0 ? `gets back ${money(v)}` : v < 0 ? `owes ${money(-v)}` : "settled";
-      return el("li", {}, el("span", { textContent: p.name }),
-        el("span", { className: v > 0 ? "pos" : v < 0 ? "neg" : "zero", textContent: label }));
-    }) : [el("li", { className: "hint", textContent: "No people yet." })]));
-    $("viewer-expenses").replaceChildren(...d.expenses.map((e) => el("tr", { className: e.kind === "settlement" ? "settlement" : "" },
-      el("td", { textContent: e.date }),
-      el("td", { textContent: e.desc }),
-      el("td", { textContent: nameOf(e.payer) }),
-      el("td", { className: "num", textContent: money(e.amount) }),
-      el("td", { className: "split-cell", textContent: Object.entries(e.shares).map(([id, c]) => `${nameOf(id)} ${fromCents(c)}`).join(", ") }))));
+    $("viewer-summary").textContent = `${d.months.length} month(s) with data · ${d.openTasks} open task(s) · ${d.subscriptions} subscription(s) · last change ${d.lastUpdated ? fmtDate(d.lastUpdated) : "never"}`;
+    $("viewer-months").replaceChildren(...(d.months.length ? d.months.map((m) => el("tr", {},
+      el("td", { textContent: m.month }),
+      el("td", { className: "num", textContent: money(m.income) }),
+      el("td", { className: "num", textContent: money(m.spent) }),
+      el("td", { className: "num " + (m.income - m.spent < 0 ? "neg" : ""), textContent: money(m.income - m.spent) }),
+      el("td", { className: "num", textContent: String(m.expenses) }))) : [el("tr", {}, el("td", { className: "hint", colSpan: 5, textContent: "No data yet." }))]));
+    $("viewer-latest-title").textContent = d.latestMonth ? `Expenses in ${d.latestMonth}` : "Expenses";
+    $("viewer-expenses").replaceChildren(...d.latestExpenses.map((t) => el("tr", {},
+      el("td", { textContent: t.date }),
+      el("td", { textContent: t.cat }),
+      el("td", { textContent: t.desc }),
+      el("td", { textContent: t.pay }),
+      el("td", { className: "num", textContent: money(t.amt) }))));
+    $("viewer-goals").replaceChildren(...(d.goals.length ? d.goals.map((g) => el("li", {},
+      el("span", { textContent: g.name || "(unnamed)" }), el("span", { className: "zero", textContent: `target ${money(g.target)}` })))
+      : [el("li", { className: "hint", textContent: "No goals." })]));
     $("viewer").hidden = false;
     $("viewer").scrollIntoView({ behavior: "smooth" });
     loadAudit().catch(() => {});

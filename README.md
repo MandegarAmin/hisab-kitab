@@ -1,40 +1,38 @@
 # Hisab-Kitab
 
-A small web app for logging shared expenses and settling who owes whom.
-Each person signs in with their own account and sees only their own data.
+A personal finance app: monthly spending by category, income, budgets, a year view,
+financial goals (emergency fund, debts, zakat, net worth), a to-do list with bills and
+subscriptions, a PDF summary, and light and dark themes.
 
-## Features
+Each person signs in with their own account. Their data is saved to Supabase and is
+private to them, enforced in the database with Row Level Security. Admins get an
+admin page for managing users.
 
-- Email and password accounts (sign up, sign in, sign out, password reset)
-- Private data per account, enforced in the database with Row Level Security
-- Add people to the group
-- Log expenses with who paid, the date, and how it's split (equally among selected people, or by exact amounts)
-- Live balances showing who gets back and who owes
-- "Settle up" suggestions with the fewest transfers, plus a **Mark paid** button that records the settlement
-- Full history with delete, JSON export and import, a configurable currency label, light and dark mode
-- Same data on every device you sign in from
-- Admin page: stats, user management (add, invite, disable, delete, reset password, make admin), read-only view of a user's data, and an activity log of every admin action
+> The earlier expense-splitter version of this repo is kept on the `expense-splitter` branch.
 
 ## Setup
 
-Accounts need a free Supabase project. Follow [SETUP.md](SETUP.md), then fill in `config.js`.
+Follow [SETUP.md](SETUP.md): create a Supabase project, run `supabase/schema.sql` and
+`supabase/admin.sql`, and fill in `public/config.js`.
 
-If `config.js` is left empty, the app runs in **local mode**: no accounts, data saved only in that browser.
+## How it fits together
 
-## Run it
+- `public/index.html`: the app. It was built as a Claude artifact and is kept as-is, apart from a few lines.
+- `public/hk-cloud.js`: gives the app the small storage API it expects (`window.claude.use("db" | "user" | "downloads")`),
+  backed by Supabase. Each user's data is a handful of JSON documents (`settings`, `goals`, `todo`, and one `m-YYYY-MM` per month)
+  in the `documents` table. It also sends signed-out visitors to the sign-in page.
+- `public/login.html`, `public/login.js`: sign in, sign up, password reset and invite links.
+- `public/admin.html`, `public/admin.js`: the admin page.
+- `netlify/functions/admin.mjs`, `netlify/lib/admin-core.mjs`: the server-side admin API. It uses the service-role key and checks that the caller is an admin.
+- `supabase/schema.sql`: the `documents` table and its Row Level Security policy.
+- `supabase/admin.sql`: the admin list and the audit log.
+- `public/lib/`: `html-to-image` and `pdf-lib` for the PDF summary.
 
-Plain HTML, CSS and JavaScript, no build step. Serve `public/` (admin features need `netlify dev`):
+## Run locally
 
 ```sh
-npx serve public
+npx netlify dev
 ```
-
-## Files
-
-- `public/`: the static site (`index.html`, `app.js`, `store.js`, `split.js`, `config.js`, `admin.html`, `admin.js`, `styles.css`)
-- `netlify/functions/admin.mjs`, `netlify/lib/admin-core.mjs`: server-side admin API (uses the service-role key)
-- `supabase/schema.sql`: tables and Row Level Security policies
-- `supabase/admin.sql`: admin list and audit log
 
 ## Tests
 

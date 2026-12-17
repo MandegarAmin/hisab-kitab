@@ -1,7 +1,7 @@
 # Setting up accounts (Supabase)
 
 Hisab-Kitab uses [Supabase](https://supabase.com) for sign-in and for storing data.
-Each user's people and expenses are protected by Row Level Security, so a user can
+Each user's data is protected by Row Level Security, so a user can
 only ever read or change their own rows. The free plan is enough.
 
 ## 1. Create the project

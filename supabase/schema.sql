@@ -1,65 +1,30 @@
 -- Hisab-Kitab database schema for Supabase.
 -- Run this once in the Supabase dashboard: SQL Editor -> New query -> paste -> Run.
+-- Safe to run again.
 --
--- Every row belongs to one user (user_id). Row Level Security makes sure a
--- signed-in user can only read and change their own rows. Nobody, including
--- other signed-in users, can see anyone else's data.
+-- The app stores each user's data as a few JSON documents:
+--   settings      categories, budgets, payment methods
+--   goals         financial goals, debts, net worth, zakat
+--   todo          tasks, subscriptions, reminders, reviews
+--   m-YYYY-MM     one per month: income and expenses
+-- Row Level Security makes sure a signed-in user can only read and change
+-- their own documents. Signed-out visitors get no access at all.
 
-create table if not exists public.people (
-  id uuid primary key default gen_random_uuid(),
+create table if not exists public.documents (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 40),
-  created_at timestamptz not null default now(),
-  unique (id, user_id),
-  unique (user_id, name)
+  key text not null check (key ~ '^(settings|goals|todo|m-[0-9]{4}-[0-9]{2})$'),
+  data jsonb not null check (pg_column_size(data) < 2000000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
 );
 
-create table if not exists public.expenses (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  kind text not null default 'expense' check (kind in ('expense', 'settlement')),
-  description text not null check (char_length(description) between 1 and 120),
-  amount bigint not null check (amount > 0),          -- in cents
-  payer uuid not null,
-  date date not null default current_date,
-  shares jsonb not null,                               -- { "<person id>": cents, ... }
-  created_at timestamptz not null default now(),
-  -- The payer must be one of the same user's people.
-  foreign key (payer, user_id) references public.people (id, user_id) on delete restrict
-);
+alter table public.documents enable row level security;
 
-create table if not exists public.settings (
-  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
-  currency text not null default 'Rs' check (char_length(currency) between 1 and 5)
-);
-
-create index if not exists people_user_idx on public.people (user_id);
-create index if not exists expenses_user_idx on public.expenses (user_id);
-
-alter table public.people enable row level security;
-alter table public.expenses enable row level security;
-alter table public.settings enable row level security;
-
--- One policy per table: a user may select, insert, update and delete only rows
--- whose user_id is their own id.
-drop policy if exists "own people" on public.people;
-create policy "own people" on public.people
+drop policy if exists "own documents" on public.documents;
+create policy "own documents" on public.documents
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-drop policy if exists "own expenses" on public.expenses;
-create policy "own expenses" on public.expenses
-  for all to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
-drop policy if exists "own settings" on public.settings;
-create policy "own settings" on public.settings
-  for all to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
-
--- Signed-out visitors (the anon role) get no access at all.
-revoke all on public.people, public.expenses, public.settings from anon;
-grant select, insert, update, delete on public.people, public.expenses, public.settings to authenticated;
+revoke all on public.documents from anon;
+grant select, insert, update, delete on public.documents to authenticated;
