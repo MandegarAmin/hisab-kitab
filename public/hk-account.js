@@ -15,8 +15,7 @@
     ".hkacc-btn{display:block;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid rgb(255 255 255 / .55);background:rgb(255 255 255 / .14);overflow:hidden;transition:border-color .15s,transform .15s}",
     ".hkacc-btn:hover{border-color:#fff;transform:scale(1.04)}",
     ".hkacc-av{width:100%;height:100%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;background-size:cover;background-position:center}",
-    ".top.hkl .hkacc,.top.hkl > .hright{position:absolute;z-index:3}",
-    ".top.hkl > .hright{gap:10px}",
+    ".top.hkl > .hkacc{position:absolute;z-index:3}",
     "@media(max-width:760px){.hkacc-btn{width:38px;height:38px}}",
     ".hkp-avrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}",
     ".hkp-av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:24px;font-weight:700;background-size:cover;background-position:center;border:1px solid var(--line)}",
@@ -76,9 +75,7 @@
   if (top) top.appendChild(wrap);
 
   // ---------- Header layout ----------
-  // Wide screens: profile picture at the right edge, level with the month switcher;
-  // sync + night mode at the left edge (same margin), level with the logo row.
-  // When that would collide with the logo or switcher, fall back step by step.
+  // Profile picture at the right edge, level with the month switcher.
   var avatar = null;
   function px(n) { return Math.round(n) + "px"; }
   function hits(a, b, pad) {
@@ -87,43 +84,24 @@
   }
   function layout() {
     if (!top || !toprow || !hright || !msw) return;
+    // Sync + night mode stay where the app puts them: the right end of the logo row.
+    if (hright.parentNode !== toprow) { hright.style.left = hright.style.top = ""; toprow.appendChild(hright); }
     var cs = getComputedStyle(top);
-    var edgeL = parseFloat(cs.paddingLeft) || 16, edgeR = parseFloat(cs.paddingRight) || 16;
+    var edgeR = parseFloat(cs.paddingRight) || 16;
     var hTop = top.getBoundingClientRect().top;
-    function centerOn(el, row) {
-      var r = row.getBoundingClientRect();
-      el.style.top = px(r.top - hTop + (r.height - el.offsetHeight) / 2);
-    }
     top.classList.add("hkl");
-    // Profile picture: right edge, switcher row.
+    // Profile picture: right edge of the page, level with the month switcher.
     if (wrap.parentNode !== top) top.appendChild(wrap);
-    wrap.style.left = ""; wrap.style.right = px(edgeR);
-    centerOn(wrap, msw);
+    wrap.style.position = ""; wrap.style.right = px(edgeR);
+    var r = msw.getBoundingClientRect();
+    wrap.style.top = px(r.top - hTop + (r.height - wrap.offsetHeight) / 2);
     var arrows = msw.querySelectorAll("button.arr");
     var lastArr = arrows[arrows.length - 1] || msw;
-    var avInRow = hits(wrap, lastArr, 10);
-    // Sync + night mode: left edge, logo row.
-    if (hright.parentNode !== top) top.appendChild(hright);
-    hright.style.right = ""; hright.style.left = px(edgeL);
-    centerOn(hright, toprow);
-    var mode = "row1";
-    if (hits(hright, brand, 16)) {
-      mode = "row2"; centerOn(hright, msw);
-      var firstArr = arrows[0] || msw;
-      if (hits(hright, firstArr, 10)) mode = "inline";
+    if (hits(wrap, lastArr, 10)) {
+      // Phones: no room beside the switcher, so it joins the night-mode switch in the top row.
+      wrap.style.right = wrap.style.top = ""; wrap.style.position = "relative";
+      hright.appendChild(wrap);
     }
-    if (mode === "inline") {
-      hright.style.left = hright.style.top = "";
-      toprow.appendChild(hright);
-    }
-    if (avInRow) {
-      // Not enough room beside the switcher: sit at the end of the top row instead.
-      wrap.style.right = wrap.style.top = "";
-      if (mode === "inline") { hright.appendChild(wrap); }
-      else { wrap.style.right = px(edgeR); centerOn(wrap, toprow); }
-      if (mode !== "inline" && hits(wrap, brand, 12)) { wrap.style.right = wrap.style.top = ""; hright.style.left = hright.style.top = ""; toprow.appendChild(hright); hright.appendChild(wrap); }
-    }
-    if (wrap.parentNode === hright) { wrap.style.position = "relative"; wrap.style.right = wrap.style.top = ""; } else wrap.style.position = "";
   }
   window.addEventListener("resize", layout);
   if (window.ResizeObserver && top) new ResizeObserver(function () { layout(); }).observe(top);
@@ -367,6 +345,46 @@
     try { localStorage.removeItem("mexp2027-v1:" + user.id); } catch (_) { /* ignore */ }
     window.HK_signOut();
   };
+
+  // ---------- Make room for Netlify's "Powered by Netlify" badge ----------
+  // The badge is a fixed frame in the bottom-right corner that Netlify adds on its free plan.
+  // We don't hide it; we make the bottom tab bar taller (and lift the + button and toasts)
+  // so the badge sits in an empty strip below the tabs instead of covering them.
+  var bcss = document.createElement("style");
+  bcss.textContent = [
+    "html.hk-badge .tabs{padding-bottom:calc(6px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
+    "html.hk-badge .fab{bottom:calc(84px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
+    "html.hk-badge .toast{bottom:calc(90px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
+    "html.hk-badge main{padding-bottom:calc(110px + var(--hkb,0px) + env(safe-area-inset-bottom))}",
+  ].join("\n");
+  document.head.appendChild(bcss);
+  function findBadge() {
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var frames = document.querySelectorAll("iframe");
+    for (var i = 0; i < frames.length; i++) {
+      var f = frames[i];
+      if (f.closest("#hkprof, .hkacc")) continue;
+      var cs = getComputedStyle(f);
+      if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
+      var r = f.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.height < 140 && r.bottom > vh - 60 && r.right > vw - 60) return r;
+    }
+    return null;
+  }
+  function badgeRoom() {
+    var r = findBadge(), root = document.documentElement;
+    if (r) {
+      root.style.setProperty("--hkb", Math.ceil(window.innerHeight - r.top + 4) + "px");
+      root.classList.add("hk-badge");
+    } else {
+      root.classList.remove("hk-badge");
+      root.style.removeProperty("--hkb");
+    }
+  }
+  new MutationObserver(badgeRoom).observe(document.body, { childList: true, subtree: false, attributes: false });
+  window.addEventListener("resize", badgeRoom);
+  [300, 1000, 2500, 5000].forEach(function (t) { setTimeout(badgeRoom, t); });
+  setInterval(badgeRoom, 4000);
 
   // ---------- Start ----------
   (async function () {
