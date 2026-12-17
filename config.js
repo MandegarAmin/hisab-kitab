@@ -1,0 +1,11 @@
+// Supabase connection settings.
+// Fill these in from Supabase: Project Settings -> API (or "API Keys").
+// The publishable/anon key is meant to be public: Row Level Security in
+// supabase/schema.sql is what keeps each user's data private.
+// NEVER put the service_role / secret key here.
+//
+// Leave both empty to run in local mode (no accounts, data in this browser only).
+window.HISAB_CONFIG = {
+  supabaseUrl: "",
+  supabaseAnonKey: "",
+};

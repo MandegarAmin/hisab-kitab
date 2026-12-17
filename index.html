@@ -12,7 +12,9 @@
       <h1>Hisab-Kitab</h1>
       <p class="tagline">Log shared expenses and settle who owes whom.</p>
     </div>
-    <div class="top-actions">
+    <div class="top-actions" id="top-actions" hidden>
+      <span id="account" class="account"></span>
+      <button id="signout-btn" class="ghost" hidden>Sign out</button>
       <label class="currency">
         Currency
         <input id="currency" maxlength="5" />
@@ -26,7 +28,39 @@
     </div>
   </header>
 
-  <main class="grid">
+  <p id="mode-banner" class="banner" hidden></p>
+  <p id="app-error" class="banner error-banner" role="alert" hidden></p>
+
+  <section id="auth" class="card auth" hidden>
+    <h2 id="auth-title">Sign in</h2>
+    <form id="auth-form">
+      <label>Email
+        <input id="auth-email" type="email" autocomplete="email" required />
+      </label>
+      <label>Password
+        <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required />
+      </label>
+      <button type="submit" id="auth-submit">Sign in</button>
+      <p class="hint">
+        <a href="#" id="auth-toggle">New here? Create an account</a>
+        · <a href="#" id="auth-forgot">Forgot password?</a>
+      </p>
+      <p id="auth-msg" class="hint" role="status"></p>
+    </form>
+  </section>
+
+  <section id="reset-pw" class="card auth" hidden>
+    <h2>Choose a new password</h2>
+    <form id="reset-pw-form">
+      <label>New password
+        <input id="new-password" type="password" autocomplete="new-password" minlength="6" required />
+      </label>
+      <button type="submit">Save password</button>
+      <p id="reset-pw-msg" class="hint" role="status"></p>
+    </form>
+  </section>
+
+  <main class="grid" id="app" hidden>
     <section class="card" id="people-card">
       <h2>People</h2>
       <form id="person-form" class="inline-form">
@@ -90,9 +124,12 @@
     </section>
   </main>
 
-  <footer>Data is stored only in this browser (localStorage). Use Export to back it up.</footer>
+  <footer id="footer"></footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
   <script src="split.js"></script>
+  <script src="store.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

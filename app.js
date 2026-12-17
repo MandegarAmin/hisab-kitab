@@ -1,6 +1,7 @@
 (function () {
   const { equalShares, balances, settle, toCents, fromCents } = window.Split;
-  const KEY = "hisab-kitab:v1";
+  const { LocalStore, SupabaseStore } = window.Store;
+  const cfg = window.HISAB_CONFIG || {};
 
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...children) => {
@@ -9,57 +10,166 @@
     for (const c of children) node.append(c);
     return node;
   };
-  const uid = () => Math.random().toString(36).slice(2, 10);
   const today = () => new Date().toISOString().slice(0, 10);
 
-  let state = load();
-
-  function load() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) return normalize(JSON.parse(raw));
-    } catch (_) { /* fall through */ }
-    return { currency: "Rs", people: [], expenses: [] };
-  }
-
-  function normalize(s) {
-    return {
-      currency: typeof s.currency === "string" ? s.currency : "Rs",
-      people: Array.isArray(s.people) ? s.people : [],
-      expenses: Array.isArray(s.expenses) ? s.expenses : [],
-    };
-  }
-
-  function save() {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    render();
-  }
+  let store = null;
+  let state = { currency: "Rs", people: [], expenses: [] };
 
   const nameOf = (id) => state.people.find((p) => p.id === id)?.name ?? "(removed)";
   const money = (c) => `${state.currency} ${fromCents(c)}`;
 
+  function showError(msg) {
+    $("app-error").textContent = msg || "";
+    $("app-error").hidden = !msg;
+  }
+
+  // Run a store action, then reload and re-render. Errors are shown, not thrown.
+  async function act(fn) {
+    showError("");
+    try {
+      await fn();
+      state = await store.load();
+      render();
+      return true;
+    } catch (err) {
+      showError(err.message || String(err));
+      return false;
+    }
+  }
+
+  // ---------- Startup: local mode or Supabase accounts ----------
+  const cloud = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase);
+  let client = null;
+
+  function showApp(on) {
+    $("app").hidden = !on;
+    $("top-actions").hidden = !on;
+    $("auth").hidden = on || !cloud;
+  }
+
+  async function startLocal() {
+    store = LocalStore(window.localStorage);
+    $("mode-banner").textContent = "Local mode: no accounts are set up, so data is saved only in this browser.";
+    $("mode-banner").hidden = false;
+    $("footer").textContent = "Data is stored only in this browser. Use Export to back it up.";
+    showApp(true);
+    state = await store.load();
+    render();
+  }
+
+  async function startCloud() {
+    client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    $("footer").textContent = "Your data is saved to your account and is visible only to you.";
+    client.auth.onAuthStateChange((event, session) => {
+      // Defer so we don't call Supabase from inside the auth callback.
+      setTimeout(() => onSession(event, session), 0);
+    });
+    const { data } = await client.auth.getSession();
+    onSession("INITIAL", data.session);
+  }
+
+  let currentUser = null;
+  async function onSession(event, session) {
+    if (event === "PASSWORD_RECOVERY") {
+      showApp(false);
+      $("auth").hidden = true;
+      $("reset-pw").hidden = false;
+      return;
+    }
+    const user = session?.user ?? null;
+    if (user?.id === currentUser?.id && event !== "INITIAL") return;
+    currentUser = user;
+    if (!user) {
+      store = null;
+      state = { currency: "Rs", people: [], expenses: [] };
+      showApp(false);
+      return;
+    }
+    store = SupabaseStore(client, user.id);
+    $("account").textContent = user.email;
+    $("signout-btn").hidden = false;
+    $("reset-pw").hidden = true;
+    showApp(true);
+    await act(async () => {});
+  }
+
+  // ---------- Auth forms ----------
+  let signingUp = false;
+  function setAuthMode(up) {
+    signingUp = up;
+    $("auth-title").textContent = up ? "Create an account" : "Sign in";
+    $("auth-submit").textContent = up ? "Create account" : "Sign in";
+    $("auth-toggle").textContent = up ? "Already have an account? Sign in" : "New here? Create an account";
+    $("auth-password").autocomplete = up ? "new-password" : "current-password";
+    $("auth-msg").textContent = "";
+  }
+  $("auth-toggle").addEventListener("click", (e) => { e.preventDefault(); setAuthMode(!signingUp); });
+
+  const redirectTo = () => window.location.origin + window.location.pathname;
+
+  $("auth-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("auth-email").value.trim();
+    const password = $("auth-password").value;
+    const msg = $("auth-msg");
+    msg.textContent = signingUp ? "Creating account…" : "Signing in…";
+    const res = signingUp
+      ? await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo() } })
+      : await client.auth.signInWithPassword({ email, password });
+    if (res.error) { msg.textContent = res.error.message; return; }
+    if (signingUp && !res.data.session) {
+      setAuthMode(false);
+      msg.textContent = "Check your email for a confirmation link, then sign in.";
+    } else {
+      msg.textContent = "";
+      $("auth-password").value = "";
+    }
+  });
+
+  $("auth-forgot").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const email = $("auth-email").value.trim();
+    if (!email) { $("auth-msg").textContent = "Type your email above first."; return; }
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirectTo() });
+    $("auth-msg").textContent = error ? error.message : "If that email has an account, a reset link is on its way.";
+  });
+
+  $("reset-pw-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { error } = await client.auth.updateUser({ password: $("new-password").value });
+    if (error) { $("reset-pw-msg").textContent = error.message; return; }
+    $("new-password").value = "";
+    const { data } = await client.auth.getSession();
+    currentUser = null;
+    onSession("INITIAL", data.session);
+  });
+
+  $("signout-btn").addEventListener("click", async () => {
+    await client.auth.signOut();
+  });
+
+  // Pick up changes made on another device when the tab regains focus.
+  window.addEventListener("focus", () => { if (store && store.mode === "cloud") act(async () => {}); });
+
   // ---------- People ----------
-  $("person-form").addEventListener("submit", (ev) => {
+  $("person-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const name = $("person-name").value.trim();
     if (!name) return;
     if (state.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
-      alertInline(`${name} is already in the list.`);
+      showError(`${name} is already in the list.`);
       return;
     }
-    state.people.push({ id: uid(), name });
-    $("person-name").value = "";
-    save();
+    if (await act(() => store.addPerson(name))) $("person-name").value = "";
   });
 
   function removePerson(id) {
     const used = state.expenses.some((e) => e.payer === id || id in e.shares);
     if (used) {
-      alertInline(`${nameOf(id)} is part of recorded expenses and can't be removed.`);
+      showError(`${nameOf(id)} is part of recorded expenses and can't be removed.`);
       return;
     }
-    state.people = state.people.filter((p) => p.id !== id);
-    save();
+    act(() => store.removePerson(id));
   }
 
   // ---------- Expense form ----------
@@ -75,11 +185,9 @@
       if (mode === "equal") {
         row.append(el("input", { type: "checkbox", checked: true, value: p.id, className: "split-check" }), ` ${p.name}`);
       } else {
-        row.append(
-          el("span", { textContent: p.name }),
-          el("input", { type: "number", step: "0.01", min: "0", placeholder: "0.00", className: "split-amt" })
-        );
-        row.lastChild.dataset.id = p.id;
+        const input = el("input", { type: "number", step: "0.01", min: "0", placeholder: "0.00", className: "split-amt" });
+        input.dataset.id = p.id;
+        row.append(el("span", { textContent: p.name }), input);
       }
       list.append(row);
     }
@@ -101,7 +209,7 @@
     }
   }
 
-  $("expense-form").addEventListener("submit", (ev) => {
+  $("expense-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const err = $("expense-error");
     err.textContent = "";
@@ -129,32 +237,23 @@
         return;
       }
     }
-    state.expenses.push({ id: uid(), kind: "expense", desc, amount, payer, date, shares });
-    $("exp-desc").value = "";
-    $("exp-amount").value = "";
-    save();
+    const ok = await act(() => store.addExpense({ kind: "expense", desc, amount, payer, date, shares }));
+    if (ok) { $("exp-desc").value = ""; $("exp-amount").value = ""; updateSplitHint(); }
   });
 
   // ---------- Settlements ----------
   function recordSettlement(t) {
-    state.expenses.push({
-      id: uid(), kind: "settlement",
+    act(() => store.addExpense({
+      kind: "settlement",
       desc: `${nameOf(t.from)} paid ${nameOf(t.to)}`,
       amount: t.amount, payer: t.from, date: today(),
       shares: { [t.to]: t.amount },
-    });
-    save();
-  }
-
-  function removeExpense(id) {
-    state.expenses = state.expenses.filter((e) => e.id !== id);
-    save();
+    }));
   }
 
   // ---------- Top bar ----------
   $("currency").addEventListener("change", (e) => {
-    state.currency = e.target.value.trim() || "Rs";
-    save();
+    act(() => store.setCurrency(e.target.value.trim() || "Rs"));
   });
 
   $("export-btn").addEventListener("click", () => {
@@ -166,32 +265,24 @@
 
   $("import-file").addEventListener("change", async (e) => {
     const file = e.target.files[0];
-    if (!file) return;
-    try {
-      state = normalize(JSON.parse(await file.text()));
-      save();
-    } catch (_) {
-      alertInline("That file isn't a valid Hisab-Kitab export.");
-    }
     e.target.value = "";
+    if (!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch (_) {
+      showError("That file isn't a valid Hisab-Kitab export.");
+      return;
+    }
+    act(() => store.importAll(data));
   });
 
   $("reset-btn").addEventListener("click", () => {
-    if (confirm("Delete all people and expenses from this browser?")) {
-      state = { currency: state.currency, people: [], expenses: [] };
-      save();
-    }
+    if (confirm("Delete all your people and expenses? This can't be undone.")) act(() => store.reset());
   });
-
-  function alertInline(msg) {
-    $("expense-error").textContent = msg;
-  }
 
   // ---------- Render ----------
   function render() {
     $("currency").value = state.currency;
 
-    // People chips
     const pl = $("people-list");
     pl.replaceChildren();
     for (const p of state.people) {
@@ -200,7 +291,6 @@
       pl.append(el("li", { className: "chip" }, el("span", { textContent: p.name }), btn));
     }
 
-    // Payer select
     const payer = $("exp-payer");
     const prev = payer.value;
     payer.replaceChildren(...state.people.map((p) => el("option", { value: p.id, textContent: p.name })));
@@ -208,7 +298,6 @@
     if (!$("exp-date").value) $("exp-date").value = today();
     renderSplitList();
 
-    // Balances
     const bal = balances(state.people, state.expenses);
     const bl = $("balances");
     bl.replaceChildren();
@@ -222,7 +311,6 @@
     }
     if (!state.people.length) bl.append(el("li", { className: "hint", textContent: "Add people to get started." }));
 
-    // Settle up
     const sl = $("settlements");
     sl.replaceChildren();
     const txs = settle(bal);
@@ -234,25 +322,23 @@
     }
     if (!txs.length) sl.append(el("li", { className: "hint", textContent: "Everyone is square." }));
 
-    // History
     const hb = $("history");
     hb.replaceChildren();
     const sorted = [...state.expenses].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
     for (const e of sorted) {
       const split = Object.entries(e.shares).map(([id, c]) => `${nameOf(id)} ${fromCents(c)}`).join(", ");
       const del = el("button", { className: "small ghost", textContent: "Delete" });
-      del.addEventListener("click", () => removeExpense(e.id));
-      const tr = el("tr", { className: e.kind === "settlement" ? "settlement" : "" },
+      del.addEventListener("click", () => act(() => store.removeExpense(e.id)));
+      hb.append(el("tr", { className: e.kind === "settlement" ? "settlement" : "" },
         el("td", { textContent: e.date }),
         el("td", { textContent: e.desc }),
         el("td", { textContent: nameOf(e.payer) }),
         el("td", { className: "num", textContent: money(e.amount) }),
         el("td", { className: "split-cell", textContent: split }),
-        el("td", {}, del));
-      hb.append(tr);
+        el("td", {}, del)));
     }
     $("history-empty").hidden = state.expenses.length > 0;
   }
 
-  render();
+  (cloud ? startCloud() : startLocal()).catch((err) => showError(err.message || String(err)));
 })();
