@@ -97,3 +97,13 @@ footer { margin-top: 24px; color: var(--muted); font-size: 0.8rem; text-align: c
 .auth form { display: flex; flex-direction: column; gap: 12px; }
 .auth a { color: var(--accent); }
 [hidden] { display: none !important; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.stat-value { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-label { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.card-head h2 { margin: 0; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+td.actions { display: flex; flex-wrap: wrap; gap: 4px; }
+a.button-like { text-decoration: none; display: inline-block; }

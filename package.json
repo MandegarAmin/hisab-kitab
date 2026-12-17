@@ -1,0 +1,12 @@
+{
+  "name": "hisab-kitab",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Log shared expenses and settle who owes whom",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1"
+  }
+}

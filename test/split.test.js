@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { equalShares, balances, settle, toCents } = require("../split.js");
+const { equalShares, balances, settle, toCents } = require("../public/split.js");
 
 test("equalShares spreads leftover cents", () => {
   assert.deepStrictEqual(equalShares(1000, ["a", "b", "c"]), { a: 334, b: 333, c: 333 });

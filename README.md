@@ -13,6 +13,7 @@ Each person signs in with their own account and sees only their own data.
 - "Settle up" suggestions with the fewest transfers, plus a **Mark paid** button that records the settlement
 - Full history with delete, JSON export and import, a configurable currency label, light and dark mode
 - Same data on every device you sign in from
+- Admin page: stats, user management (add, invite, disable, delete, reset password, make admin), read-only view of a user's data, and an activity log of every admin action
 
 ## Setup
 
@@ -22,20 +23,18 @@ If `config.js` is left empty, the app runs in **local mode**: no accounts, data 
 
 ## Run it
 
-Plain HTML, CSS and JavaScript, no build step. Serve the folder:
+Plain HTML, CSS and JavaScript, no build step. Serve `public/` (admin features need `netlify dev`):
 
 ```sh
-npx serve .
+npx serve public
 ```
 
 ## Files
 
-- `index.html`, `styles.css`: the page
-- `app.js`: UI and sign-in flow
-- `store.js`: storage backends (Supabase or localStorage)
-- `split.js`: money logic (amounts in integer cents)
+- `public/`: the static site (`index.html`, `app.js`, `store.js`, `split.js`, `config.js`, `admin.html`, `admin.js`, `styles.css`)
+- `netlify/functions/admin.mjs`, `netlify/lib/admin-core.mjs`: server-side admin API (uses the service-role key)
 - `supabase/schema.sql`: tables and Row Level Security policies
-- `config.js`: Supabase URL and publishable/anon key
+- `supabase/admin.sql`: admin list and audit log
 
 ## Tests
 

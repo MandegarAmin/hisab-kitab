@@ -24,7 +24,7 @@ Open **Project Settings → API Keys** (on older dashboards, **Project Settings 
   (also shown under **Project Settings → Data API**)
 - **Publishable key** (`sb_publishable_…`), or the legacy **anon public** key (`eyJ…`)
 
-Put them in [`config.js`](config.js). Both are designed to be public.
+Put them in [`public/config.js`](public/config.js). Both are designed to be public.
 
 **Never** use or share the `service_role` / secret key. It bypasses all the privacy rules.
 
@@ -43,3 +43,30 @@ By default Supabase emails a confirmation link to each new account before it can
 You can keep that (recommended) or turn it off under **Authentication → Sign In / Providers → Email → Confirm email**.
 The free plan's built-in email sender is limited to a few emails per hour; for real use, add your own SMTP
 under **Authentication → Emails → SMTP Settings**.
+
+## 6. Admin (optional)
+
+Admins get an **Admin** page with app-wide stats, a user list, and controls to add,
+invite, disable, delete and reset users, view any user's data (read-only), grant or
+remove admin rights, and an activity log of every admin action.
+
+Admin actions run in a server-side Netlify Function that uses the Supabase
+**secret / service_role key**. That key never goes in the browser or in this repo.
+
+1. In Supabase **SQL Editor**, run [`supabase/admin.sql`](supabase/admin.sql).
+2. Make yourself an admin. In the SQL Editor run, with your own sign-up email:
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'you@example.com'
+   on conflict do nothing;
+   ```
+3. In Supabase **Project Settings → API Keys**, copy the **secret key** (`sb_secret_…`), or the legacy
+   **service_role** key.
+4. In Netlify, open the site → **Project configuration → Environment variables → Add a variable**:
+   - Key: `SUPABASE_SERVICE_ROLE_KEY`, value: the key from step 3.
+   - Tick **Contains secret values**, and make sure the **Functions** scope is included.
+   `SUPABASE_URL` is set the same way (it's not secret).
+5. Redeploy the site so the function picks up the variable.
+
+Sign in to the app: an **Admin** button appears in the top bar.
+Admins cannot delete, disable or demote their own account, so there is always at least one admin.

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Hisab-Kitab · Admin</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Hisab-Kitab Admin</h1>
+      <p class="tagline" id="admin-who"></p>
+    </div>
+    <div class="top-actions">
+      <a href="./" class="ghost button-like">Back to app</a>
+    </div>
+  </header>
+
+  <p id="admin-error" class="banner error-banner" role="alert" hidden></p>
+  <p id="admin-gate" class="banner">Checking your access…</p>
+
+  <main id="admin-main" hidden>
+    <section class="stats" id="stats"></section>
+
+    <div class="grid">
+      <section class="card wide">
+        <div class="card-head">
+          <h2>Users</h2>
+          <input id="user-search" placeholder="Search by email" />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Email</th><th>Signed up</th><th>Last sign-in</th>
+              <th class="num">People</th><th class="num">Expenses</th><th>Status</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="users"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>Add a user</h2>
+        <form id="add-user-form" class="stack">
+          <label>Email
+            <input id="new-email" type="email" required />
+          </label>
+          <label>Password (optional)
+            <input id="new-password" type="text" minlength="6" placeholder="Leave empty to email an invite" autocomplete="off" />
+          </label>
+          <button type="submit">Add user</button>
+          <p class="hint">With no password, they get an invite email to set their own.
+            With a password, the account is ready to use right away.</p>
+          <p id="add-user-msg" class="hint" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card wide" id="viewer" hidden>
+        <div class="card-head">
+          <h2 id="viewer-title">User data</h2>
+          <button id="viewer-close" class="ghost small">Close</button>
+        </div>
+        <p class="hint">Read-only. Viewing is recorded in the activity log.</p>
+        <h3>Balances</h3>
+        <ul id="viewer-balances" class="balances"></ul>
+        <h3>Expenses</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th>Paid by</th><th class="num">Amount</th><th>Split</th></tr></thead>
+          <tbody id="viewer-expenses"></tbody>
+        </table>
+      </section>
+
+      <section class="card wide">
+        <div class="card-head">
+          <h2>Activity log</h2>
+          <button id="audit-refresh" class="ghost small">Refresh</button>
+        </div>
+        <table>
+          <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>User</th></tr></thead>
+          <tbody id="audit"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="split.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

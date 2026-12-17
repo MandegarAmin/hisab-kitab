@@ -59,7 +59,7 @@
 
   async function startCloud() {
     client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-    $("footer").textContent = "Your data is saved to your account and is visible only to you.";
+    $("footer").textContent = "Your data is saved to your account. Other users can't see it; the app administrator can view it for support.";
     client.auth.onAuthStateChange((event, session) => {
       // Defer so we don't call Supabase from inside the auth callback.
       setTimeout(() => onSession(event, session), 0);
@@ -81,6 +81,7 @@
     currentUser = user;
     if (!user) {
       store = null;
+      $("admin-link").hidden = true;
       state = { currency: "Rs", people: [], expenses: [] };
       showApp(false);
       return;
@@ -91,6 +92,8 @@
     $("reset-pw").hidden = true;
     showApp(true);
     await act(async () => {});
+    const { data: adminRow } = await client.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
+    $("admin-link").hidden = !adminRow;
   }
 
   // ---------- Auth forms ----------

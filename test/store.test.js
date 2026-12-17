@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { LocalStore } = require("../store.js");
+const { LocalStore } = require("../public/store.js");
 
 function memStorage() {
   const m = new Map();
