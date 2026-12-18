@@ -26,7 +26,7 @@
     ".hkp-avrow{display:flex;align-items:center;gap:14px;margin-bottom:12px}",
     ".hkp-av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:24px;font-weight:700;background-size:cover;background-position:center;border:1px solid var(--line)}",
     ".hkp-avrow .r{display:flex;flex-wrap:wrap;gap:8px}",
-    ".hkacc-menu{position:fixed;z-index:40;min-width:240px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgb(0 0 0 / .22);padding:6px;display:none}",
+    ".hkacc-menu{position:fixed;z-index:2147483000;max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;max-width:calc(100vw - 16px);min-width:240px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgb(0 0 0 / .22);padding:6px;display:none}",
     ".hkacc-menu.show{display:block}",
     ".hkacc-who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;display:grid;gap:2px}",
     ".hkacc-who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
@@ -79,6 +79,10 @@
   var msw = document.getElementById("msw");
   var brand = top && top.querySelector(".brand");
   if (top) top.appendChild(wrap);
+  // The menu lives directly in <body> so nothing in the header (sticky, blurred,
+  // its own stacking layer) can clip it or put it underneath the page.
+  var menu = $("hkacc-menu");
+  document.body.appendChild(menu);
 
   // ---------- Header layout ----------
   // Profile picture at the right edge, level with the month switcher.
@@ -137,20 +141,22 @@
     var em = $("hk-acct-email"); if (em) em.textContent = user ? user.email : "";
   }
 
+  function placeMenu() {
+    var r = $("hkacc-btn").getBoundingClientRect(), m = menu;
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    m.style.top = Math.round(Math.min(r.bottom + 8, Math.max(8, vh - m.offsetHeight - 8))) + "px";
+    m.style.right = Math.round(Math.min(Math.max(8, vw - r.right), Math.max(8, vw - m.offsetWidth - 8))) + "px";
+  }
   function setMenu(open) {
-    if (open) {
-      // The header clips its children, so place the menu against the viewport.
-      var r = $("hkacc-btn").getBoundingClientRect(), m = $("hkacc-menu");
-      m.style.top = Math.round(r.bottom + 8) + "px";
-      m.style.right = Math.max(8, Math.round(document.documentElement.clientWidth - r.right)) + "px";
-    }
-    $("hkacc-menu").classList.toggle("show", open);
+    menu.classList.toggle("show", open);
+    if (open) placeMenu();
     $("hkacc-btn").setAttribute("aria-expanded", String(open));
   }
   $("hkacc-btn").onclick = function (e) { e.stopPropagation(); setMenu(!$("hkacc-menu").classList.contains("show")); };
-  document.addEventListener("click", function (e) { if (!wrap.contains(e.target)) setMenu(false); });
-  window.addEventListener("resize", function () { setMenu(false); });
-  window.addEventListener("scroll", function () { setMenu(false); }, { passive: true });
+  document.addEventListener("click", function (e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) setMenu(false); });
+  // Phones resize the page when the address bar shows or hides: keep the menu in place instead of closing it.
+  window.addEventListener("resize", function () { if (menu.classList.contains("show")) placeMenu(); });
+  window.addEventListener("scroll", function () { if (menu.classList.contains("show")) placeMenu(); }, { passive: true });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { setMenu(false); closeProf(); } });
   $("hkacc-out").onclick = function () { window.HK_signOut(); };
   $("hkacc-manage").onclick = function () { setMenu(false); openProf(); };
