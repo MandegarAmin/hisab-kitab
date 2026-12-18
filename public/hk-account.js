@@ -41,6 +41,14 @@
     "#hkprof .ok{color:var(--ok);font-size:14px;min-height:20px}",
     "#hkprof .sec{border-top:1px solid var(--line);margin-top:14px;padding-top:2px}",
     "#hkprof .row2 .btn{flex:1;justify-content:center}",
+    "#hkprof .err:empty,#hkprof .ok:empty{min-height:0;margin:0}",
+    "#hkprof .err:not(:empty),#hkprof .ok:not(:empty){margin:2px 0 6px;font-size:14px}",
+    "#hkprof .acts{margin-top:4px}",
+    "#hkprof .two > .fld{min-width:0}",
+    "#hkprof .fld input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left;line-height:44px}",
+    "#hkprof .fld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}",
+    "#hkprof label.btn{display:inline-flex;align-items:center;justify-content:center}",
+    "html.hk-badge #hkprof .sheet{padding-bottom:calc(16px + var(--hkb,0px) + env(safe-area-inset-bottom));scroll-padding-bottom:calc(16px + var(--hkb,0px))}",
     "@media(min-width:700px){#hkprof{align-items:center}#hkprof .sheet{border-radius:22px}}",
   ].join("\n");
   document.head.appendChild(css);
