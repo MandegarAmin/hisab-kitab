@@ -34,6 +34,7 @@
     ".hkacc-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 12px;border-radius:10px;text-align:left}",
     ".hkacc-item:hover,.hkacc-item:focus-visible{background:var(--bg)}",
     ".hkacc-item svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;flex:none;color:var(--mute)}",
+    ".hkacc-item[hidden],.hkacc-menu [hidden]{display:none!important}",
     ".hkacc-item.out{color:var(--bad)}.hkacc-item.out svg{color:var(--bad)}",
     "#hkprof .sheet h3{font-size:15px;margin:18px 0 8px;font-weight:600}",
     "#hkprof .sheet h3:first-of-type{margin-top:4px}",
