@@ -41,6 +41,7 @@
     "#hkprof .ok{color:var(--ok);font-size:14px;min-height:20px}",
     "#hkprof .sec{border-top:1px solid var(--line);margin-top:14px;padding-top:2px}",
     "#hkprof .row2 .btn{flex:1;justify-content:center}",
+    ".btn,.sbtn{justify-content:center;text-align:center}",
     "#hkprof .err:empty,#hkprof .ok:empty{min-height:0;margin:0}",
     "#hkprof .err:not(:empty),#hkprof .ok:not(:empty){margin:2px 0 6px;font-size:14px}",
     "#hkprof .acts{margin-top:4px}",
@@ -185,7 +186,7 @@
 
     '<h3>Profile picture</h3>' +
     '<div class="hkp-avrow"><div class="hkp-av" id="hkp-av"></div><div><div class="r">' +
-    '<label class="btn" style="cursor:pointer">Upload photo<input type="file" id="hkp-file" accept="image/*" hidden></label>' +
+    '<button type="button" class="btn" id="hkp-up">Upload photo</button><input type="file" id="hkp-file" accept="image/*" style="display:none">' +
     '<button type="button" class="btn dan" id="hkp-avdel">Remove</button></div>' +
     '<div class="err" id="hkp-averr" style="min-height:0;margin-top:6px"></div><div class="ok" id="hkp-avok" style="min-height:0;margin-top:6px"></div></div></div>' +
     '<form id="hkp-profile" novalidate><h3>Profile</h3>' +
@@ -291,6 +292,7 @@
       throw new Error(r.error.message);
     }
   }
+  $("hkp-up").onclick = function () { $("hkp-file").click(); };
   $("hkp-file").onchange = async function (e) {
     var f = e.target.files[0]; e.target.value = "";
     $("hkp-averr").textContent = ""; $("hkp-avok").textContent = "";
