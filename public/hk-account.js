@@ -48,7 +48,11 @@
     "#hkprof .fld input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left;line-height:44px}",
     "#hkprof .fld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}",
     "#hkprof label.btn{display:inline-flex;align-items:center;justify-content:center}",
-    "html.hk-badge #hkprof .sheet{padding-bottom:calc(16px + var(--hkb,0px) + env(safe-area-inset-bottom));scroll-padding-bottom:calc(16px + var(--hkb,0px))}",
+    "html.hk-badge .scrim .sheet{margin-bottom:var(--hkb,0px);max-height:calc(92vh - var(--hkb,0px));border-radius:22px;padding-bottom:16px}",
+    "@media(min-width:700px){html.hk-badge .scrim .sheet{margin-bottom:0;max-height:calc(100vh - 2 * var(--hkb,0px) - 16px)}}",
+    ".hkp-top{position:sticky;top:-14px;height:0;z-index:5}",
+    ".hkp-x{position:absolute;right:-6px;top:0;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgb(0 0 0 / .15)}",
+    ".hkp-x svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}",
     "@media(min-width:700px){#hkprof{align-items:center}#hkprof .sheet{border-radius:22px}}",
   ].join("\n");
   document.head.appendChild(css);
@@ -176,7 +180,7 @@
   scrim.className = "scrim";
   scrim.id = "hkprof";
   scrim.innerHTML =
-    '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hkp-title"><div class="grab"></div>' +
+    '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="hkp-title"><div class="hkp-top"><button type="button" class="hkp-x" id="hkp-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="grab"></div>' +
     '<h2 id="hkp-title" style="text-align:center">Manage account</h2>' +
 
     '<h3>Profile picture</h3>' +
@@ -242,7 +246,8 @@
     ["hkp-perr", "hkp-pok", "hkp-eerr", "hkp-eok", "hkp-wer", "hkp-wok", "hkp-xok", "hkp-derr"].forEach(function (id) { $(id).textContent = ""; });
     $("hkp-delbox").hidden = true;
     scrim.classList.add("show");
-    setTimeout(function () { $("hkp-name").focus(); }, 60);
+    setTimeout(function () { (matchMedia("(pointer:coarse)").matches ? $("hkp-x") : $("hkp-name")).focus({ preventScroll: true }); }, 60);
+    scrim.querySelector(".sheet").scrollTop = 0;
   }
   function closeProf() {
     if (!scrim.classList.contains("show")) return;
@@ -251,6 +256,7 @@
   }
   scrim.addEventListener("click", function (e) { if (e.target === scrim) closeProf(); });
   $("hkp-close").onclick = closeProf;
+  $("hkp-x").onclick = closeProf;
   $("hkp-out").onclick = function () { window.HK_signOut(); };
 
   $("hkp-profile").onsubmit = async function (e) {
@@ -411,6 +417,24 @@
       if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
       var r = f.getBoundingClientRect();
       if (r.width > 0 && r.height > 0 && r.height < 140 && r.bottom > vh - 60 && r.right > vw - 60) return r;
+    }
+    // Not an iframe? Look for any other fixed element of someone else's in the bottom-right corner.
+    var mine = ".tabs,.fab,.toast,.scrim,#hkprof,.hkacc,.hkacc-menu,main,header,.top";
+    var pts = [[vw - 30, vh - 24], [vw - 80, vh - 30], [vw - 30, vh - 50]];
+    for (var p = 0; p < pts.length; p++) {
+      var els = document.elementsFromPoint(pts[p][0], pts[p][1]);
+      for (var j = 0; j < els.length; j++) {
+        var el = els[j];
+        if (el === document.body || el === document.documentElement) break;
+        if (el.closest(mine)) continue;
+        for (var a = el; a && a !== document.body; a = a.parentElement) {
+          if (getComputedStyle(a).position === "fixed") {
+            var rr = a.getBoundingClientRect();
+            if (rr.height > 0 && rr.height < 140 && rr.width < vw * 0.8) return rr;
+            break;
+          }
+        }
+      }
     }
     return null;
   }
