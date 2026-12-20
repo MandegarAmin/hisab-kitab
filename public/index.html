@@ -1428,7 +1428,8 @@ function simDebts(list,extra,strat){
 /* --- render --- */
 const fv=v=>v?String(+v):"";
 function renderGoals(){
-  const g=G(),body=$("gbody"),ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.f,selS=ae&&typeof ae.selectionStart==="number"?ae.selectionStart:null;
+  const g=G(),body=$("gbody"),ae=document.activeElement,fk=ae&&body&&body.contains(ae)&&ae.dataset&&ae.dataset.f,selS=ae&&typeof ae.selectionStart==="number"?ae.selectionStart:null,
+    gtxt=fk&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!/^(checkbox|radio|date)$/i.test(ae.type))),gv0=gtxt?ae.value:null;
   const now=today().slice(0,7);let h="";
   // Goals
   h+=`<section class="gsec" id="gs-goals"><h2>Your goals <button class="btn pri" type="button" data-act="gnew">+ Add goal</button></h2><div class="small">Set a target and date. Add money as you save, or link expenses you log under your savings category.</div>`;
@@ -1499,7 +1500,7 @@ function renderGoals(){
   else h+=`<div class="small" style="margin-top:10px">Record at least two months to see your trend.</div>`;
   h+=`</div></section>`;
   body.innerHTML=h;
-  if(fk){const n=body.querySelector(`[data-f="${CSS.escape(fk)}"]`);if(n){n.focus();if(selS!=null)try{n.setSelectionRange(selS,selS)}catch(_){}}}
+  if(fk){const n=body.querySelector(`[data-f="${CSS.escape(fk)}"]`);if(n){if(gtxt&&n.value!==gv0)n.value=gv0;n.focus({preventScroll:true});if(selS!=null)try{n.setSelectionRange(selS,selS)}catch(_){}}}
 }
 function gSave(){save("goals")}
 $("v-goals").addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const g=G(),v=e.target.value,p=f.split(":"),num=()=>{const x=parseAmt(v);return isFinite(x)?x:0};
@@ -1736,7 +1737,9 @@ const SEASON=[{id:"ramadan",n:"Ramadan begins",m:9,d:1,items:["Plan a Ramadan bu
   {id:"adha",n:"Eid al-Adha",m:12,d:10,items:["Budget for Qurbani / Udhiyah","Set an Eid gifts budget","Plan travel or family visits"]}];
 let tdKeep={};
 function renderTodo(){
-  const body=$("tdbody");if(!body)return;const tdo=T(),td=today(),k=td.slice(0,7),wk=isoWeek(td),ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.f;
+  const body=$("tdbody");if(!body)return;const tdo=T(),td=today(),k=td.slice(0,7),wk=isoWeek(td),ae=document.activeElement,fk=ae&&body.contains(ae)&&ae.dataset&&ae.dataset.f;
+  // keep what is being typed in the focused field (and the caret) when the view redraws
+  const txt=fk&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!/^(checkbox|radio|date)$/i.test(ae.type))),fv0=txt?ae.value:null,ss=txt?ae.selectionStart:null,se=txt?ae.selectionEnd:null;
   for(const el of body.querySelectorAll("[data-keep]"))tdKeep[el.id]=el.value;
   if(document.activeElement!==$("tdcat")){const v=$("tdcat").value;$("tdcat").innerHTML=catOpts(v,"No category");$("tdcat").value=CATS.includes(v)?v:""}
   let h="";
@@ -1803,7 +1806,7 @@ function renderTodo(){
     <div class="small" id="remmsg" style="margin-top:8px"></div><div class="small" style="margin-top:6px">After a big change, add the file again; your calendar app may show duplicates of older events, which you can delete.</div></div></section>`;
   body.innerHTML=h;
   for(const [id,v] of Object.entries(tdKeep)){const el=$(id);if(el)el.value=v}
-  if(fk){const n=body.querySelector(`[data-f="${CSS.escape(fk)}"]`);if(n)n.focus()}
+  if(fk){const n=body.querySelector(`[data-f="${CSS.escape(fk)}"]`);if(n){if(txt&&n.value!==fv0)n.value=fv0;n.focus({preventScroll:true});if(txt&&ss!=null)try{n.setSelectionRange(ss,se)}catch(_){}}}
 }
 /* ---------- events ---------- */
 function sugDo(s,mode){const tdo=T(),k=today().slice(0,7);
@@ -1857,8 +1860,12 @@ function todoClick(e){const b=e.target.closest("[data-act]");if(!b)return;const 
   tSave();render()}
 $("v-todo").addEventListener("click",todoClick);
 document.addEventListener("click",e=>{if(e.target.closest("#duecard"))todoClick(e)});
+// save the month-end review while typing, so a redraw (sync, other tabs) never wipes it
+let rvTimer=null;
+$("v-todo").addEventListener("input",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!f.startsWith("rv:"))return;
+  const tdo=T(),r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[f.slice(3)]=e.target.value.slice(0,1000);clearTimeout(rvTimer);rvTimer=setTimeout(tSave,800)});
 $("v-todo").addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const tdo=T(),v=e.target.value,p=f.split(":"),num=()=>{const x=parseAmt(v);return isFinite(x)?Math.max(0,x):0};
-  if(p[0]==="rv"){const r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[p[1]]=v.slice(0,1000);tSave();return}
+  if(p[0]==="rv"){const r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[p[1]]=v.slice(0,1000);clearTimeout(rvTimer);tSave();return}
   if(p[0]==="zk")tdo.zakat[p[1]]=+v||0;
   else if(p[0]==="sq"){if(p[1]==="on")tdo.sadaqa.on=e.target.checked;else if(p[1]==="amt")tdo.sadaqa.amt=num();else tdo.sadaqa.day=+v||0}
   else if(p[0]==="ch"){if(p[1]==="ns")tdo.ch.nospend.target=Math.max(1,Math.min(31,Math.round(num())||8));else if(p[1]==="to"){tdo.ch.takeout.cat=v}else if(p[1]==="w52"){if(p[2]==="base")tdo.ch.w52.base=num()||1;else tdo.ch.w52.goal=v}}
