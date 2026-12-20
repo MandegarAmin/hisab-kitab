@@ -1863,7 +1863,9 @@ document.addEventListener("click",e=>{if(e.target.closest("#duecard"))todoClick(
 // save the month-end review while typing, so a redraw (sync, other tabs) never wipes it
 let rvTimer=null;
 $("v-todo").addEventListener("input",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!f.startsWith("rv:"))return;
-  const tdo=T(),r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[f.slice(3)]=e.target.value.slice(0,1000);clearTimeout(rvTimer);rvTimer=setTimeout(tSave,800)});
+  const tdo=T(),r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[f.slice(3)]=e.target.value.slice(0,1000);
+  // mark it unsaved now so a server refresh that lands before the save can't swap in older text
+  dirty.add("todo");clearTimeout(rvTimer);rvTimer=setTimeout(tSave,800)});
 $("v-todo").addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const tdo=T(),v=e.target.value,p=f.split(":"),num=()=>{const x=parseAmt(v);return isFinite(x)?Math.max(0,x):0};
   if(p[0]==="rv"){const r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[p[1]]=v.slice(0,1000);clearTimeout(rvTimer);tSave();return}
   if(p[0]==="zk")tdo.zakat[p[1]]=+v||0;
