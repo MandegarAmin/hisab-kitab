@@ -895,7 +895,7 @@ function render(){
   $("mmon").value=String(+cur.slice(5));$("myear").value=String(cy);
   const step=view==="year"?12:1;$("prev").disabled=addMonths(cur,-step)<`${MIN_Y}-01`;$("next").disabled=addMonths(cur,step)>`${MAX_Y}-12`;
   $("prev").setAttribute("aria-label",view==="year"?"Previous year":"Previous month");$("next").setAttribute("aria-label",view==="year"?"Next year":"Next month");
-  if(view==="month"){renderMonth();renderGoalCard();renderDueCard()}else if(view==="year")renderYear();else if(view==="goals")renderGoals();else if(view==="todo")renderTodo();else renderBudgets();
+  if(view==="month"){renderMonth();renderGoalCard();renderDueCard()}else if(view==="year")renderYear();else if(view==="goals")renderGoals();else if(view==="todo"){if(rvTyping())rvRedraw=true;else renderTodo()}else renderBudgets();
   updBadge();
   if(typeof deskUpdate==="function")deskUpdate();
 }
@@ -1735,7 +1735,8 @@ const goalOpts=sel=>`<option value="">Choose a goal…</option>`+G().goals.map(g
 const SEASON=[{id:"ramadan",n:"Ramadan begins",m:9,d:1,items:["Plan a Ramadan budget for iftar, suhoor and guests","Set aside Zakat al-Fitr for each family member","Plan extra Sadaqa for the last ten nights","If your zakat date falls in Ramadan, recalculate zakat"]},
   {id:"fitr",n:"Eid al-Fitr",m:10,d:1,items:["Pay Zakat al-Fitr before the Eid prayer","Set an Eid gifts budget (Eidi)","Budget for Eid clothes, food and visits"]},
   {id:"adha",n:"Eid al-Adha",m:12,d:10,items:["Budget for Qurbani / Udhiyah","Set an Eid gifts budget","Plan travel or family visits"]}];
-let tdKeep={};
+let tdKeep={},rvRedraw=false;
+const rvTyping=()=>{const a=document.activeElement;return !!(a&&a.tagName==="TEXTAREA"&&a.dataset&&String(a.dataset.f||"").startsWith("rv:"))};
 function renderTodo(){
   const body=$("tdbody");if(!body)return;const tdo=T(),td=today(),k=td.slice(0,7),wk=isoWeek(td),ae=document.activeElement,fk=ae&&body.contains(ae)&&ae.dataset&&ae.dataset.f;
   // keep what is being typed in the focused field (and the caret) when the view redraws
@@ -1862,6 +1863,8 @@ $("v-todo").addEventListener("click",todoClick);
 document.addEventListener("click",e=>{if(e.target.closest("#duecard"))todoClick(e)});
 // save the month-end review while typing, so a redraw (sync, other tabs) never wipes it
 let rvTimer=null;
+// the background refresh never redraws the To-Do tab while a review box is being typed in; it waits until you leave the box
+$("v-todo").addEventListener("focusout",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!f.startsWith("rv:")||!rvRedraw)return;setTimeout(()=>{if(rvRedraw&&!rvTyping()&&view==="todo"){rvRedraw=false;renderTodo()}},0)});
 $("v-todo").addEventListener("input",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f||!f.startsWith("rv:"))return;
   const tdo=T(),r=tdo.reviews[cur]||(tdo.reviews[cur]={});r[f.slice(3)]=e.target.value.slice(0,1000);
   // mark it unsaved now so a server refresh that lands before the save can't swap in older text
