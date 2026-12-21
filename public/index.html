@@ -211,6 +211,18 @@ th{font-weight:600;color:var(--mute);font-size:13px}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);max-width:200px;overflow:hidden;text-overflow:ellipsis}
 tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 td.neg{color:var(--bad)}
+/* Annual summary: use the whole window width on big screens, and show clearly when columns are off to the side */
+.ysum{width:max-content;min-width:100%;max-width:calc(100vw - 48px);position:relative;left:50%;transform:translateX(-50%)}
+.ysum th:first-child,.ysum td:first-child{padding-left:16px}
+.ysum th:last-child,.ysum td:last-child{padding-right:16px}
+.ywrap{position:relative}
+.ywrap::before,.ywrap::after{content:"";position:absolute;top:0;bottom:0;width:28px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:1}
+.ywrap::before{left:var(--c1,0);background:linear-gradient(to right,rgb(0 0 0 / .14),transparent)}
+.ywrap::after{right:0;background:linear-gradient(to left,rgb(0 0 0 / .14),transparent)}
+.ywrap.ml::before,.ywrap.mr::after{opacity:1}
+@media(max-width:600px){.ysum th:first-child,.ysum td:first-child{max-width:130px}}
+.yhint{color:var(--acc);font-weight:600;white-space:nowrap}
+.exporting .ysum{width:auto;max-width:none;left:0;transform:none}.exporting .ywrap::before,.exporting .ywrap::after,.exporting .yhint{display:none}
 @media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.yg{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="view" id="v-year">
@@ -228,10 +240,10 @@ td.neg{color:var(--bad)}
       <div class="card"><h2>Income vs spending</h2><div class="small"><span style="color:var(--ink)">■</span> Income &nbsp; <span style="color:var(--acc)">■</span> Spending</div><div class="fig" style="min-height:240px"><svg id="ivs"></svg></div></div>
     </div>
   </div>
-  <div class="card" style="margin-top:16px;padding:16px 0">
+  <div class="card ysum" style="margin-top:16px;padding:16px 0">
     <h2 style="padding:0 16px">Annual summary</h2>
-    <p class="small" style="padding:0 16px;margin:0 0 8px"><span id="ynote"></span> The average divides by months that have spending.</p>
-    <div class="scroll"><table id="ytable"></table></div>
+    <p class="small" style="padding:0 16px;margin:0 0 8px"><span id="ynote"></span> The average divides by months that have spending.<span class="yhint" id="yhint" hidden> Scroll sideways to see every column →</span></p>
+    <div class="ywrap" id="ywrap"><div class="scroll" id="yscroll"><table id="ytable"></table></div></div>
   </div>
 </section>
 
@@ -845,6 +857,7 @@ function renderYear(){
   const line=(n,f,sum,pc)=>`<tr><td>${n}</td>${all.map(c=>`<td class="num">${pc?pct(f(c)):money(f(c))}</td>`).join("")}<td class="num"><b>${sum}</b></td><td class="num">${pc?"":money(avg(y.reduce((a,c)=>a+f(c),0)))}</td><td></td><td></td><td></td></tr>`;
   t+=line("Total income",c=>c.inc,money(yinc))+line("Money left over",c=>c.left,money(y.reduce((a,c)=>a+c.left,0)))+line("Total saved",c=>c.saved,money(ysaved))+line("Savings rate",c=>c.rate,pct(yinc?ysaved/yinc:0),1);
   $("ytable").innerHTML=t+"</tbody>";
+  yEdges();
   drawStack();drawIvs();
 }
 function axis(W,H,max,pad){const ticks=4,step=max/ticks;let g="";for(let k=0;k<=ticks;k++){const yy=H-pad.b-(H-pad.t-pad.b)*k/ticks;g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;if(W>=420)g+=`<text x="${pad.l-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--mute)">${nf0.format(step*k)}</text>`}return g}
@@ -867,6 +880,11 @@ function drawIvs(){
     g+=`<text x="${(x+w).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mute)">${W<520?MN[j][0]:MN[j]}</text>`});
   s.innerHTML=g;
 }
+// Shade the edge of the Annual summary that has more columns past it, and say it scrolls
+function yEdges(){const s=$("yscroll"),w=$("ywrap"),max=s.scrollWidth-s.clientWidth;
+  w.classList.toggle("ml",max>1&&s.scrollLeft>1);w.classList.toggle("mr",max>1&&s.scrollLeft<max-1);$("yhint").hidden=!(max>1);
+  const c1=s.querySelector("th");if(c1)w.style.setProperty("--c1",c1.offsetWidth+"px")}
+$("yscroll").addEventListener("scroll",yEdges,{passive:true});new ResizeObserver(yEdges).observe($("yscroll"));
 const ro1=new ResizeObserver(()=>{if(view==="year"){drawStack();drawIvs()}});ro1.observe($("stack"));ro1.observe($("ivs"));
 
 /* ---------- budgets view ---------- */
