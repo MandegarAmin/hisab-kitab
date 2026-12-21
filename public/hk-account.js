@@ -381,7 +381,7 @@
     $("hkp-derr").textContent = "";
     if ($("hkp-delconf").value.trim() !== "DELETE") { $("hkp-derr").textContent = "Type DELETE to confirm."; return; }
     var s = (await client.auth.getSession()).data.session;
-    var res = await fetch("/.netlify/functions/admin", {
+    var res = await fetch("/api/admin", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer " + (s ? s.access_token : "") },
       body: JSON.stringify({ action: "deleteSelf" }),

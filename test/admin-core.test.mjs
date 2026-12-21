@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { monthSummary } from "../netlify/lib/admin-core.mjs";
+import { monthSummary } from "../server/admin-core.mjs";
 
 test("monthSummary totals income and expenses", () => {
   const s = monthSummary("m-2026-12", { inc: 3000, oth: 250.5, tx: [{ amt: 100.25 }, { amt: "49.75" }, { amt: "x" }] });

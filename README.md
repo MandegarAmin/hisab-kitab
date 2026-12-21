@@ -23,15 +23,21 @@ Follow [SETUP.md](SETUP.md): create a Supabase project, run `supabase/schema.sql
   in the `documents` table. It also sends signed-out visitors to the sign-in page.
 - `public/login.html`, `public/login.js`: sign in, sign up, password reset and invite links.
 - `public/admin.html`, `public/admin.js`: the admin page.
-- `netlify/functions/admin.mjs`, `netlify/lib/admin-core.mjs`: the server-side admin API. It uses the service-role key and checks that the caller is an admin.
+- `functions/api/admin.js` (Cloudflare Pages Function at `/api/admin`), `server/`: the server-side admin API. It uses the service-role key and checks that the caller is an admin.
 - `supabase/schema.sql`: the `documents` table and its Row Level Security policy.
 - `supabase/admin.sql`: the admin list and the audit log.
 - `public/lib/`: `html-to-image` and `pdf-lib` for the PDF summary.
 
+## Hosting
+
+Cloudflare Pages, set up in `wrangler.toml`. Pushes to `main` deploy by themselves.
+`netlify.toml` and `netlify/` keep the old Netlify site working until the move is finished.
+
 ## Run locally
 
 ```sh
-npx netlify dev
+npm install
+npx wrangler pages dev
 ```
 
 ## Tests

@@ -1,4 +1,4 @@
-// Admin API logic. Runs only on the server (Netlify Function) with the
+// Admin API logic. Runs only on the server (a Cloudflare Pages Function) with the
 // Supabase service-role key. Every request must carry a signed-in user's
 // access token, and that user must be listed in public.admins.
 

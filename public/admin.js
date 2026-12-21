@@ -28,7 +28,7 @@
   async function api(action, params = {}) {
     const { data: { session } } = await client.auth.getSession();
     if (!session) throw new Error("You're signed out. Sign in from the main app first.");
-    const res = await fetch("/.netlify/functions/admin", {
+    const res = await fetch("/api/admin", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ action, ...params }),

@@ -1,0 +1,10 @@
+# Cloudflare Pages settings. The Pages project must be named "hisab-kitab".
+name = "hisab-kitab"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Not secret. The secret SUPABASE_SERVICE_ROLE_KEY is set in the Cloudflare
+# dashboard, never here.
+[vars]
+SUPABASE_URL = "https://esjkelbghtnabyzjmuob.supabase.co"
