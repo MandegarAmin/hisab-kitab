@@ -446,7 +446,22 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 .tog button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;font-size:14px;min-height:38px}
 .tog button.on{border-color:var(--acc);background:var(--accs);font-weight:600}
 .gform{display:grid;gap:10px}
-.gform .r3{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 40px;gap:8px;align-items:center}
+.gform .r3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,4fr) 40px;gap:8px;align-items:center}
+.gform .r3 .dn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.gform .r3 .dn label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+.gform .r3 .dn label>span{display:none}
+.gform .debt{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.gform .debt:last-of-type{border-bottom:0}
+.dinfo{display:flex;flex-wrap:wrap;gap:4px 16px}
+.dinfo.bad{color:var(--bad)}
+.dsch summary{cursor:pointer}
+.schw{max-height:340px;overflow:auto;margin-top:6px;border-radius:10px;border:1px solid var(--line)}
+.schw table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.schw th,.schw td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.schw th:first-child,.schw td:first-child,.schw th:nth-child(2),.schw td:nth-child(2){text-align:left}
+.schw thead th{position:sticky;top:0;background:var(--card);font-weight:600}
+.gform textarea,.fld textarea{border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px;color:var(--ink);width:100%;resize:vertical;font-family:inherit;min-height:84px}
+.fld textarea{border-radius:12px;padding:10px 12px}
 .gform input,.gform select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
 .gform .hd{font-size:12px;color:var(--mute)}
 .zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
@@ -468,7 +483,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 #goalcard .gbar{grid-column:2/4;height:6px}
 #goalcard[hidden]{display:none}
 .exporting .gnav{display:none}
-@media(max-width:700px){.nwcols{grid-template-columns:minmax(0,1fr)}.gform .r3{grid-template-columns:repeat(3,minmax(0,1fr)) 40px}.gform .r3 .nm{grid-column:1/5}.gform .hdr span:first-child{display:none}.gform .hdr{order:0}.nwrow{grid-template-columns:minmax(0,1fr) 104px 40px}}
+@media(max-width:700px){.nwcols{grid-template-columns:minmax(0,1fr)}.gform .r3{grid-template-columns:minmax(0,1fr) 40px}.gform .r3 .dn{grid-column:1/3;grid-template-columns:repeat(2,minmax(0,1fr))}.gform .r3 .dn label>span{display:block}.gform .r3 .nm{grid-column:1;grid-row:1}.gform .r3 .xbtn{grid-column:2;grid-row:1}.gform .hdr{display:none}.nwrow{grid-template-columns:minmax(0,1fr) 104px 40px}}
 #fgoalw[hidden]{display:none}
 .tdtools{display:flex;gap:8px;flex-wrap:wrap}
 .tdtools .btn{display:inline-flex;align-items:center;gap:8px}
@@ -581,6 +596,14 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 .gsec>h2{justify-content:flex-start;gap:12px;font-size:21px;margin-bottom:6px}
 .gsec>h2::before{content:var(--ico);flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--sc),color-mix(in srgb,var(--sc) 65%,#000));color:#fff;font-size:19px;font-weight:700;box-shadow:0 8px 18px color-mix(in srgb,var(--sc) 35%,transparent)}
 .gsec>h2>.btn{margin-left:auto}
+.gsec>h2 .stt{min-width:0}
+.gsec>h2 .sact{margin-left:auto;display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.secb{border:1px solid color-mix(in srgb,var(--sc) 30%,var(--line));background:var(--card);border-radius:12px;min-height:38px;padding:0 12px;font-size:14px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.secb:hover{border-color:var(--sc)}
+.secnote{margin:10px 0 0 52px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--sc) 8%,var(--card));border:1px dashed color-mix(in srgb,var(--sc) 40%,var(--line));white-space:pre-wrap;font-size:15px}
+@media(max-width:600px){.secnote{margin-left:0}}
+.gcz{margin-top:22px;border-style:dashed}
+.exporting .secb,.exporting .gcz{display:none}
 .gsec>.small{margin-left:52px}
 .gsec .card{border-color:color-mix(in srgb,var(--sc) 16%,var(--line));box-shadow:0 1px 2px rgb(0 0 0 / .04),0 10px 26px color-mix(in srgb,var(--sc) 9%,transparent)}
 .gsec h3{color:color-mix(in srgb,var(--sc) 55%,var(--ink))}
@@ -1377,18 +1400,45 @@ const EF_DEF=["Housing & Accessories","Utilities","Groceries","Gas","Car","Healt
 const WANTS_DEF=["Restaurant","Clothing/Gifts/Body & Face Hygiene","Entertainment","Gym"];
 const GCOL=["#ff4f00","#0284c7","#16a34a","#9333ea","#db2777","#0d9488","#a16207","#4f46e5"];
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* sections of the Goals page: users can rename, re-describe, annotate, move, remove and add them */
+const SEC_ORDER=["goals","503020","ef","debt","zakat","nw"];
+const SEC_NAV={goals:"Goals","503020":"50/30/20",ef:"Emergency fund",debt:"Debts",zakat:"Zakat",nw:"Net worth"};
+const SEC_DEF={
+  goals:{t:()=>"Your goals",d:()=>"Set a target and date. Add money as you save, or link expenses you log under your savings category."},
+  "503020":{t:()=>{const t=T5();return `${t.n}/${t.w}/${t.s} check`},d:()=>{const t=T5();return `A common guideline: about ${t.n}% of income on needs, ${t.w}% on wants and ${t.s}% or more to savings and giving. Savings includes money left over.`}},
+  ef:{t:()=>"Emergency fund",d:()=>"A safety net for job loss or surprises. Common advice is 3–6 months of essential costs, or more if your income is irregular."},
+  debt:{t:()=>"Debt payoff planner",d:()=>G().showStrat===false?"List what you owe. Enter the months left on a loan to get its monthly payment, or type the payment you make. Each debt is worked out on its own schedule, the same way your lender does it.":"List what you owe. Enter the months left on a loan to get its monthly payment, or type the payment you make. Avalanche pays the highest interest rate first (saves the most). Snowball pays the smallest balance first (quick wins). Separately keeps each debt on its own schedule, like your lender's statement."},
+  zakat:{t:()=>"Zakat calculator",d:()=>"Enter today's values. Prices change, so check current gold and silver prices per gram before calculating."},
+  nw:{t:()=>"Net worth",d:()=>"What you own minus what you owe. Update it once a month to see the trend. Use the month and year at the top to pick the month."}};
+function T5(){const t=G().t5;return t&&typeof t==="object"?t:{n:50,w:30,s:20}}
+function secList(){const L=Array.isArray(G().layout)?G().layout:[],out=[],seen=new Set();
+  for(const e of L)if(e&&(SEC_DEF[e.id]||e.custom)&&!seen.has(e.id)){seen.add(e.id);out.push(e)}
+  for(const id of SEC_ORDER)if(!seen.has(id))out.push({id});return out}
+function layW(){const g=G();g.layout=secList();return g.layout}
+function secEnt(id){return secList().find(e=>e.id===id)||{id}}
+function secTitle(id){const e=secEnt(id);return e.title||(SEC_DEF[id]?SEC_DEF[id].t():"Untitled section")}
+function secDesc(id){const e=secEnt(id);return typeof e.desc==="string"?e.desc:(SEC_DEF[id]?SEC_DEF[id].d():"")}
+function secHead(id,suf,btns){const e=secEnt(id),t=secTitle(id),d=secDesc(id);
+  return `<section class="gsec" id="gs-${esc(id)}"${e.custom?` style="--sc:${e.color||"#db2777"};--ico:'✎'"`:""}><h2><span class="stt">${esc(t)}${suf?esc(suf):""}</span><span class="sact">${btns||""}<button class="secb" type="button" data-act="secedit" data-id="${esc(id)}" aria-label="Edit section: ${esc(t)}">✎ Edit</button></span></h2>${d?`<div class="small">${esc(d)}</div>`:""}${e.note?`<div class="secnote">${esc(e.note)}</div>`:""}`}
+function efOpts(){const o=G().ef.opts;return Array.isArray(o)&&o.length?o:[3,6,9,12]}
+const dStrat=g=>g.showStrat===false?"own":g.strat;
 function G(){if(!S.goals||typeof S.goals!=="object")S.goals={};const g=S.goals;
   if(!Array.isArray(g.goals))g.goals=[];if(!g.ef||typeof g.ef!=="object")g.ef={months:6,cats:null};
-  if(!Array.isArray(g.debts))g.debts=[];if(g.strat!=="snowball")g.strat="avalanche";if(!(+g.extra>=0))g.extra=0;
+  if(!Array.isArray(g.debts))g.debts=[];if(!["avalanche","snowball","own"].includes(g.strat))g.strat="avalanche";if(!(+g.extra>=0))g.extra=0;
   if(!g.zakat||typeof g.zakat!=="object")g.zakat={basis:"silver"};if(!g.nw||typeof g.nw!=="object")g.nw={};if(!g.split||typeof g.split!=="object")g.split={};return g}
 function cleanGoals(v){
   v=v&&typeof v==="object"?v:{};const num=x=>{x=+x;return isFinite(x)?x:0},str=(x,n)=>String(x==null?"":x).slice(0,n||80),day=/^\d{4}-\d{2}-\d{2}$/;
   const o={goals:(Array.isArray(v.goals)?v.goals:[]).filter(g=>g&&g.id).map(g=>({id:str(g.id,40),name:str(g.name,60),target:num(g.target),start:num(g.start),
     date:isKey(g.date)?g.date:"",color:/^#[0-9a-f]{6}$/i.test(g.color)?g.color:"",kind:g.kind==="ef"?"ef":"",created:isKey(g.created)?g.created:today().slice(0,7),
     contrib:(Array.isArray(g.contrib)?g.contrib:[]).filter(c=>c&&isFinite(+c.amt)).map(c=>({id:str(c.id,40)||gid(),date:day.test(c.date)?c.date:today(),amt:num(c.amt),note:str(c.note,80)}))}))};
-  o.ef={months:[3,6,9,12].includes(+(v.ef&&v.ef.months))?+v.ef.months:6,cats:v.ef&&Array.isArray(v.ef.cats)?v.ef.cats.map(x=>str(x,40)):null,manual:Math.max(0,num(v.ef&&v.ef.manual))};
-  o.debts=(Array.isArray(v.debts)?v.debts:[]).filter(d=>d&&d.id).map(d=>({id:str(d.id,40),name:str(d.name,60),bal:num(d.bal),rate:num(d.rate),min:num(d.min)}));
-  o.strat=v.strat==="snowball"?"snowball":"avalanche";o.extra=Math.max(0,num(v.extra));
+  const mo=x=>{x=Math.round(+x);return x>=1&&x<=120?x:0},eo=v.ef&&Array.isArray(v.ef.opts)?[...new Set(v.ef.opts.map(mo).filter(Boolean))].sort((a,b)=>a-b).slice(0,12):null;
+  o.ef={months:mo(v.ef&&v.ef.months)||6,cats:v.ef&&Array.isArray(v.ef.cats)?v.ef.cats.map(x=>str(x,40)):null,manual:Math.max(0,num(v.ef&&v.ef.manual))};if(eo&&eo.length)o.ef.opts=eo;
+  o.debts=(Array.isArray(v.debts)?v.debts:[]).filter(d=>d&&d.id).map(d=>{const x={id:str(d.id,40),name:str(d.name,60),bal:num(d.bal),rate:num(d.rate),min:num(d.min)},t=Math.round(num(d.term));if(t>0&&t<=600)x.term=t;if(d.note)x.note=str(d.note,300);return x});
+  o.strat=["snowball","own"].includes(v.strat)?v.strat:"avalanche";o.extra=Math.max(0,num(v.extra));if(v.showStrat===false)o.showStrat=false;
+  if(v.t5&&typeof v.t5==="object"){const pc=x=>Math.min(100,Math.max(0,Math.round(num(x))));o.t5={n:pc(v.t5.n),w:pc(v.t5.w),s:pc(v.t5.s)}}
+  if(Array.isArray(v.layout)){const seen=new Set();o.layout=[];for(const e of v.layout){if(!e||typeof e!=="object")continue;const id=str(e.id,44),cu=!!e.custom&&/^c-[a-z0-9]{1,40}$/.test(id);if(!(SEC_DEF[id]||cu)||seen.has(id))continue;seen.add(id);
+    const x={id};if(cu){x.custom=true;x.color=/^#[0-9a-f]{6}$/i.test(e.color)?e.color:"#db2777";x.body=str(e.body,4000);x.items=(Array.isArray(e.items)?e.items:[]).slice(0,100).map(i=>({n:str(i&&i.n,80),v:num(i&&i.v)}))}
+    if(typeof e.title==="string"&&e.title.trim())x.title=str(e.title.trim(),60);if(typeof e.desc==="string")x.desc=str(e.desc,600);if(typeof e.note==="string"&&e.note.trim())x.note=str(e.note,2000);if(e.hidden&&!cu)x.hidden=true;o.layout.push(x)}}
   const z=v.zakat||{};o.zakat={basis:z.basis==="gold"?"gold":"silver"};for(const k of ["cash","invest","owed","gold","goldP","silver","silverP","debts"])o.zakat[k]=num(z[k]);
   o.nw={};if(v.nw&&typeof v.nw==="object")for(const [k,m] of Object.entries(v.nw))if(isKey(k)&&m)o.nw[k]={a:(Array.isArray(m.a)?m.a:[]).map(x=>({n:str(x&&x.n,60),v:num(x&&x.v)})),l:(Array.isArray(m.l)?m.l:[]).map(x=>({n:str(x&&x.n,60),v:num(x&&x.v)}))};
   o.split={};if(v.split&&typeof v.split==="object")for(const [k,b] of Object.entries(v.split))if(["n","w","s"].includes(b))o.split[str(k,40)]=b;
@@ -1432,25 +1482,33 @@ function efEssentials(){const cs=efCats(),now=today().slice(0,7),vals=[],man=+G(
   return {v:cs.reduce((a,x)=>a+bud(x),0),basis:"your monthly budgets (log expenses to base it on real spending)"};
 }
 /* --- debts --- */
+const c2=x=>Math.round(x*100)/100;
+// Standard loan (amortization) payment, the formula banks and dealers use: P·r / (1 − (1 + r)^−n), r = APR / 12
+function amortPay(P,apr,n){P=+P;n=Math.round(+n);const r=(+apr||0)/1200;if(!(P>0)||!(n>0))return 0;return c2(r?P*r/(1-Math.pow(1+r,-n)):P/n)}
+const dPay=d=>+d.min>0?+d.min:amortPay(d.bal,d.rate,d.term);
+// Month by month, like a loan statement: interest = balance × APR/12 (rounded to the cent), then the payment
+// covers that interest first and the rest reduces the balance. "own" keeps each debt on its own schedule;
+// avalanche and snowball roll freed-up payments and the extra amount onto the next debt.
 function simDebts(list,extra,strat){
-  const ds=list.filter(d=>+d.bal>0).map(d=>({id:d.id,name:d.name,b:+d.bal,r:(+d.rate||0)/1200,m:Math.max(0,+d.min||0),paid:null,int:0}));
-  const pay=ds.reduce((a,d)=>a+d.m,0)+(+extra||0);let month=0,tot=0;
+  const own=strat==="own",ds=list.filter(d=>+d.bal>0).map(d=>({id:d.id,name:d.name,b:c2(+d.bal),r:(+d.rate||0)/1200,m:Math.max(0,dPay(d)),paid:null,int:0,sched:[]}));
+  const pay=ds.reduce((a,d)=>a+d.m,0)+(own?0:(+extra||0));let month=0,tot=0;
   while(ds.some(d=>d.b>0.005)&&month<600){month++;
-    for(const d of ds)if(d.b>0){const i=d.b*d.r;d.b+=i;d.int+=i;tot+=i}
-    let av=pay;for(const d of ds)if(d.b>0){const p=Math.min(d.m,d.b,av);d.b-=p;av-=p}
-    const ord=ds.filter(d=>d.b>0.005).sort(strat==="snowball"?(a,b)=>a.b-b.b||b.r-a.r:(a,b)=>b.r-a.r||a.b-b.b);
-    for(const d of ord){if(av<=0)break;const p=Math.min(av,d.b);d.b-=p;av-=p}
+    for(const d of ds){d.mi=null;if(d.b>0){const i=c2(d.b*d.r);d.b=c2(d.b+i);d.int+=i;tot+=i;d.mi=i;d.mp=0}}
+    let av=pay;for(const d of ds)if(d.b>0){const p=c2(Math.min(d.m,d.b,av));d.b=c2(d.b-p);av-=p;d.mp+=p}
+    if(!own){const ord=ds.filter(d=>d.b>0.005).sort(strat==="snowball"?(a,b)=>a.b-b.b||b.r-a.r:(a,b)=>b.r-a.r||a.b-b.b);
+      for(const d of ord){if(av<0.005)break;const p=c2(Math.min(av,d.b));d.b=c2(d.b-p);av-=p;d.mp+=p}}
+    for(const d of ds)if(d.mi!=null)d.sched.push([month,c2(d.mp),d.mi,d.b]);
     for(const d of ds)if(d.b<=0.005&&d.paid==null){d.b=0;d.paid=month}}
-  return {months:month,done:!ds.some(d=>d.b>0.005),tot,per:ds,pay};
+  return {months:month,done:!ds.some(d=>d.b>0.005),tot:c2(tot),per:ds,pay};
 }
 /* --- render --- */
 const fv=v=>v?String(+v):"";
 function renderGoals(){
   const g=G(),body=$("gbody"),ae=document.activeElement,fk=ae&&body&&body.contains(ae)&&ae.dataset&&ae.dataset.f,selS=ae&&typeof ae.selectionStart==="number"?ae.selectionStart:null,
     gtxt=fk&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!/^(checkbox|radio|date)$/i.test(ae.type))),gv0=gtxt?ae.value:null;
-  const now=today().slice(0,7);let h="";
+  const now=today().slice(0,7),parts={};let h="";
   // Goals
-  h+=`<section class="gsec" id="gs-goals"><h2>Your goals <button class="btn pri" type="button" data-act="gnew">+ Add goal</button></h2><div class="small">Set a target and date. Add money as you save, or link expenses you log under your savings category.</div>`;
+  h+=secHead("goals","",`<button class="btn pri" type="button" data-act="gnew">+ Add goal</button>`);
   if(!g.goals.length)h+=`<div class="card gempty"><b>No goals yet.</b><div class="small" style="margin:6px 0 12px">Examples: emergency fund, Hajj, car, house deposit, wedding, education.</div><button class="btn pri" type="button" data-act="gnew">Add your first goal</button></div>`;
   else{h+=`<div class="ggrid">`;g.goals.forEach((x,i)=>{const inf=goalInfo(x),col=gcol(x,i);
     h+=`<div class="card gcard${inf.st[0]==="Reached"?" won":""}" style="--gc:${col}"><div class="ghead"><span class="gname">${esc(x.name||"Untitled goal")}</span><span class="pill ${inf.st[1]}">${inf.st[0]}</span></div>
@@ -1461,53 +1519,68 @@ function renderGoals(){
       ${projSvg(x,inf,col)}
       <div class="row2" style="margin-top:0"><button class="btn pri" type="button" data-act="gadd" data-id="${esc(x.id)}">Add money</button><button class="btn" type="button" data-act="gedit" data-id="${esc(x.id)}">Edit</button></div></div>`});
     h+=`</div><div class="small" style="margin-top:8px">Your pace is the average of the last 3 months of contributions. Solid line: saved so far. Dashed line: where your pace leads.</div>`}
-  h+=`</section>`;
+  h+=`</section>`;parts.goals=h;h="";
   // 50/30/20
   const c=calc(cur),inc=c.inc,bt={n:0,w:0,s:0};CATS.forEach((x,i)=>{bt[bucketOf(x)]+=c.act[i]});const sv=bt.s+Math.max(0,c.left);
-  const rows=[["n","Needs",bt.n,.5,"at most 50%"],["w","Wants",bt.w,.3,"at most 30%"],["s","Savings & giving",sv,.2,"at least 20%"]];
-  h+=`<section class="gsec" id="gs-503020"><h2>50/30/20 check · ${label(cur)}</h2><div class="small">A common guideline: about 50% of income on needs, 30% on wants and 20% or more to savings and giving. Savings includes money left over.</div><div class="card">`;
+  const t5=T5(),rows=[["n","Needs",bt.n,t5.n/100,`at most ${t5.n}%`],["w","Wants",bt.w,t5.w/100,`at most ${t5.w}%`],["s","Savings & giving",sv,t5.s/100,`at least ${t5.s}%`]];
+  h+=secHead("503020"," · "+label(cur))+`<div class="card">`;
   if(inc<=0)h+=`<div class="small">Enter your income for ${label(cur)} on the Month screen to see this check.</div>`;
   else{h+=`<div class="bk">`;for(const [k,n,v,t,tx] of rows){const p=v/inc,ok=k==="s"?p>=t:p<=t,near=!ok&&Math.abs(p-t)<0.05;
       h+=`<div class="bkrow"><span><b>${n}</b> <span class="small num">${money(v)}</span></span><span><b class="num">${pct(p)}</b> <span class="pill ${ok?"p-ok":near?"p-warn":"p-bad"}">${ok?"Good":k==="s"?"Below":"Above"} · target ${tx}</span></span>
         <div class="bktrack"><span style="width:${Math.min(100,p*100).toFixed(1)}%;background:${k==="n"?"#0284c7":k==="w"?"#db2777":"#16a34a"}"></span><i style="left:${t*100}%"></i></div></div>`}
     h+=`</div>`}
   h+=`<details style="margin-top:12px"><summary class="small" style="cursor:pointer">Choose which categories count as needs, wants or savings</summary><div class="gform" style="margin-top:8px">${CATS.map(x=>`<label class="bkrow"><span>${esc(x)}</span><select data-f="sp:${esc(x)}" style="width:170px">${[["n","Need"],["w","Want"],["s","Savings & giving"]].map(([v,l])=>`<option value="${v}"${bucketOf(x)===v?" selected":""}>${l}</option>`).join("")}</select></label>`).join("")}</div></details></div></section>`;
+  parts["503020"]=h;h="";
   // Emergency fund
   const ef=g.ef,es=efEssentials(),tgt=es.v*ef.months,efg=g.goals.find(x=>x.kind==="ef"),efs=efg?goalInfo(efg):null;
-  h+=`<section class="gsec" id="gs-ef"><h2>Emergency fund</h2><div class="small">A safety net for job loss or surprises. Common advice is 3–6 months of essential costs, or more if your income is irregular.</div><div class="card">
-    <div class="small" style="margin-bottom:6px">Months of essential costs</div><div class="tog">${[3,6,9,12].map(m=>`<button type="button" data-act="efm" data-m="${m}" class="${ef.months===m?"on":""}">${m} months</button>`).join("")}</div>
+  h+=secHead("ef")+`<div class="card">
+    <div class="small" style="margin-bottom:6px">Months of essential costs <span class="small">(change these choices with ✎ Edit)</span></div><div class="tog">${efOpts().map(m=>`<button type="button" data-act="efm" data-m="${m}" class="${ef.months===m?"on":""}">${m} month${m===1?"":"s"}</button>`).join("")}</div>
     <label class="small" style="display:grid;gap:4px;margin:12px 0 0;max-width:340px">Your monthly essential costs (optional, overrides the estimate)<input data-f="ef:manual" id="efman" inputmode="decimal" value="${+g.ef.manual||""}" placeholder="e.g. 2500" style="height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink)"></label>
     <div class="small" style="margin:12px 0 6px">Essential categories</div><div class="tog">${CATS.map(x=>`<button type="button" data-act="efc" data-c="${esc(x)}" class="${efCats().includes(x)?"on":""}">${esc(x)}</button>`).join("")}</div>
     <div class="res"><div><span class="small">Essentials per month</span><b class="num">${money(es.v)}</b></div><div class="hi"><span class="small">Emergency fund target</span><b class="num">${money(tgt)}</b></div>${efs?`<div><span class="small">Saved so far</span><b class="num">${money(efs.saved)}</b></div>`:""}</div>
     <div class="small" style="margin-top:8px">Based on ${es.basis}.</div>
     <div class="small" id="efmsg" role="status" style="margin-top:8px;color:var(--bad)"></div><div class="row2">${!efg?`<button class="btn pri" type="button" data-act="efgoal">Create emergency fund goal${tgt>0?` (${money(tgt)})`:""}</button>`:Math.abs((+efg.target||0)-tgt)>0.5&&tgt>0?`<button class="btn pri" type="button" data-act="efgoal">Update goal target to ${money(tgt)}</button>`:`<span class="small">Your “${esc(efg.name)}” goal matches this target.</span>`}</div></div></section>`;
+  parts.ef=h;h="";
   // Debts
-  const sim=simDebts(g.debts,g.extra,g.strat),base=simDebts(g.debts,0,g.strat),payable=g.debts.some(d=>+d.bal>0);
-  h+=`<section class="gsec" id="gs-debt"><h2>Debt payoff planner</h2><div class="small">List what you owe. Avalanche pays the highest interest rate first (saves the most). Snowball pays the smallest balance first (quick wins).</div><div class="card gform">
-    ${g.debts.length?`<div class="r3 hdr hd"><span>Debt</span><span>Balance</span><span>Rate % / yr</span><span>Min / month</span><span></span></div>`:""}
-    ${g.debts.map(d=>`<div class="r3"><input class="nm" data-f="d:${esc(d.id)}:name" value="${esc(d.name)}" placeholder="e.g. Credit card" aria-label="Debt name"><input data-f="d:${esc(d.id)}:bal" inputmode="decimal" value="${fv(d.bal)}" placeholder="Balance" aria-label="Balance"><input data-f="d:${esc(d.id)}:rate" inputmode="decimal" value="${fv(d.rate)}" placeholder="Rate %" aria-label="Interest rate percent per year"><input data-f="d:${esc(d.id)}:min" inputmode="decimal" value="${fv(d.min)}" placeholder="Min / mo" aria-label="Minimum monthly payment"><button type="button" class="xbtn" data-act="ddel" data-id="${esc(d.id)}" aria-label="Remove debt">✕</button></div>`).join("")}
-    <div class="row2" style="flex-wrap:wrap;align-items:center"><button class="btn" type="button" data-act="dadd">+ Add debt</button><span class="tog">${[["avalanche","Avalanche"],["snowball","Snowball"]].map(([v,l])=>`<button type="button" data-act="strat" data-s="${v}" class="${g.strat===v?"on":""}">${l}</button>`).join("")}</span><label class="small" style="display:flex;align-items:center;gap:8px">Extra per month <input data-f="x:extra" inputmode="decimal" value="${fv(g.extra)}" placeholder="0" style="width:110px" aria-label="Extra payment per month"></label></div>`;
-  if(payable){if(!sim.done)h+=`<div class="delbox">With these payments the debts won't be paid off in 50 years. Make sure each minimum payment is more than its monthly interest, or add an extra amount.</div>`;
-    else{const ord=sim.per.slice().sort((a,b)=>a.paid-b.paid);h+=`<div class="res"><div class="hi"><span class="small">Debt-free by</span><b>${label(addMonths(now,sim.months-1))}</b></div><div><span class="small">Time</span><b>${Math.floor(sim.months/12)?Math.floor(sim.months/12)+" yr ":""}${sim.months%12} mo</b></div><div><span class="small">Total interest</span><b class="num">${money(sim.tot)}</b></div>${+g.extra>0&&base.done?`<div><span class="small">Interest saved by extra</span><b class="num">${money(base.tot-sim.tot)}</b></div><div><span class="small">Time saved</span><b>${base.months-sim.months} mo</b></div>`:""}<div><span class="small">You pay per month</span><b class="num">${money(sim.pay)}</b></div></div>
-      <div class="small" style="margin-top:10px">Payoff order: ${ord.map((d,i)=>`${i+1}. ${esc(d.name||"Debt")} (${label(addMonths(now,d.paid-1))})`).join(" · ")}</div>`}}
-  h+=`</div></section>`;
+  const dst=dStrat(g),sim=simDebts(g.debts,g.extra,dst),base=simDebts(g.debts,0,dst),payable=g.debts.some(d=>+d.bal>0);
+  const dinfo=(d,s)=>{if(!s||!s.sched.length)return "";const f=s.sched[0],cp=amortPay(d.bal,d.rate,d.term);
+    if(!(s.m>0))return `<div class="dinfo bad small">Enter the monthly payment, or the months left on the loan to work it out.</div>`;
+    let o=`<div class="dinfo small"><span>Payment <b class="num">${money(s.m)}</b> / month${+d.min>0?"":` <span class="small">(for ${d.term} months)</span>`}</span><span>This month: <b class="num">${money(f[2])}</b> interest, <b class="num">${money(f[1]-f[2])}</b> to the balance</span>`;
+    o+=s.paid?`<span>Paid off <b>${label(addMonths(now,s.paid-1))}</b> (${s.paid} payment${s.paid>1?"s":""})</span><span>Total interest <b class="num">${money(s.int)}</b></span>`:`<span style="color:var(--bad)">${s.m<=f[2]?`The payment doesn't cover the monthly interest of ${money(f[2])}, so the balance never goes down.`:"Not paid off within 50 years."}</span>`;
+    if(cp&&+d.min>0&&Math.abs(cp-d.min)>=0.01)o+=`<span>Loan payment for ${d.term} months at ${fv(d.rate)}%: <b class="num">${money(cp)}</b></span>`;
+    o+=`</div><details class="dsch" data-sch="${esc(d.id)}"${dOpen.has(d.id)?" open":""}><summary class="small">Payment schedule</summary><div class="schw"><table><thead><tr><th>#</th><th>Month</th><th>Payment</th><th>Interest</th><th>Principal</th><th>Balance</th></tr></thead><tbody>${s.sched.map(r=>`<tr><td>${r[0]}</td><td>${label(addMonths(now,r[0]-1))}</td><td>${nf.format(r[1])}</td><td>${nf.format(r[2])}</td><td>${nf.format(c2(r[1]-r[2]))}</td><td>${nf.format(r[3])}</td></tr>`).join("")}</tbody></table></div></details>`;return o};
+  h+=secHead("debt")+`<div class="card gform">
+    ${g.debts.length?`<div class="r3 hdr hd"><span>Debt</span><div class="dn"><span>Balance</span><span>APR % / yr</span><span>Months left</span><span>Payment / month</span></div><span></span></div>`:""}
+    ${g.debts.map(d=>{const id=esc(d.id),cp=amortPay(d.bal,d.rate,d.term);return `<div class="debt"><div class="r3"><input class="nm" data-f="d:${id}:name" value="${esc(d.name)}" placeholder="e.g. Car loan" aria-label="Debt name"><div class="dn">
+      <label><span>Balance</span><input data-f="d:${id}:bal" inputmode="decimal" value="${fv(d.bal)}" placeholder="Balance" aria-label="Balance"></label>
+      <label><span>APR % / yr</span><input data-f="d:${id}:rate" inputmode="decimal" value="${fv(d.rate)}" placeholder="e.g. 7.5" aria-label="Interest rate (APR) percent per year"></label>
+      <label><span>Months left</span><input data-f="d:${id}:term" inputmode="numeric" value="${fv(d.term)}" placeholder="Optional" aria-label="Months left on the loan"></label>
+      <label><span>Payment / month</span><input data-f="d:${id}:min" inputmode="decimal" value="${fv(d.min)}" placeholder="${cp?nf.format(cp):"Payment"}" aria-label="Monthly payment"></label></div>
+      <button type="button" class="xbtn" data-act="ddel" data-id="${id}" aria-label="Remove debt">✕</button></div>
+      <input class="dnote" data-f="d:${id}:note" value="${esc(d.note||"")}" maxlength="300" placeholder="Note (optional), e.g. lender, account, due date" aria-label="Note about this debt">
+      ${dinfo(d,sim.per.find(x=>x.id===d.id))}</div>`}).join("")}
+    <div class="row2" style="flex-wrap:wrap;align-items:center"><button class="btn" type="button" data-act="dadd">+ Add debt</button>${g.showStrat===false?"":`<span class="tog">${[["avalanche","Avalanche"],["snowball","Snowball"],["own","Separately"]].map(([v,l])=>`<button type="button" data-act="strat" data-s="${v}" class="${g.strat===v?"on":""}">${l}</button>`).join("")}</span>`}${dst==="own"?"":`<label class="small" style="display:flex;align-items:center;gap:8px">Extra per month <input data-f="x:extra" inputmode="decimal" value="${fv(g.extra)}" placeholder="0" style="width:110px" aria-label="Extra payment per month"></label>`}</div>`;
+  if(payable){if(!sim.done)h+=`<div class="delbox">With these payments the debts won't be paid off in 50 years. Make sure each payment is more than its monthly interest${dst==="own"?"":", or add an extra amount"}.</div>`;
+    else{const ord=sim.per.slice().sort((a,b)=>a.paid-b.paid);h+=`<div class="res"><div class="hi"><span class="small">Debt-free by</span><b>${label(addMonths(now,sim.months-1))}</b></div><div><span class="small">Time</span><b>${Math.floor(sim.months/12)?Math.floor(sim.months/12)+" yr ":""}${sim.months%12} mo</b></div><div><span class="small">Total interest</span><b class="num">${money(sim.tot)}</b></div>${dst!=="own"&&+g.extra>0&&base.done?`<div><span class="small">Interest saved by extra</span><b class="num">${money(base.tot-sim.tot)}</b></div><div><span class="small">Time saved</span><b>${base.months-sim.months} mo</b></div>`:""}<div><span class="small">You pay per month</span><b class="num">${money(sim.pay)}</b></div></div>
+      <div class="small" style="margin-top:10px">${dst==="own"?"Paid off":"Payoff order"}: ${ord.map((d,i)=>`${i+1}. ${esc(d.name||"Debt")} (${label(addMonths(now,d.paid-1))})`).join(" · ")}</div>`}}
+  h+=`</div></section>`;parts.debt=h;h="";
   // Zakat
   const z=g.zakat,gv=(+z.gold||0)*(+z.goldP||0),svv=(+z.silver||0)*(+z.silverP||0),wealth=(+z.cash||0)+(+z.invest||0)+(+z.owed||0)+gv+svv-(+z.debts||0);
   const nis=z.basis==="gold"?85*(+z.goldP||0):595*(+z.silverP||0),due=nis>0&&wealth>=nis?wealth*0.025:0,gi=S.settings.roles&&S.settings.roles.giving&&CATS.includes(S.settings.roles.giving)?S.settings.roles.giving:null;
   const zf=(k,l,ph)=>`<label>${l}<input data-f="z:${k}" inputmode="decimal" value="${fv(z[k])}" placeholder="${ph||"0"}"></label>`;
-  h+=`<section class="gsec" id="gs-zakat"><h2>Zakat calculator</h2><div class="small">Enter today's values. Prices change, so check current gold and silver prices per gram before calculating.</div><div class="card"><div class="zgrid">
+  h+=secHead("zakat")+`<div class="card"><div class="zgrid">
     ${zf("cash","Cash at home and in bank")}${zf("invest","Savings and zakatable investments")}${zf("owed","Money owed to you (expected back)")}${zf("debts","Debts due now (subtracted)")}
     ${zf("gold","Gold (grams)")}${zf("goldP","Gold price per gram")}${zf("silver","Silver (grams)")}${zf("silverP","Silver price per gram")}
     <label>Nisab based on<select data-f="z:basis"><option value="silver"${z.basis==="silver"?" selected":""}>Silver (595 g)</option><option value="gold"${z.basis==="gold"?" selected":""}>Gold (85 g)</option></select></label></div>
     <div class="res"><div><span class="small">Zakatable wealth</span><b class="num">${money(wealth)}</b></div><div><span class="small">Nisab</span><b class="num">${nis>0?money(nis):"–"}</b></div><div class="hi"><span class="small">Zakat due (2.5%)</span><b class="num">${nis>0?money(due):"–"}</b></div></div>
     <div class="small" style="margin-top:8px">${nis<=0?`Enter the ${z.basis} price per gram to work out the nisab. `:wealth<nis?"Your wealth is below the nisab, so no zakat is due on it. ":""}Zakat is due when wealth stays at or above the nisab for a full lunar year (hawl). Scholars differ on some details, such as which nisab to use, so check with a scholar you trust.</div>
     ${due>0?`<div class="row2"><button class="btn pri" type="button" data-act="zlog"${gi?"":" disabled"}>Log ${money(due)} as a ${gi?esc(gi):"giving"} expense in ${label(cur)}</button></div>${gi?"":`<div class="small">Tick “Counts as giving” on a category (Budgets → ✎) to log zakat as an expense.</div>`}`:""}
-    <div class="small" id="zmsg" style="margin-top:6px"></div></div></section>`;
+    <div class="small" id="zmsg" style="margin-top:6px"></div></div></section>`;parts.zakat=h;h="";
   // Net worth
   const nwk=Object.keys(g.nw).filter(k=>g.nw[k]&&(g.nw[k].a.length||g.nw[k].l.length)).sort(),m=g.nw[cur]||{a:[],l:[]},sum=a=>a.reduce((s,x)=>s+(+x.v||0),0);
   const prevK=nwk.filter(k=>k<cur).pop(),nwv=k=>sum(g.nw[k].a)-sum(g.nw[k].l),netNow=sum(m.a)-sum(m.l);
   const side=(t,key,ph)=>`<div><h3 style="margin:0 0 8px;font-size:16px">${t} <span class="small num">${money(sum(m[key]))}</span></h3>${m[key].map((x,i)=>`<div class="nwrow"><input data-f="nw:${key}:${i}:n" value="${esc(x.n)}" placeholder="${ph}" aria-label="${t} name"><input data-f="nw:${key}:${i}:v" inputmode="decimal" value="${fv(x.v)}" placeholder="0.00" aria-label="${t} amount"><button type="button" class="xbtn" data-act="nwdel" data-k="${key}" data-i="${i}" aria-label="Remove">✕</button></div>`).join("")}<button class="btn" type="button" data-act="nwadd" data-k="${key}">+ Add ${key==="a"?"asset":"debt"}</button></div>`;
-  h+=`<section class="gsec" id="gs-nw"><h2>Net worth · ${label(cur)}</h2><div class="small">What you own minus what you owe. Update it once a month to see the trend. Use the month and year at the top to pick the month.</div><div class="card">`;
+  h+=secHead("nw"," · "+label(cur))+`<div class="card">`;
   if(!m.a.length&&!m.l.length&&prevK)h+=`<div class="row2" style="margin:0 0 12px"><button class="btn pri" type="button" data-act="nwcopy" data-from="${prevK}">Start from ${label(prevK)}</button></div>`;
   h+=`<div class="nwcols">${side("Assets","a","e.g. Bank account, car, gold")}${side("Debts","l","e.g. Car loan")}</div>`;
   if(g.debts.length)h+=`<div class="row2"><button class="btn" type="button" data-act="nwdebts">Fill debts from the debt planner</button></div>`;
@@ -1516,14 +1589,30 @@ function renderGoals(){
   if(pts.length>=2){const W=640,H=180,pl=8,pr=8,pt=14,pb=22,vs=pts.map(p=>p[1]),mn=Math.min(0,...vs),mx=Math.max(...vs,1),X=i=>pl+(W-pl-pr)*i/(pts.length-1),Yv=v=>H-pb-(H-pt-pb)*(v-mn)/((mx-mn)||1);
     h+=`<svg viewBox="0 0 ${W} ${H}" class="gproj" style="margin-top:12px" role="img" aria-label="Net worth trend">${mn<0?`<line x1="${pl}" x2="${W-pr}" y1="${Yv(0).toFixed(1)}" y2="${Yv(0).toFixed(1)}" stroke="var(--line)"/>`:""}<polyline points="${pts.map((p,i)=>X(i).toFixed(1)+","+Yv(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Yv(p[1]).toFixed(1)}" r="3" fill="var(--acc)"><title>${label(p[0])}: ${nf.format(p[1])}</title></circle>`).join("")}<text x="${pl}" y="${H-5}" font-size="11" fill="var(--mute)">${label(pts[0][0])}</text><text x="${W-pr}" y="${H-5}" font-size="11" text-anchor="end" fill="var(--mute)">${label(pts[pts.length-1][0])}</text></svg>`}
   else h+=`<div class="small" style="margin-top:10px">Record at least two months to see your trend.</div>`;
-  h+=`</div></section>`;
-  body.innerHTML=h;
+  h+=`</div></section>`;parts.nw=h;
+  // custom sections, then put everything in the user's order
+  const L=secList(),vis=L.filter(e=>!e.hidden),hid=L.filter(e=>e.hidden);
+  for(const e of L)if(e.custom){const items=e.items||[],id=esc(e.id),tot=items.reduce((a,x)=>a+(+x.v||0),0);
+    parts[e.id]=secHead(e.id)+`<div class="card gform"><textarea data-f="cs:${id}:body" maxlength="4000" placeholder="Write anything here: plans, reminders, account details…" aria-label="Notes for ${esc(secTitle(e.id))}">${esc(e.body||"")}</textarea>
+      ${items.map((x,i)=>`<div class="nwrow" style="margin:0"><input data-f="cs:${id}:n:${i}" value="${esc(x.n)}" maxlength="80" placeholder="Item" aria-label="Item"><input data-f="cs:${id}:v:${i}" inputmode="decimal" value="${fv(x.v)}" placeholder="0.00" aria-label="Amount"><button type="button" class="xbtn" data-act="csdel" data-id="${id}" data-i="${i}" aria-label="Remove item">✕</button></div>`).join("")}
+      <div class="row2" style="margin-top:0;align-items:center;flex-wrap:wrap"><button class="btn" type="button" data-act="csadd" data-id="${id}">+ Add item</button>${items.length?`<span class="small">Total <b class="num">${money(tot)}</b></span>`:""}</div></div></section>`}
+  h=vis.map(e=>parts[e.id]||"").join("");
+  h+=`<div class="card gcz"><b>Make this page yours</b><div class="small" style="margin-top:4px">Use ✎ Edit on any section to rename it, change its text, add notes, change its options, move it up or down, or remove it.</div><div class="row2"><button class="btn pri" type="button" data-act="secadd">+ Add a section</button></div>${hid.length?`<div class="small" style="margin:12px 0 6px">Removed sections (tap to bring back)</div><div class="tog">${hid.map(e=>`<button type="button" data-act="secrestore" data-id="${esc(e.id)}">↺ ${esc(secTitle(e.id))}</button>`).join("")}</div>`:""}</div>`;
+  const nav=$("v-goals").querySelector(".gnav");if(nav)nav.innerHTML=vis.map(e=>`<button type="button" data-act="nav" data-to="gs-${esc(e.id)}"${e.custom?` style="--sc:${e.color||"#db2777"}"`:""}>${esc(e.title||SEC_NAV[e.id]||"Section")}</button>`).join("");
+  body.innerHTML=h;setTimeout(navSpy,0);
   if(fk){const n=body.querySelector(`[data-f="${CSS.escape(fk)}"]`);if(n){if(gtxt&&n.value!==gv0)n.value=gv0;n.focus({preventScroll:true});if(selS!=null)try{n.setSelectionRange(selS,selS)}catch(_){}}}
 }
 function gSave(){save("goals")}
+const dOpen=new Set();
+$("v-goals").addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.sch){if(d.open)dOpen.add(d.dataset.sch);else dOpen.delete(d.dataset.sch)}},true);
 $("v-goals").addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const g=G(),v=e.target.value,p=f.split(":"),num=()=>{const x=parseAmt(v);return isFinite(x)?x:0};
   if(p[0]==="sp"){g.split[f.slice(3)]=v}
-  else if(p[0]==="d"){const d=g.debts.find(x=>x.id===p[1]);if(!d)return;d[p[2]]=p[2]==="name"?v.trim().slice(0,60):Math.max(0,num())}
+  else if(p[0]==="d"){const d=g.debts.find(x=>x.id===p[1]);if(!d)return;
+    if(p[2]==="name")d.name=v.trim().slice(0,60);else if(p[2]==="note"){const t=v.trim().slice(0,300);if(t)d.note=t;else delete d.note}
+    else if(p[2]==="rate"){const x=parseFloat(String(v).replace(/[^0-9.]/g,""));d.rate=isFinite(x)?Math.round(x*10000)/10000:0}
+    else if(p[2]==="term"){const x=Math.round(num());if(x>0&&x<=600)d.term=x;else delete d.term}
+    else d[p[2]]=Math.max(0,num())}
+  else if(p[0]==="cs"){const e=layW().find(x=>x.id===p[1]&&x.custom);if(!e)return;if(p[2]==="body")e.body=v.slice(0,4000);else{const it=(e.items||[])[+p[3]];if(!it)return;if(p[2]==="n")it.n=v.trim().slice(0,80);else it.v=num()}}
   else if(p[0]==="x"){g.extra=Math.max(0,num())}
   else if(p[0]==="ef"){g.ef.manual=Math.max(0,num())}
   else if(p[0]==="z"){g.zakat[p[1]]=p[1]==="basis"?(v==="gold"?"gold":"silver"):Math.max(0,num())}
@@ -1534,6 +1623,10 @@ $("v-goals").addEventListener("click",e=>{const b=e.target.closest("[data-act]")
   if(a==="gnew")return openGoalForm(null);
   if(a==="gedit")return openGoalForm(b.dataset.id);
   if(a==="gadd")return openMoneyForm(b.dataset.id);
+  if(a==="secedit")return openSecForm(b.dataset.id);
+  if(a==="secadd")return openSecForm(null);
+  if(a==="secrestore"){const e=layW().find(x=>x.id===b.dataset.id);if(e)delete e.hidden;gSave();renderGoals();setTimeout(()=>{const s=$("gs-"+b.dataset.id);if(s)s.scrollIntoView({behavior:"smooth",block:"start"})},80);return}
+  if(a==="csadd"||a==="csdel"){const e=layW().find(x=>x.id===b.dataset.id&&x.custom);if(!e)return;if(!Array.isArray(e.items))e.items=[];if(a==="csadd")e.items.push({n:"",v:0});else e.items.splice(+b.dataset.i,1);gSave();renderGoals();return}
   if(a==="efm"){g.ef.months=+b.dataset.m}
   else if(a==="efc"){const cs=efCats(),c=b.dataset.c;g.ef.cats=cs.includes(c)?cs.filter(x=>x!==c):cs.concat([c])}
   else if(a==="efgoal"){const tgt=Math.round(efEssentials().v*g.ef.months*100)/100,ex=g.goals.find(x=>x.kind==="ef");
@@ -1543,7 +1636,7 @@ $("v-goals").addEventListener("click",e=>{const b=e.target.closest("[data-act]")
     setTimeout(()=>{const c=$("gs-goals");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})},80);return}
   else if(a==="dadd"){g.debts.push({id:gid(),name:"",bal:0,rate:0,min:0})}
   else if(a==="ddel"){g.debts=g.debts.filter(x=>x.id!==b.dataset.id)}
-  else if(a==="strat"){g.strat=b.dataset.s==="snowball"?"snowball":"avalanche"}
+  else if(a==="strat"){g.strat=["snowball","own"].includes(b.dataset.s)?b.dataset.s:"avalanche"}
   else if(a==="nwadd"){const m=g.nw[cur]||(g.nw[cur]={a:[],l:[]});m[b.dataset.k].push({n:"",v:0})}
   else if(a==="nwdel"){const m=g.nw[cur];if(m)m[b.dataset.k].splice(+b.dataset.i,1)}
   else if(a==="nwcopy"){const src=g.nw[b.dataset.from];if(src)g.nw[cur]={a:src.a.map(x=>({...x})),l:src.l.map(x=>({...x}))}}
@@ -1597,6 +1690,52 @@ $("gform").addEventListener("submit",e=>{e.preventDefault();if(!gdlg)return;cons
     x.contrib.push({id:gid(),date:d,amt:$("mout").checked?-a:a,note:$("mnote").value.trim().slice(0,80)});gSave();gClose();render()}
 });
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("gdlg").classList.contains("show")){e.stopImmediatePropagation();gClose()}},true);
+/* --- section editor --- */
+function drawEfOpts(){const w=$("efopts");if(!w||!gdlg||!gdlg.efo)return;w.innerHTML=gdlg.efo.map(m=>`<button type="button" data-efrm="${m}" aria-label="Remove the ${m} month choice">${m} month${m===1?"":"s"} ✕</button>`).join("")}
+function openSecForm(id){const g=G(),isNew=!id,e=isNew?{custom:true}:secEnt(id),t0=isNew?"":secTitle(id),d0=isNew?"":secDesc(id);
+  gdlg={mode:"sec",id,isNew,t0,d0,efo:efOpts().slice()};
+  let x="";
+  if(id==="ef")x=`<div class="small" style="margin-bottom:6px">Month choices (tap one to remove it)</div><div class="tog" id="efopts" style="margin-bottom:10px"></div>
+    <div class="two"><label class="fld">Add a choice, in months<input id="efnew" inputmode="numeric" maxlength="3" placeholder="e.g. 1"></label><div class="fld" style="align-self:end"><button type="button" class="btn" id="efaddb" style="height:46px">+ Add choice</button></div></div>`;
+  if(id==="debt")x=`<label class="chk"><input type="checkbox" id="sstrat"${g.showStrat!==false?" checked":""}><span>Show the Avalanche / Snowball buttons<br><span class="small">When this is off, each debt is worked out on its own schedule, like your lender's statement.</span></span></label>`;
+  if(id==="503020"){const t=T5();x=`<div class="small" style="margin-bottom:6px">Targets, as a % of income</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">${[["n","Needs (at most)"],["w","Wants (at most)"],["s","Savings (at least)"]].map(([k,l])=>`<label class="fld">${l}<input id="st5${k}" inputmode="numeric" maxlength="3" value="${t[k]}"></label>`).join("")}</div>`}
+  gOpen(`<div class="grab"></div><h2 style="text-align:center">${isNew?"New section":"Edit section"}</h2>
+    <label class="fld">Title<input id="stitle" maxlength="60" value="${esc(t0)}" placeholder="${isNew?"e.g. Car loan notes, Hajj plan":esc(SEC_DEF[id]?SEC_DEF[id].t():"")}"></label>
+    <label class="fld">Description <span class="small">(leave empty to hide it)</span><textarea id="sdesc" maxlength="600" rows="3">${esc(d0)}</textarea></label>
+    <label class="fld">Notes <span class="small">(shown at the top of the section)</span><textarea id="snote" maxlength="2000" rows="3" placeholder="Anything you want to remember here">${esc(e.note||"")}</textarea></label>
+    ${x}
+    ${!isNew&&!e.custom?`<div style="margin:2px 0 8px"><button type="button" class="linkb" id="sreset">Restore the original title and description</button></div>`:""}
+    ${!isNew?`<div class="small" style="margin:4px 0 6px">Position on the page</div><div class="row2" style="margin:0 0 10px"><button type="button" class="btn" id="sup">↑ Move up</button><button type="button" class="btn" id="sdown">↓ Move down</button></div>`:""}
+    <div class="err" id="gerr"></div><div class="delbox" id="gdel" hidden></div>
+    <div class="acts">${!isNew?`<button type="button" class="btn dan" id="sdelb">${e.custom?"Delete section":"Remove section"}</button>`:""}<span style="flex:1"></span><button type="button" class="btn" id="gcancel">Cancel</button><button type="submit" class="btn pri">${isNew?"Add section":"Save"}</button></div>`);
+  drawEfOpts()}
+function secMove(id,dir){const L=layW(),vis=L.filter(e=>!e.hidden),i=vis.findIndex(e=>e.id===id),j=i+dir;if(i<0||j<0||j>=vis.length)return false;
+  const a=L.indexOf(vis[i]),b=L.indexOf(vis[j]);[L[a],L[b]]=[L[b],L[a]];gSave();renderGoals();return true}
+$("gdlg").addEventListener("click",e=>{if(!gdlg||gdlg.mode!=="sec")return;const t=e.target,err=m=>{$("gerr").textContent=m};
+  const rm=t.closest("[data-efrm]");if(rm){const m=+rm.dataset.efrm;if(gdlg.efo.length<2)return err("Keep at least one choice.");gdlg.efo=gdlg.efo.filter(x=>x!==m);err("");drawEfOpts();return}
+  if(t.id==="efaddb"){const m=Math.round(+$("efnew").value.replace(/[^0-9.]/g,""));if(!(m>=1&&m<=120))return err("Enter a number of months from 1 to 120.");
+    if(!gdlg.efo.includes(m)){if(gdlg.efo.length>=12)return err("You can have up to 12 choices.");gdlg.efo.push(m);gdlg.efo.sort((a,b)=>a-b)}$("efnew").value="";err("");drawEfOpts();return}
+  if(t.id==="sreset"){const d=SEC_DEF[gdlg.id];if(!d)return;$("stitle").value=d.t();$("sdesc").value=d.d();gdlg.t0=d.t();gdlg.d0=d.d();gdlg.reset=true;return}
+  if(t.id==="sup"||t.id==="sdown"){if(!secMove(gdlg.id,t.id==="sup"?-1:1))err(t.id==="sup"?"This section is already at the top.":"This section is already at the bottom.");else err("");return}
+  if(t.id==="sdelb"){const e2=secEnt(gdlg.id),nm=esc(secTitle(gdlg.id));
+    $("gdel").innerHTML=`<div>${e2.custom?`Delete “${nm}” and everything written in it? This can't be undone.`:`Remove “${nm}” from your Goals page? Anything you entered in it stays saved, and you can bring the section back at the bottom of the page.`}</div><div class="r"><button type="button" class="btn dan" id="sdelgo">${e2.custom?"Delete":"Remove"}</button><button type="button" class="btn" id="gdelno">Keep</button></div>`;$("gdel").hidden=false;return}
+  if(t.id==="sdelgo"){const L=layW(),i=L.findIndex(x=>x.id===gdlg.id);if(i>=0){if(L[i].custom)L.splice(i,1);else L[i].hidden=true}gSave();gClose();renderGoals();return}
+});
+$("gform").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="efnew"){e.preventDefault();$("efaddb").click()}});
+$("gform").addEventListener("submit",e=>{if(!gdlg||gdlg.mode!=="sec")return;e.preventDefault();e.stopImmediatePropagation();const g=G();
+  const t=$("stitle").value.replace(/\s+/g," ").trim().slice(0,60),d=$("sdesc").value.trim().slice(0,600),n=$("snote").value.trim().slice(0,2000);
+  if(gdlg.isNew){if(!t)return $("gerr").textContent="Give the section a title.";const L=layW(),id="c-"+gid();
+    L.push({id,custom:true,title:t,desc:d,note:n||undefined,color:GCOL[(L.filter(x=>x.custom).length+4)%GCOL.length],body:"",items:[]});if(!n)delete L[L.length-1].note;
+    gSave();gClose();renderGoals();setTimeout(()=>{const s=$("gs-"+id);if(s)s.scrollIntoView({behavior:"smooth",block:"start"})},80);return}
+  const x=layW().find(q=>q.id===gdlg.id);if(!x)return gClose();
+  if(x.custom){if(!t)return $("gerr").textContent="Give the section a title.";x.title=t;x.desc=d}
+  else{if(gdlg.reset){delete x.title;delete x.desc}if(t!==gdlg.t0){if(t)x.title=t;else delete x.title}if(d!==gdlg.d0)x.desc=d}
+  if(n)x.note=n;else delete x.note;
+  if(x.id==="ef"){const o=gdlg.efo;if(o.join()==="3,6,9,12")delete g.ef.opts;else g.ef.opts=o.slice();if(!o.includes(g.ef.months))g.ef.months=o.reduce((a,b)=>Math.abs(b-g.ef.months)<Math.abs(a-g.ef.months)?b:a)}
+  if(x.id==="debt"){if($("sstrat").checked)delete g.showStrat;else g.showStrat=false}
+  if(x.id==="503020"){const v={};for(const k of ["n","w","s"]){const q=Math.round(+$("st5"+k).value.replace(/[^0-9.]/g,""));if(!(q>=0&&q<=100))return $("gerr").textContent="Each target must be a number from 0 to 100.";v[k]=q}
+    if(v.n===50&&v.w===30&&v.s===20)delete g.t5;else g.t5=v}
+  gSave();gClose();renderGoals()},true);
 /* --- Month screen card --- */
 function renderGoalCard(){const card=$("goalcard");if(!card)return;const gs=G().goals.filter(x=>x.target>0&&goalSaved(x)<x.target);
   if(!gs.length){card.hidden=true;card.innerHTML="";return}
@@ -1698,8 +1837,8 @@ function suggestions(){
   if(c.inc<=0)add(`inc-${k}`,{ic:"₊",col:"#0284c7",text:`Enter your income for ${label(k)}`,sub:"So savings rate, 50/30/20 and goals are accurate.",act:"Enter now",go:["month","inc"]});
   CATS.forEach((x,i)=>{const b=bud(x),a=c.act[i];if(b>0&&a>=0.9*b&&left>1)add(`cat-${k}-${x}`,{ic:"!",col:a>b?"#dc2626":"#ca8a04",text:a>b?`${x} is over budget by ${money(a-b)}`:`${x} is at ${Math.round(a/b*100)}% of budget with ${left} days left`,sub:a>b?"Look for something to move or cut this month.":"Slow down here until the month ends.",act:"Got it",ok:true})});
   for(const g of G().goals){if(!(g.target>0)||goalSaved(g)>=g.target)continue;const need=needIn(g,k),got=contribIn(g,k);if(need!=null&&need-got>0.5)add(`goal-${k}-${g.id}`,{ic:"◎",col:"#16a34a",text:`Add ${money(need-got)} to “${g.name}” this month`,sub:"That keeps the goal on schedule.",act:`Add ${money(need-got)}`,goal:g.id,amt:need-got})}
-  const gd=G();if(gd.debts.some(d=>+d.bal>0)){const sim=simDebts(gd.debts,gd.extra,gd.strat),tgt=sim.per.filter(d=>d.paid).sort((a,b)=>a.paid-b.paid)[0];
-    if(+gd.extra>0&&tgt)add(`debt-${k}`,{ic:"↓",col:"#9333ea",text:`Pay your extra ${money(gd.extra)} to ${tgt.name||"your first debt"}`,sub:`It's next in your ${gd.strat} plan.`,act:"Done",ok:true,task:true});
+  const gd=G();if(gd.debts.some(d=>+d.bal>0)){const sim=simDebts(gd.debts,gd.extra,dStrat(gd)),tgt=sim.per.filter(d=>d.paid).sort((a,b)=>a.paid-b.paid)[0];
+    if(+gd.extra>0&&tgt&&dStrat(gd)!=="own")add(`debt-${k}`,{ic:"↓",col:"#9333ea",text:`Pay your extra ${money(gd.extra)} to ${tgt.name||"your first debt"}`,sub:`It's next in your ${gd.strat} plan.`,act:"Done",ok:true,task:true});
     add(`debtbal-${k}`,{ic:"↓",col:"#9333ea",text:"Update your debt balances",sub:"Keeps the payoff plan accurate.",act:"Open planner",go:["goals","gs-debt"]})}
   if(!(gd.nw[k]&&(gd.nw[k].a.length||gd.nw[k].l.length))&&day>=1)add(`nw-${k}`,{ic:"≈",col:"#0d9488",text:`Update your net worth for ${label(k)}`,sub:"A once-a-month snapshot shows your progress.",act:"Open",go:["goals","gs-nw"]});
   if($("bksave")){let b=null;try{b=localStorage.getItem(LS+"-bk")}catch(e){}const age=b?Math.floor((Date.now()-new Date(b))/864e5):999;if(age>30)add(`bk-${k}`,{ic:"⤓",col:"#475569",text:b?`No backup in ${age} days`:"You haven't saved a backup yet",sub:"Your data lives only on this device.",act:"Back up",go:["budgets","resetcard"],bk:true})}
