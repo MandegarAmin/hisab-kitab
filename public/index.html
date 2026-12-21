@@ -333,7 +333,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 <section class="view" id="v-goals">
   <div class="mtools"><span class="small" id="gpmsg"></span><button class="btn" id="gprint" type="button"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print</button><button class="btn menub" type="button" data-menu="goals" aria-label="Sections menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Sections</span></button></div>
   <nav class="gnav scroll" aria-label="Sections">
-    <button type="button" data-act="nav" data-to="gs-goals">Goals</button><button type="button" data-act="nav" data-to="gs-503020">50/30/20</button><button type="button" data-act="nav" data-to="gs-ef">Emergency fund</button><button type="button" data-act="nav" data-to="gs-debt">Debts</button><button type="button" data-act="nav" data-to="gs-zakat">Zakat</button><button type="button" data-act="nav" data-to="gs-nw">Net worth</button>
+    <button type="button" data-act="nav" data-to="gs-goals">Goals</button><button type="button" data-act="nav" data-to="gs-503020">50/30/20</button><button type="button" data-act="nav" data-to="gs-ef">Emergency fund</button><button type="button" data-act="nav" data-to="gs-debt">Debts</button><button type="button" data-act="nav" data-to="gs-nw">Net worth</button>
   </nav>
   <div id="gbody"></div>
 </section>
@@ -583,7 +583,6 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 #gs-503020,[data-to="gs-503020"]{--sc:#0284c7;--ico:"%"}
 #gs-ef,[data-to="gs-ef"]{--sc:#0d9488;--ico:"☂"}
 #gs-debt,[data-to="gs-debt"]{--sc:#9333ea;--ico:"↘"}
-#gs-zakat,[data-to="gs-zakat"]{--sc:#4f46e5;--ico:"⚖\FE0E"}
 #gs-nw,[data-to="gs-nw"]{--sc:#16a34a;--ico:"↗"}
 #td-tasks,[data-to="td-tasks"]{--sc:#ff4f00;--ico:"✓"}
 #td-suggest,[data-to="td-suggest"]{--sc:#db2777;--ico:"✦"}
@@ -1401,14 +1400,13 @@ const WANTS_DEF=["Restaurant","Clothing/Gifts/Body & Face Hygiene","Entertainmen
 const GCOL=["#ff4f00","#0284c7","#16a34a","#9333ea","#db2777","#0d9488","#a16207","#4f46e5"];
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* sections of the Goals page: users can rename, re-describe, annotate, move, remove and add them */
-const SEC_ORDER=["goals","503020","ef","debt","zakat","nw"];
-const SEC_NAV={goals:"Goals","503020":"50/30/20",ef:"Emergency fund",debt:"Debts",zakat:"Zakat",nw:"Net worth"};
+const SEC_ORDER=["goals","503020","ef","debt","nw"];
+const SEC_NAV={goals:"Goals","503020":"50/30/20",ef:"Emergency fund",debt:"Debts",nw:"Net worth"};
 const SEC_DEF={
   goals:{t:()=>"Your goals",d:()=>"Set a target and date. Add money as you save, or link expenses you log under your savings category."},
   "503020":{t:()=>{const t=T5();return `${t.n}/${t.w}/${t.s} check`},d:()=>{const t=T5();return `A common guideline: about ${t.n}% of income on needs, ${t.w}% on wants and ${t.s}% or more to savings and giving. Savings includes money left over.`}},
   ef:{t:()=>"Emergency fund",d:()=>"A safety net for job loss or surprises. Common advice is 3–6 months of essential costs, or more if your income is irregular."},
   debt:{t:()=>"Debt payoff planner",d:()=>G().showStrat===false?"List what you owe. Enter the months left on a loan to get its monthly payment, or type the payment you make. Each debt is worked out on its own schedule, the same way your lender does it.":"List what you owe. Enter the months left on a loan to get its monthly payment, or type the payment you make. Avalanche pays the highest interest rate first (saves the most). Snowball pays the smallest balance first (quick wins). Separately keeps each debt on its own schedule, like your lender's statement."},
-  zakat:{t:()=>"Zakat calculator",d:()=>"Enter today's values. Prices change, so check current gold and silver prices per gram before calculating."},
   nw:{t:()=>"Net worth",d:()=>"What you own minus what you owe. Update it once a month to see the trend. Use the month and year at the top to pick the month."}};
 function T5(){const t=G().t5;return t&&typeof t==="object"?t:{n:50,w:30,s:20}}
 function secList(){const L=Array.isArray(G().layout)?G().layout:[],out=[],seen=new Set();
@@ -1425,7 +1423,7 @@ const dStrat=g=>g.showStrat===false?"own":g.strat;
 function G(){if(!S.goals||typeof S.goals!=="object")S.goals={};const g=S.goals;
   if(!Array.isArray(g.goals))g.goals=[];if(!g.ef||typeof g.ef!=="object")g.ef={months:6,cats:null};
   if(!Array.isArray(g.debts))g.debts=[];if(!["avalanche","snowball","own"].includes(g.strat))g.strat="avalanche";if(!(+g.extra>=0))g.extra=0;
-  if(!g.zakat||typeof g.zakat!=="object")g.zakat={basis:"silver"};if(!g.nw||typeof g.nw!=="object")g.nw={};if(!g.split||typeof g.split!=="object")g.split={};return g}
+  if(!g.nw||typeof g.nw!=="object")g.nw={};if(!g.split||typeof g.split!=="object")g.split={};return g}
 function cleanGoals(v){
   v=v&&typeof v==="object"?v:{};const num=x=>{x=+x;return isFinite(x)?x:0},str=(x,n)=>String(x==null?"":x).slice(0,n||80),day=/^\d{4}-\d{2}-\d{2}$/;
   const o={goals:(Array.isArray(v.goals)?v.goals:[]).filter(g=>g&&g.id).map(g=>({id:str(g.id,40),name:str(g.name,60),target:num(g.target),start:num(g.start),
@@ -1439,7 +1437,6 @@ function cleanGoals(v){
   if(Array.isArray(v.layout)){const seen=new Set();o.layout=[];for(const e of v.layout){if(!e||typeof e!=="object")continue;const id=str(e.id,44),cu=!!e.custom&&/^c-[a-z0-9]{1,40}$/.test(id);if(!(SEC_DEF[id]||cu)||seen.has(id))continue;seen.add(id);
     const x={id};if(cu){x.custom=true;x.color=/^#[0-9a-f]{6}$/i.test(e.color)?e.color:"#db2777";x.body=str(e.body,4000);x.items=(Array.isArray(e.items)?e.items:[]).slice(0,100).map(i=>({n:str(i&&i.n,80),v:num(i&&i.v)}))}
     if(typeof e.title==="string"&&e.title.trim())x.title=str(e.title.trim(),60);if(typeof e.desc==="string")x.desc=str(e.desc,600);if(typeof e.note==="string"&&e.note.trim())x.note=str(e.note,2000);if(e.hidden&&!cu)x.hidden=true;o.layout.push(x)}}
-  const z=v.zakat||{};o.zakat={basis:z.basis==="gold"?"gold":"silver"};for(const k of ["cash","invest","owed","gold","goldP","silver","silverP","debts"])o.zakat[k]=num(z[k]);
   o.nw={};if(v.nw&&typeof v.nw==="object")for(const [k,m] of Object.entries(v.nw))if(isKey(k)&&m)o.nw[k]={a:(Array.isArray(m.a)?m.a:[]).map(x=>({n:str(x&&x.n,60),v:num(x&&x.v)})),l:(Array.isArray(m.l)?m.l:[]).map(x=>({n:str(x&&x.n,60),v:num(x&&x.v)}))};
   o.split={};if(v.split&&typeof v.split==="object")for(const [k,b] of Object.entries(v.split))if(["n","w","s"].includes(b))o.split[str(k,40)]=b;
   return o}
@@ -1564,18 +1561,6 @@ function renderGoals(){
     else{const ord=sim.per.slice().sort((a,b)=>a.paid-b.paid);h+=`<div class="res"><div class="hi"><span class="small">Debt-free by</span><b>${label(addMonths(now,sim.months-1))}</b></div><div><span class="small">Time</span><b>${Math.floor(sim.months/12)?Math.floor(sim.months/12)+" yr ":""}${sim.months%12} mo</b></div><div><span class="small">Total interest</span><b class="num">${money(sim.tot)}</b></div>${dst!=="own"&&+g.extra>0&&base.done?`<div><span class="small">Interest saved by extra</span><b class="num">${money(base.tot-sim.tot)}</b></div><div><span class="small">Time saved</span><b>${base.months-sim.months} mo</b></div>`:""}<div><span class="small">You pay per month</span><b class="num">${money(sim.pay)}</b></div></div>
       <div class="small" style="margin-top:10px">${dst==="own"?"Paid off":"Payoff order"}: ${ord.map((d,i)=>`${i+1}. ${esc(d.name||"Debt")} (${label(addMonths(now,d.paid-1))})`).join(" · ")}</div>`}}
   h+=`</div></section>`;parts.debt=h;h="";
-  // Zakat
-  const z=g.zakat,gv=(+z.gold||0)*(+z.goldP||0),svv=(+z.silver||0)*(+z.silverP||0),wealth=(+z.cash||0)+(+z.invest||0)+(+z.owed||0)+gv+svv-(+z.debts||0);
-  const nis=z.basis==="gold"?85*(+z.goldP||0):595*(+z.silverP||0),due=nis>0&&wealth>=nis?wealth*0.025:0,gi=S.settings.roles&&S.settings.roles.giving&&CATS.includes(S.settings.roles.giving)?S.settings.roles.giving:null;
-  const zf=(k,l,ph)=>`<label>${l}<input data-f="z:${k}" inputmode="decimal" value="${fv(z[k])}" placeholder="${ph||"0"}"></label>`;
-  h+=secHead("zakat")+`<div class="card"><div class="zgrid">
-    ${zf("cash","Cash at home and in bank")}${zf("invest","Savings and zakatable investments")}${zf("owed","Money owed to you (expected back)")}${zf("debts","Debts due now (subtracted)")}
-    ${zf("gold","Gold (grams)")}${zf("goldP","Gold price per gram")}${zf("silver","Silver (grams)")}${zf("silverP","Silver price per gram")}
-    <label>Nisab based on<select data-f="z:basis"><option value="silver"${z.basis==="silver"?" selected":""}>Silver (595 g)</option><option value="gold"${z.basis==="gold"?" selected":""}>Gold (85 g)</option></select></label></div>
-    <div class="res"><div><span class="small">Zakatable wealth</span><b class="num">${money(wealth)}</b></div><div><span class="small">Nisab</span><b class="num">${nis>0?money(nis):"–"}</b></div><div class="hi"><span class="small">Zakat due (2.5%)</span><b class="num">${nis>0?money(due):"–"}</b></div></div>
-    <div class="small" style="margin-top:8px">${nis<=0?`Enter the ${z.basis} price per gram to work out the nisab. `:wealth<nis?"Your wealth is below the nisab, so no zakat is due on it. ":""}Zakat is due when wealth stays at or above the nisab for a full lunar year (hawl). Scholars differ on some details, such as which nisab to use, so check with a scholar you trust.</div>
-    ${due>0?`<div class="row2"><button class="btn pri" type="button" data-act="zlog"${gi?"":" disabled"}>Log ${money(due)} as a ${gi?esc(gi):"giving"} expense in ${label(cur)}</button></div>${gi?"":`<div class="small">Tick “Counts as giving” on a category (Budgets → ✎) to log zakat as an expense.</div>`}`:""}
-    <div class="small" id="zmsg" style="margin-top:6px"></div></div></section>`;parts.zakat=h;h="";
   // Net worth
   const nwk=Object.keys(g.nw).filter(k=>g.nw[k]&&(g.nw[k].a.length||g.nw[k].l.length)).sort(),m=g.nw[cur]||{a:[],l:[]},sum=a=>a.reduce((s,x)=>s+(+x.v||0),0);
   const prevK=nwk.filter(k=>k<cur).pop(),nwv=k=>sum(g.nw[k].a)-sum(g.nw[k].l),netNow=sum(m.a)-sum(m.l);
@@ -1615,7 +1600,6 @@ $("v-goals").addEventListener("change",e=>{const f=e.target.dataset&&e.target.da
   else if(p[0]==="cs"){const e=layW().find(x=>x.id===p[1]&&x.custom);if(!e)return;if(p[2]==="body")e.body=v.slice(0,4000);else{const it=(e.items||[])[+p[3]];if(!it)return;if(p[2]==="n")it.n=v.trim().slice(0,80);else it.v=num()}}
   else if(p[0]==="x"){g.extra=Math.max(0,num())}
   else if(p[0]==="ef"){g.ef.manual=Math.max(0,num())}
-  else if(p[0]==="z"){g.zakat[p[1]]=p[1]==="basis"?(v==="gold"?"gold":"silver"):Math.max(0,num())}
   else if(p[0]==="nw"){const m=g.nw[cur]||(g.nw[cur]={a:[],l:[]}),it=m[p[1]][+p[2]];if(!it)return;if(p[3]==="n")it.n=v.trim().slice(0,60);else it.v=Math.max(0,num())}
   gSave();setTimeout(renderGoals,0)});
 $("v-goals").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const g=G(),a=b.dataset.act;
@@ -1641,10 +1625,6 @@ $("v-goals").addEventListener("click",e=>{const b=e.target.closest("[data-act]")
   else if(a==="nwdel"){const m=g.nw[cur];if(m)m[b.dataset.k].splice(+b.dataset.i,1)}
   else if(a==="nwcopy"){const src=g.nw[b.dataset.from];if(src)g.nw[cur]={a:src.a.map(x=>({...x})),l:src.l.map(x=>({...x}))}}
   else if(a==="nwdebts"){const m=g.nw[cur]||(g.nw[cur]={a:[],l:[]});for(const d of g.debts){if(!(+d.bal>0))continue;const ex=m.l.find(x=>x.n===d.name);if(ex)ex.v=+d.bal;else m.l.push({n:d.name||"Debt",v:+d.bal})}}
-  else if(a==="zlog"){const z=g.zakat,gi=S.settings.roles&&S.settings.roles.giving;if(!gi||!CATS.includes(gi))return;
-    const wealth=(+z.cash||0)+(+z.invest||0)+(+z.owed||0)+(+z.gold||0)*(+z.goldP||0)+(+z.silver||0)*(+z.silverP||0)-(+z.debts||0),nis=z.basis==="gold"?85*(+z.goldP||0):595*(+z.silverP||0);
-    if(!(nis>0&&wealth>=nis))return;const amt=Math.round(wealth*2.5)/100,td=today(),d=td.startsWith(cur)?td:cur+"-01";
-    mon(cur).tx.push({id:gid(),cat:gi,date:d,desc:"Zakat",amt,pay:"",note:""});save("m-"+cur);renderGoals();$("zmsg").textContent=`Logged ${money(amt)} under ${gi} in ${label(cur)}.`;return}
   else return;
   gSave();renderGoals();
 });
@@ -1842,7 +1822,7 @@ function suggestions(){
     add(`debtbal-${k}`,{ic:"↓",col:"#9333ea",text:"Update your debt balances",sub:"Keeps the payoff plan accurate.",act:"Open planner",go:["goals","gs-debt"]})}
   if(!(gd.nw[k]&&(gd.nw[k].a.length||gd.nw[k].l.length))&&day>=1)add(`nw-${k}`,{ic:"≈",col:"#0d9488",text:`Update your net worth for ${label(k)}`,sub:"A once-a-month snapshot shows your progress.",act:"Open",go:["goals","gs-nw"]});
   if($("bksave")){let b=null;try{b=localStorage.getItem(LS+"-bk")}catch(e){}const age=b?Math.floor((Date.now()-new Date(b))/864e5):999;if(age>30)add(`bk-${k}`,{ic:"⤓",col:"#475569",text:b?`No backup in ${age} days`:"You haven't saved a backup yet",sub:"Your data lives only on this device.",act:"Back up",go:["budgets","resetcard"],bk:true})}
-  const z=T().zakat;if(z.m&&z.d){const nz=nextHijri(z.m,z.d);if(nz){const n=dBetween(td,nz);if(n<=14)add(`zk-${nz}`,{ic:"٪",col:"#4f46e5",text:n===0?"Your zakat anniversary is today":`Zakat anniversary in ${n} day${n>1?"s":""} (${fmtD(nz)})`,sub:"Recalculate with today's values.",act:"Open calculator",go:["goals","gs-zakat"]})}}
+  const z=T().zakat;if(z.m&&z.d){const nz=nextHijri(z.m,z.d);if(nz){const n=dBetween(td,nz);if(n<=14)add(`zk-${nz}`,{ic:"٪",col:"#4f46e5",text:n===0?"Your zakat anniversary is today":`Zakat anniversary in ${n} day${n>1?"s":""} (${fmtD(nz)})`,sub:"Time to work out and pay your zakat.",act:"Done",ok:true})}}
   const sq=T().sadaqa,wk=isoWeek(td),mi=x=>(x+6)%7;if(sq.on&&!sq.log[wk]&&roleCat("giving")&&mi(new Date().getDay())>=mi(+sq.day))add(`sq-${wk}`,{ic:"♥",col:"#db2777",text:`Give your weekly Sadaqa (${money(sq.amt)})`,sub:`Logged under ${roleCat("giving")}.`,act:"Give now",sadaqa:true});
   for(const s of T().subs){const r=subNext(s);if(s.trial&&s.trial>=td&&dBetween(td,s.trial)<=3)add(`trial-${s.id}-${s.trial}`,{ic:"✂",col:"#dc2626",text:`Free trial of ${s.name} ends ${dueLabel(s.trial).toLowerCase()}`,sub:"Cancel before then if you don't want to pay.",act:"Got it",ok:true});
     if(r&&dBetween(td,r)<=7)add(`sub-${s.id}-${r}`,{ic:"↻",col:"#0284c7",text:`${s.name} renews ${dueLabel(r).toLowerCase()} (${money(s.amt)})`,sub:"Still using it? If not, cancel first.",act:"Got it",ok:true})}
@@ -1918,7 +1898,7 @@ function renderTodo(){
   const z=tdo.zakat,nz=z.m&&z.d?nextHijri(+z.m,+z.d):null,sq=tdo.sadaqa,gc=roleCat("giving"),st=streaks();
   h+=`<section class="gsec" id="td-faith"><h2>Zakat &amp; Sadaqa</h2><div class="small">Hijri dates come from your device's calendar and can differ by a day from local moon sighting.</div><div class="twocol">
     <div class="card tdgrid" style="display:grid;gap:10px"><h3 style="margin:0;font-size:16px">Zakat anniversary (hawl)</h3>${HF?`<div class="zgrid"><label>Hijri month<select data-f="zk:m"><option value="0">Choose…</option>${HM.map((n,i)=>`<option value="${i+1}"${+z.m===i+1?" selected":""}>${n}</option>`).join("")}</select></label><label>Day<select data-f="zk:d"><option value="0">Choose…</option>${Array.from({length:30},(_,i)=>`<option${+z.d===i+1?" selected":""}>${i+1}</option>`).join("")}</select></label></div>
-      ${nz?`<div class="res" style="margin-top:0"><div class="hi"><span class="small">Next zakat date</span><b>${fmtDY(nz)}</b><span class="hj">${esc(hjLabel(nz))}</span></div><div><span class="small">Days left</span><b>${dBetween(td,nz)}</b></div></div><div class="row2" style="margin-top:0"><button class="btn" type="button" data-act="gozakat">Open Zakat calculator</button></div>`:`<div class="small">Pick the Hijri date your zakat year starts. You'll get a reminder two weeks before.</div>`}`:`<div class="small">This device doesn't support the Hijri calendar, so the zakat date can't be worked out here.</div>`}
+      ${nz?`<div class="res" style="margin-top:0"><div class="hi"><span class="small">Next zakat date</span><b>${fmtDY(nz)}</b><span class="hj">${esc(hjLabel(nz))}</span></div><div><span class="small">Days left</span><b>${dBetween(td,nz)}</b></div></div>`:`<div class="small">Pick the Hijri date your zakat year starts. You'll get a reminder two weeks before.</div>`}`:`<div class="small">This device doesn't support the Hijri calendar, so the zakat date can't be worked out here.</div>`}
       <div class="small">Today: ${esc(hjLabel(td)||"–")}</div></div>
     <div class="card tdgrid" style="display:grid;gap:10px"><h3 style="margin:0;font-size:16px">Weekly Sadaqa</h3>
       <label class="chk" style="padding:0"><input type="checkbox" data-f="sq:on"${sq.on?" checked":""}><span>Remind me to give every week</span></label>
@@ -1990,7 +1970,6 @@ function todoClick(e){const b=e.target.closest("[data-act]");if(!b)return;const 
   else if(a==="sdo"||a==="sadd"||a==="sdis"){const s=suggestions()[+b.dataset.i];if(s)sugDo(s,a==="sdo"?"do":a==="sadd"?"add":"dis");return}
   else if(a==="rt"){const ty=b.dataset.type,kk=b.dataset.k,store=tdo.routines[ty][kk]||(tdo.routines[ty][kk]={});store[b.dataset.id]=!store[b.dataset.id]}
   else if(a==="rgo"){if(b.dataset.go==="prev"){cur=addMonths(today().slice(0,7),-1);location.hash="month";render();return}if(b.dataset.go==="subs"){$("td-smart").scrollIntoView({behavior:"smooth"});return}}
-  else if(a==="gozakat"){goSection("goals","gs-zakat");return}
   else if(a==="sqgive")return giveSadaqa();
   else if(a==="ssn"){const s=tdo.season[b.dataset.k]||(tdo.season[b.dataset.k]={});s[b.dataset.i]=!s[b.dataset.i]}
   else if(a==="tostart"){tdo.ch.takeout.start=td;tdo.ch.takeout.sent=false}
