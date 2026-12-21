@@ -3,7 +3,7 @@
 --
 -- Who is an admin lives in public.admins. Users can see only whether THEY are an
 -- admin (so the app knows to show the Admin link). All admin actions go through
--- the server-side Cloudflare Pages Function, which uses the service-role key and checks
+-- the server-side Cloudflare Worker, which uses the service-role key and checks
 -- this table on every request. Browsers never get extra database access.
 
 create table if not exists public.admins (

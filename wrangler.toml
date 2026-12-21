@@ -1,8 +1,12 @@
-# Cloudflare Pages settings. The Pages project must be named "hisab-kitab".
+# Cloudflare Workers settings: the site in public/ plus the admin API.
 name = "hisab-kitab"
-pages_build_output_dir = "public"
+main = "server/worker.mjs"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[assets]
+directory = "./public"
 
 # Not secret. The secret SUPABASE_SERVICE_ROLE_KEY is set in the Cloudflare
 # dashboard, never here.

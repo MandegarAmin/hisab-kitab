@@ -1,4 +1,4 @@
-// The old Netlify host, kept working until the move to Cloudflare Pages is finished.
+// The old Netlify host, kept working until the move to Cloudflare is finished.
 // Then delete this folder and netlify.toml.
 import { handleAdminRequest } from "../../server/admin-handler.mjs";
 

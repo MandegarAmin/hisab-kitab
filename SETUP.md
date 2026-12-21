@@ -32,7 +32,7 @@ Put them in [`public/config.js`](public/config.js). Both are designed to be publ
 
 Open **Authentication → URL Configuration**:
 
-- **Site URL**: the address where the app is hosted (for example `https://hisab-kitab.pages.dev`).
+- **Site URL**: the address where the app is hosted (for example `https://hisab-kitab.<your-subdomain>.workers.dev`).
 - **Redirect URLs**: add the same address followed by `/**`, plus `http://localhost:3000` if you test locally.
 
 This is where confirmation and password-reset emails send people back to.
@@ -50,7 +50,7 @@ Admins get an **Admin** page with app-wide stats, a user list, and controls to a
 invite, disable, delete and reset users, view any user's data (read-only), grant or
 remove admin rights, and an activity log of every admin action.
 
-Admin actions run in a server-side Cloudflare Pages Function that uses the Supabase
+Admin actions run in a server-side Cloudflare Worker that uses the Supabase
 **secret / service_role key**. That key never goes in the browser or in this repo.
 
 1. In Supabase **SQL Editor**, run [`supabase/admin.sql`](supabase/admin.sql).
@@ -64,19 +64,18 @@ Admin actions run in a server-side Cloudflare Pages Function that uses the Supab
    **service_role** key.
 4. In Cloudflare, open **Workers & Pages → hisab-kitab → Settings → Variables and Secrets → Add**:
    - Name: `SUPABASE_SERVICE_ROLE_KEY`, value: the key from step 3.
-   - Choose **Encrypt** (type **Secret**), then **Save**.
+   - Choose type **Secret**, then **Deploy**.
    `SUPABASE_URL` isn't secret and is already in [`wrangler.toml`](wrangler.toml).
-5. Redeploy the site so the function picks up the secret.
 
 Sign in to the app: an **Admin** button appears in the top bar.
 Admins cannot delete, disable or demote their own account, so there is always at least one admin.
 
-## 7. Hosting (Cloudflare Pages)
+## 7. Hosting (Cloudflare Workers)
 
-In Cloudflare, create a Pages project from this GitHub repo:
+In Cloudflare, open **Workers & Pages → Create application** and import this GitHub repo:
 
-- Project name: `hisab-kitab` (it must match `name` in `wrangler.toml`)
+- Project name: `hisab-kitab` (it should match `name` in `wrangler.toml`)
 - Production branch: `main`
-- Framework preset: **None**, build command: empty, build output directory: `public`
+- Build command: empty, deploy command: `npx wrangler deploy`
 
 Every push to `main` then goes live by itself.
