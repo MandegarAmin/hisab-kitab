@@ -1,7 +1,7 @@
 # Hisab-Kitab
 
 A personal finance app: monthly spending by category, income, budgets, a year view,
-financial goals (emergency fund, debts, zakat, net worth), a to-do list with bills and
+financial goals (emergency fund, a debt payoff planner using the standard loan formula, zakat, net worth; every section can be renamed, annotated, moved, removed or added), a to-do list with bills and
 subscriptions, a PDF summary, and light and dark themes.
 
 Each person signs in with their own account. Their data is saved to Supabase and is
