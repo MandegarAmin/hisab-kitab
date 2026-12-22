@@ -47,10 +47,25 @@
 .exporting #v-khums .kzbtns,.exporting #v-khums .kzyr .btn,.exporting #v-khums .kzrow .sbtn,.exporting #v-khums .secb,.exporting #v-khums .sact{display:none}
 .exporting #v-khums .kztab td{white-space:normal;overflow:visible;text-overflow:clip;max-width:none}
 @media(max-width:700px){#v-khums .mtools{position:sticky;top:var(--hh,120px);z-index:5;margin:0 -4px 6px;padding:8px 4px;background:color-mix(in srgb,var(--bg) 85%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
-#v-khums .mtools{gap:8px}#v-khums .mtools #kprint{margin-left:auto}
+#v-khums .mtools{gap:8px}#v-khums .mtools #klang{margin-inline-start:auto}
 @media(max-width:420px){.kzcats label{grid-template-columns:minmax(0,1fr)}}
 /* six tabs: the longest name gets the widest column */
 .tabs{grid-template-columns:repeat(4,1fr) 1.6fr 1fr}
 .tabs a{white-space:nowrap}
 @media(max-width:400px){.tabs{padding-left:4px;padding-right:4px}.tabs a{font-size:11px}}
 @media(max-width:340px){.tabs a{font-size:10px}}
+/* Persian: right to left */
+#v-khums [dir],#kzform bdi{unicode-bidi:isolate}
+#v-khums[dir=rtl],#kzform[dir=rtl],.dpanel[dir=rtl]{font-family:Vazirmatn,"Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.7;letter-spacing:0}
+#v-khums[dir=rtl] .kzbig,#v-khums[dir=rtl] .gsec>h2,#v-khums[dir=rtl] .res b{letter-spacing:0}
+[dir=rtl] .kzbig{line-height:1.3}
+#v-khums[dir=rtl] .gsec>h2 .sact{margin-left:0;margin-right:auto}
+@media(min-width:601px){#v-khums[dir=rtl] .gsec>.small{margin-left:0;margin-right:52px}}
+[dir=rtl] .kzrow .v,[dir=rtl] .kztab td:last-child{text-align:left}
+[dir=rtl] .kztab td{text-align:right}[dir=rtl] .kztab td:last-child{padding-left:0;padding-right:12px}
+[dir=rtl] .kzrule ul{padding-left:0;padding-right:20px}
+[dir=rtl] .kzrl{text-align:right}
+
+.dpanel[dir=rtl] .dlist button{text-align:right}
+#kzform[dir=rtl] input[dir=ltr]{text-align:right}
+@media(max-width:360px){#v-khums .mtools{gap:6px;flex-wrap:nowrap}#v-khums .mtools>.small{display:none}#v-khums .mtools .btn{padding:0 10px;font-size:14px;gap:6px}}
