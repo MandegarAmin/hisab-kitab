@@ -1,0 +1,56 @@
+/* Khums & Zakat tab. Everything else comes from the shared styles in index.html (cards, sections, sheets, buttons). */
+#kz-year,[data-to="kz-year"]{--sc:#0284c7;--ico:"◷"}
+#kz-khums,[data-to="kz-khums"]{--sc:#0d9488;--ico:"⅕"}
+#kz-assets,[data-to="kz-assets"]{--sc:#ff4f00;--ico:"◈"}
+#kz-spend,[data-to="kz-spend"]{--sc:#db2777;--ico:"⇅"}
+#kz-past,[data-to="kz-past"]{--sc:#9333ea;--ico:"↺"}
+#kz-zakat,[data-to="kz-zakat"]{--sc:#16a34a;--ico:"☘"}
+#kz-fitra,[data-to="kz-fitra"]{--sc:#d97706;--ico:"☾"}
+#kz-pay,[data-to="kz-pay"]{--sc:#4f46e5;--ico:"✓"}
+#kz-report,[data-to="kz-report"]{--sc:#475569;--ico:"≡"}
+#kz-rules,[data-to="kz-rules"]{--sc:#a16207;--ico:"§"}
+.kzfa{font-weight:500;font-size:.82em;color:var(--mute);unicode-bidi:isolate;white-space:nowrap}
+.kzcard{display:grid;gap:12px}
+.kzcard+.kzcard,.kzcard+.ggrid,.ggrid+.kzcard{margin-top:14px}
+.kzcard .res{margin-top:0}
+#v-khums .res b{overflow-wrap:anywhere;line-height:1.25}
+.kzcard h3{margin:0;font-size:16px}
+.kzbig{font-size:clamp(30px,7vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.kzhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
+.kznote{padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}
+.kznote.warn{background:var(--warnb);color:var(--warn)}
+.kznote.bad{background:var(--badb);color:var(--bad)}
+.kzrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.kzrow:first-child{padding-top:0}.kzrow:last-child{border-bottom:0;padding-bottom:0}
+.kzrow .t{font-weight:600;overflow-wrap:anywhere}
+.kzrow .v{text-align:right;font-weight:600}
+.kzrow .w{grid-column:1/-1;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.kzrow .b{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.kzrow.void .t,.kzrow.void .v{text-decoration:line-through;color:var(--mute)}
+.kzrl{border:0;background:none;padding:0 2px;min-height:34px;font-size:13px;color:color-mix(in srgb,var(--sc,var(--acc)) 75%,var(--ink));text-decoration:underline;text-underline-offset:3px}
+.kzbtns{display:flex;flex-wrap:wrap;gap:8px}
+.kzyr{display:flex;align-items:center;gap:8px}.kzyr .btn{padding:0 14px}
+.kzbars{display:grid;gap:10px}
+.kzcats{display:grid;gap:8px;margin-top:10px}
+.kzcats label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,210px);gap:10px;align-items:center;font-size:15px}
+.kzcats select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:15px;width:100%;color:var(--ink)}
+.kzcard summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.kzrule{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:6px;font-size:15px}
+.kzrule:last-child{border-bottom:0}
+.kzrule ul{margin:0;padding-left:20px}
+.kzsheet .chk{padding:4px 0}.kzsheet .fld .small{line-height:1.35}
+.kzsheet .kznote{margin-bottom:10px}
+.kztab{width:100%;border-collapse:collapse;font-size:15px}
+.kztab td:first-child{position:static;max-width:none;white-space:normal;background:none}
+.kztab td{white-space:normal;text-align:left;padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}.kztab td:last-child{text-align:right;font-weight:600;padding-left:12px}
+.kztab tr:last-child td{border-bottom:0}
+.exporting #v-khums .kzbtns,.exporting #v-khums .kzyr .btn,.exporting #v-khums .kzrow .sbtn,.exporting #v-khums .secb,.exporting #v-khums .sact{display:none}
+.exporting #v-khums .kztab td{white-space:normal;overflow:visible;text-overflow:clip;max-width:none}
+@media(max-width:700px){#v-khums .mtools{position:sticky;top:var(--hh,120px);z-index:5;margin:0 -4px 6px;padding:8px 4px;background:color-mix(in srgb,var(--bg) 85%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+#v-khums .mtools{gap:8px}#v-khums .mtools #kprint{margin-left:auto}
+@media(max-width:420px){.kzcats label{grid-template-columns:minmax(0,1fr)}}
+/* six tabs: the longest name gets the widest column */
+.tabs{grid-template-columns:repeat(4,1fr) 1.6fr 1fr}
+.tabs a{white-space:nowrap}
+@media(max-width:400px){.tabs{padding-left:4px;padding-right:4px}.tabs a{font-size:11px}}
+@media(max-width:340px){.tabs a{font-size:10px}}
