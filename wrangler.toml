@@ -12,3 +12,8 @@ directory = "./public"
 # dashboard, never here.
 [vars]
 SUPABASE_URL = "https://esjkelbghtnabyzjmuob.supabase.co"
+
+# Preview builds of pull requests don't inherit [vars], so it is repeated here.
+# They have no service-role key, so the admin API stays off in previews.
+[previews.vars]
+SUPABASE_URL = "https://esjkelbghtnabyzjmuob.supabase.co"
