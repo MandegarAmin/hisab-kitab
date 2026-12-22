@@ -12,6 +12,7 @@
 <script src="hk-cloud.js"></script>
 <script src="kz/rules.js"></script>
 <script src="kz/engine.js"></script>
+<script src="kz/fa.js"></script>
 <script src="kz/ui.js"></script>
 <script>(function(){var t=null;try{t=localStorage.getItem("hk-theme")}catch(e){}if(t!=="dark"&&t!=="light"){try{t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){t="light"}}var r=document.documentElement;r.classList.add(t==="dark"?"hk-dark":"hk-light");r.setAttribute("data-theme",t)})()</script>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar", "notifications"]}</script>
@@ -362,9 +363,9 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 </section>
 <!-- ============ KHUMS & ZAKAT (page: kz/ui.js, figures: kz/engine.js, rulings: kz/rules.js) ============ -->
 <section class="view" id="v-khums">
-  <div class="mtools"><span class="small" id="kpmsg"></span><button class="btn" id="kprint" type="button"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print</button><button class="btn menub" type="button" data-menu="khums" aria-label="Sections menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Sections</span></button></div>
+  <div class="mtools"><span class="small" id="kpmsg"></span><button class="btn" id="klang" type="button" data-act="lang" lang="fa">فارسی</button><button class="btn" id="kprint" type="button"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg><span data-t="Print">Print</span></button><button class="btn menub" type="button" data-menu="khums" aria-label="Sections menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-t="Sections">Sections</span></button></div>
   <nav class="gnav scroll" aria-label="Sections">
-    <button type="button" data-act="nav" data-to="kz-year">Khums year</button><button type="button" data-act="nav" data-to="kz-khums">My khums</button><button type="button" data-act="nav" data-to="kz-assets">Assets</button><button type="button" data-act="nav" data-to="kz-spend">Income &amp; costs</button><button type="button" data-act="nav" data-to="kz-past">Earlier years</button><button type="button" data-act="nav" data-to="kz-zakat">Zakat</button><button type="button" data-act="nav" data-to="kz-fitra">Fitra</button><button type="button" data-act="nav" data-to="kz-pay">Payments</button><button type="button" data-act="nav" data-to="kz-report">Report</button><button type="button" data-act="nav" data-to="kz-rules">Rulings</button>
+    <button type="button" data-act="nav" data-to="kz-year" data-t="Khums year">Khums year</button><button type="button" data-act="nav" data-to="kz-khums" data-t="My khums">My khums</button><button type="button" data-act="nav" data-to="kz-assets" data-t="Assets">Assets</button><button type="button" data-act="nav" data-to="kz-spend" data-t="Income &amp; costs">Income &amp; costs</button><button type="button" data-act="nav" data-to="kz-past" data-t="Earlier years">Earlier years</button><button type="button" data-act="nav" data-to="kz-zakat" data-t="Zakat">Zakat</button><button type="button" data-act="nav" data-to="kz-fitra" data-t="Fitra">Fitra</button><button type="button" data-act="nav" data-to="kz-pay" data-t="Payments">Payments</button><button type="button" data-act="nav" data-to="kz-report" data-t="Report">Report</button><button type="button" data-act="nav" data-to="kz-rules" data-t="Rulings">Rulings</button>
   </nav>
   <div id="kzbody"></div>
 </section>
@@ -1328,6 +1329,7 @@ async function captureView(v){
   head.className="pdfhead";head.innerHTML=`<div><div class="small">Hisab-Kitab</div><div class="pdft"></div></div><div class="small"></div>`;
   head.querySelector(".pdft").textContent=v==="year"?`Year ${Y}`:v==="goals"?"Financial Goals":v==="todo"?"To-Do":v==="khums"?"Khums & Zakat":"Budgets";
   head.lastChild.textContent="Printed "+new Date().toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"});
+  if(v==="khums"&&KZ.isFa()){head.querySelector(".pdft").textContent=KZ.t("Khums & Zakat");head.lastChild.textContent=KZ.t("Printed {0}",KZ.printed())}
   sec.prepend(head);root.classList.add("exporting");const oldW=sec.style.width;
   try{
     if(v==="year"){const tw=$("ytable").scrollWidth+34;if(tw>sec.offsetWidth)sec.style.width=tw+"px";drawStack();drawIvs()}
@@ -2101,6 +2103,7 @@ addEventListener("hashchange",()=>setTimeout(navSpy,50));setTimeout(navSpy,300);
 let drawerFrom=null;
 function openDrawer(v,from){const nav=$("v-"+v).querySelector(".gnav");if(!nav)return;drawerFrom=from;
   const act=nav.querySelector("button.on");$("dtitle").textContent=v==="goals"?"Financial Goals":v==="khums"?"Khums & Zakat":"To-Do";
+  const rtl=v==="khums"&&KZ.isFa();$("drawer").querySelector(".dpanel").dir=rtl?"rtl":"ltr";if(rtl)$("dtitle").textContent=KZ.t("Khums & Zakat");
   $("dlist").innerHTML=[...nav.querySelectorAll("[data-to]")].map(b=>{const sec=$(b.dataset.to),cs=sec?getComputedStyle(sec):null,sc=cs?cs.getPropertyValue("--sc").trim():"",ico=cs?cs.getPropertyValue("--ico").trim().replace(/^["']|["']$/g,""):"";
     return `<button type="button" data-to="${b.dataset.to}" class="${b===act?"on":""}" style="${sc?`--sc:${sc}`:""}"><i>${esc(ico||"•")}</i>${esc(b.textContent)}</button>`}).join("");
   const d=$("drawer");d.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add("open")));if(from)from.setAttribute("aria-expanded","true");

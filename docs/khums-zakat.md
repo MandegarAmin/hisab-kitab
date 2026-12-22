@@ -10,7 +10,9 @@ Ayatollah al-Sistani's published rulings only. It gives information, never a fat
 | `public/kz/rules.js` | Rules database: 64 short summaries with source links, and the open questions. Data only. |
 | `public/kz/engine.js` | Calculations. Pure functions with exact decimals (BigInt, 8 places). No page or storage access. |
 | `public/kz/ui.js` | The tab: ten sections and their forms. Gets everything from the app through `HK_KZ(app)`. |
+| `public/kz/fa.js` | The Persian texts: page, results, rulings, open questions, and the wording to check. |
 | `public/kz/kz.css` | The few styles the shared ones in `index.html` don't cover. |
+| `test/khums-zakat-fa.test.mjs` | Checks that every ruling and engine result has a Persian text. |
 | `test/khums-zakat.test.mjs` | The 18 cases from the brief, plus tables, calendars, payments and the rules database. |
 
 Everything runs in the browser. Financial data goes only to the person's own row in Supabase, and nothing is sent to an AI.
@@ -43,6 +45,7 @@ One JSON document per person, key `khums`, in the existing `documents` table und
 | `fitra` | People, guests, food, price per kilo |
 | `past[]` | `label`, `sure`, `amt`. An uncertain year has no amount |
 | `pay[]` | `for`, `amt`, `date`, `year`, `share`, `to`, `auth`, `log`; a cancellation is a new entry with `voids` |
+| `lang` | `fa` for Persian. Missing means English |
 | `snaps[]` | A frozen calculation: figures, items, formula, rates and rules version |
 
 Payments are append-only in the app. The database doesn't enforce it.
@@ -117,6 +120,30 @@ Trade goods ─ bought ─ for profit all year ─ 12 lunar months ─ never bel
 Ordinary cash and bank savings ─ no zakat, checked under khums
 ```
 
+## Languages
+
+The button at the top of the tab switches between English and Persian. The choice is saved with the tab's data, so it follows the account.
+
+- Stored data and engine results are always in English. `t()` in `ui.js` looks the text up in `fa.js` when it is shown, so saved calculations switch language too.
+- Persian uses Persian digits and a right-to-left layout. Amounts and formulas keep their left-to-right order. Persian digits are accepted in every number field.
+- Dates stay Gregorian, as in the rest of the app and its date fields. The khums date also shows the solar and lunar Hijri date.
+- Ruling titles in Persian are the titles in the official book. The summaries are our own translation of our own summaries, and say so.
+- The other tabs, the print window and anything added to To-Do or Month stay in English.
+
+**Persian wording to check.** The app shows this list in Persian under Rulings.
+
+| Persian | English | Why |
+| --- | --- | --- |
+| تخمیس، تخمیس‌شده | khums settled | کتاب «مخمّس» می‌گوید؛ در فرم‌ها گاهی شکل ساده‌تری به کار برده‌ایم. |
+| سر سال خمسی | khums date | اصطلاح رایج است؛ عنوان کتاب «پایان سال خمسی (ساعت خمسی)» است. |
+| با رعایت الأعلم فالأعلم | the next most learned | عبارت معمول رسائل است؛ متن دقیق مسألهٔ ۶۴۷ بررسی شود. |
+| مثقال معمولی | common mithqal | از نسخهٔ انگلیسی ترجمه شده؛ کتاب فارسی «مثقال بازاری» به کار می‌برد. |
+| بدون نیت ادا یا قضا | without calling it on time or late | ترجمهٔ ماست؛ با مسائل ۱۰۶۲ تا ۱۰۶۹ مقایسه شود. |
+| درمانده در سفر | stranded on a journey | معادل «ابن السبیل»؛ از نسخهٔ انگلیسی ترجمه شده است. |
+| به ذمّهٔ شما منتقل کند | turn the khums into a debt | بیان سادهٔ دستگردان و مصالحه؛ با مسائل ۷۱۹ تا ۷۲۳ مقایسه شود. |
+| هنگام تعلّق زکات | when the crop became ready | زمان دقیق تعلّق زکات در هر محصول، در کتاب شرح داده شده است. |
+| ارز دیجیتال | cryptocurrency | اصطلاح کتاب نیست، چون حکمی دربارهٔ آن پیدا نکردیم. |
+
 ## Questions still open
 
 These need an answer from the office or a knowledgeable person. The app shows the same list under Rulings.
@@ -139,11 +166,11 @@ These need an answer from the office or a knowledgeable person. The app shows th
 
 ## Built, and still to come
 
-Built: khums, zakat, fitra, earlier years, profile questions, payments, rulings, yearly report (print, PDF, CSV for Excel), saved calculations, exchange rates.
+Built: English and Persian, khums, zakat, fitra, earlier years, profile questions, payments, rulings, yearly report (print, PDF, CSV for Excel), saved calculations, exchange rates.
 
 Not built yet:
 
-- A full Persian (right to left) interface, and Arabic. Section names are in both languages; the rest is English.
+- Arabic, and Persian in the other tabs.
 - The AI assistant. It needs an API key, a budget, and a decision on what it may see.
 - Encryption with a key only the person holds. Data is private to the account, but not hidden from whoever runs the database.
 - Native `.xlsx` export, and yearly charts.
