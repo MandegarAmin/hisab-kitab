@@ -2,7 +2,7 @@
 
 A personal finance app: monthly spending by category, income, budgets, a year view,
 financial goals (emergency fund, a debt payoff planner using the standard loan formula, net worth; every section can be renamed, annotated, moved, removed or added), a to-do list with bills and
-subscriptions, a PDF summary, and light and dark themes.
+subscriptions, a Khums & Zakat calculator, a PDF summary, and light and dark themes.
 
 Each person signs in with their own account. Their data is saved to Supabase and is
 private to them, enforced in the database with Row Level Security. Admins get an
@@ -18,8 +18,9 @@ Follow [SETUP.md](SETUP.md): create a Supabase project, run `supabase/schema.sql
 ## How it fits together
 
 - `public/index.html`: the app. It was built as a Claude artifact and is kept as-is, apart from a few lines.
+- `public/kz/`: the Khums & Zakat tab (rules, calculations, page). See [docs/khums-zakat.md](docs/khums-zakat.md).
 - `public/hk-cloud.js`: gives the app the small storage API it expects (`window.claude.use("db" | "user" | "downloads")`),
-  backed by Supabase. Each user's data is a handful of JSON documents (`settings`, `goals`, `todo`, and one `m-YYYY-MM` per month)
+  backed by Supabase. Each user's data is a handful of JSON documents (`settings`, `goals`, `todo`, `khums`, and one `m-YYYY-MM` per month)
   in the `documents` table. It also sends signed-out visitors to the sign-in page.
 - `public/login.html`, `public/login.js`: sign in, sign up, password reset and invite links.
 - `public/admin.html`, `public/admin.js`: the admin page.

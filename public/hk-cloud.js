@@ -47,6 +47,8 @@
     // Errors worth retrying (offline, timeouts, server hiccups) look like "unavailable" to the app.
     var msg = String((error && (error.message || error.details)) || "");
     var status = error && error.status;
+    // The database refuses this document name: supabase/schema.sql needs to be run again. Retrying won't help.
+    if (error && error.code === "23514") return { code: "schema", message: msg };
     if (!status || status >= 500 || /fetch|network|timeout|Failed/i.test(msg)) return { code: "unavailable", message: msg };
     return { code: "error", message: msg };
   }

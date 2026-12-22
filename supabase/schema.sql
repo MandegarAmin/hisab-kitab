@@ -6,6 +6,7 @@
 --   settings      categories, budgets, payment methods
 --   goals         financial goals, debts, net worth, zakat
 --   todo          tasks, subscriptions, reminders, reviews
+--   khums         Khums & Zakat: answers, assets, payments, saved calculations
 --   m-YYYY-MM     one per month: income and expenses
 --   profile       profile picture
 -- Row Level Security makes sure a signed-in user can only read and change
@@ -13,7 +14,7 @@
 
 create table if not exists public.documents (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  key text not null check (key ~ '^(settings|goals|todo|profile|m-[0-9]{4}-[0-9]{2})$'),
+  key text not null check (key ~ '^(settings|goals|todo|khums|profile|m-[0-9]{4}-[0-9]{2})$'),
   data jsonb not null check (pg_column_size(data) < 2000000),
   updated_at timestamptz not null default now(),
   primary key (user_id, key)
@@ -22,7 +23,7 @@ create table if not exists public.documents (
 -- Allowed document names (re-applied so running this file again updates older setups).
 alter table public.documents drop constraint if exists documents_key_check;
 alter table public.documents add constraint documents_key_check
-  check (key ~ '^(settings|goals|todo|profile|m-[0-9]{4}-[0-9]{2})$');
+  check (key ~ '^(settings|goals|todo|khums|profile|m-[0-9]{4}-[0-9]{2})$');
 
 alter table public.documents enable row level security;
 

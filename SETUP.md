@@ -14,7 +14,8 @@ only ever read or change their own rows. The free plan is enough.
 
 1. In the project, open **SQL Editor** and click **New query**.
 2. Paste the whole contents of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
-   It's safe to run again later.
+   It's safe to run again later. If you set the app up before the Khums & Zakat tab existed,
+   run it once more so that tab can sync.
 
 ## 3. Copy the two public values
 

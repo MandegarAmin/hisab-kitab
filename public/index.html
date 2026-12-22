@@ -10,6 +10,9 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="hk-cloud.js"></script>
+<script src="kz/rules.js"></script>
+<script src="kz/engine.js"></script>
+<script src="kz/ui.js"></script>
 <script>(function(){var t=null;try{t=localStorage.getItem("hk-theme")}catch(e){}if(t!=="dark"&&t!=="light"){try{t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){t="light"}}var r=document.documentElement;r.classList.add(t==="dark"?"hk-dark":"hk-light");r.setAttribute("data-theme",t)})()</script>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar", "notifications"]}</script>
 <style>
@@ -314,7 +317,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
       </div>
       <div class="card" id="resetcard">
         <h2>Start fresh</h2>
-        <div class="small">Erase every budget amount, income, expense, Financial Goals and To-Do entry in all months. Your categories, their order and payment methods stay.</div>
+        <div class="small">Erase every budget amount, income, expense, Financial Goals, To-Do and Khums &amp; Zakat entry in all months. Your categories, their order and payment methods stay.</div>
         <div class="row2"><button class="btn dan" id="resetb" type="button">Erase all data…</button></div>
         <div class="delbox" id="resetbox" hidden></div>
       </div>
@@ -357,6 +360,14 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
   </form>
   <div id="tdbody"></div>
 </section>
+<!-- ============ KHUMS & ZAKAT (page: kz/ui.js, figures: kz/engine.js, rulings: kz/rules.js) ============ -->
+<section class="view" id="v-khums">
+  <div class="mtools"><span class="small" id="kpmsg"></span><button class="btn" id="kprint" type="button"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print</button><button class="btn menub" type="button" data-menu="khums" aria-label="Sections menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Sections</span></button></div>
+  <nav class="gnav scroll" aria-label="Sections">
+    <button type="button" data-act="nav" data-to="kz-year">Khums year</button><button type="button" data-act="nav" data-to="kz-khums">My khums</button><button type="button" data-act="nav" data-to="kz-assets">Assets</button><button type="button" data-act="nav" data-to="kz-spend">Income &amp; costs</button><button type="button" data-act="nav" data-to="kz-past">Earlier years</button><button type="button" data-act="nav" data-to="kz-zakat">Zakat</button><button type="button" data-act="nav" data-to="kz-fitra">Fitra</button><button type="button" data-act="nav" data-to="kz-pay">Payments</button><button type="button" data-act="nav" data-to="kz-report">Report</button><button type="button" data-act="nav" data-to="kz-rules">Rulings</button>
+  </nav>
+  <div id="kzbody"></div>
+</section>
 </main>
 
 <button class="fab" id="fab" aria-label="Add expense">+</button>
@@ -373,6 +384,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
   <a href="#year" data-v="year"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Year</a>
   <a href="#goals" data-v="goals"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Goals</a>
   <a href="#todo" data-v="todo"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>To-Do<span class="tbadge" id="tdbadge" hidden></span></a>
+  <a href="#khums" data-v="khums"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M8 21h8"/><path d="M5 7l-3 7a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/></svg>Khums &amp; Zakat</a>
   <a href="#budgets" data-v="budgets"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="15" r="3"/></svg>Budgets</a>
 </nav>
 
@@ -703,6 +715,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 .toast.show{display:flex}
 .toast button{border:0;background:none;color:var(--acc);font-weight:700;min-height:36px}
 </style>
+<link rel="stylesheet" href="kz/kz.css">
 <div class="scrim" id="scrim">
   <form class="sheet" id="sheet" novalidate>
     <div class="grab"></div>
@@ -753,6 +766,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
   </form>
 </div>
 <div class="scrim gdlgw" id="gdlg"><form class="sheet" id="gform" novalidate></form></div>
+<div class="scrim gdlgw" id="kzdlg"><form class="sheet kzsheet" id="kzform" novalidate></form></div>
 <div class="scrim gdlgw" id="tdlg"><form class="sheet" id="tdform" novalidate></form></div>
 <div class="drawer" id="drawer" hidden><div class="dscrim" data-close></div><nav class="dpanel" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="dhead"><b id="dtitle">Sections</b><button type="button" class="dclose" data-close aria-label="Close menu">✕</button></div><div class="dlist" id="dlist"></div></nav></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
@@ -921,10 +935,10 @@ function renderBudgets(){
 /* ---------- routing ---------- */
 let view="month";
 function show(){
-  const h=location.hash.slice(1);view=["month","year","goals","todo","budgets"].includes(h)?h:"month";
-  for(const v of ["month","year","goals","todo","budgets"])$("v-"+v).classList.toggle("show",v===view);
+  const h=location.hash.slice(1);view=["month","year","goals","todo","khums","budgets"].includes(h)?h:"month";
+  for(const v of ["month","year","goals","todo","khums","budgets"])$("v-"+v).classList.toggle("show",v===view);
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
-  $("msw").style.visibility=view==="budgets"?"hidden":"";$("mmon").hidden=view==="year";$("fab").hidden=view!=="month";
+  $("msw").style.visibility=view==="budgets"||view==="khums"?"hidden":"";$("mmon").hidden=view==="year";$("fab").hidden=view!=="month";
   render();
 }
 function render(){
@@ -935,7 +949,7 @@ function render(){
   $("mmon").value=String(+cur.slice(5));$("myear").value=String(cy);
   const step=view==="year"?12:1;$("prev").disabled=addMonths(cur,-step)<`${MIN_Y}-01`;$("next").disabled=addMonths(cur,step)>`${MAX_Y}-12`;
   $("prev").setAttribute("aria-label",view==="year"?"Previous year":"Previous month");$("next").setAttribute("aria-label",view==="year"?"Next year":"Next month");
-  if(view==="month"){renderMonth();renderGoalCard();renderDueCard()}else if(view==="year")renderYear();else if(view==="goals")renderGoals();else if(view==="todo"){if(rvTyping())rvRedraw=true;else renderTodo()}else renderBudgets();
+  if(view==="month"){renderMonth();renderGoalCard();renderDueCard()}else if(view==="year")renderYear();else if(view==="goals")renderGoals();else if(view==="todo"){if(rvTyping())rvRedraw=true;else renderTodo()}else if(view==="khums")KZ.render();else renderBudgets();
   updBadge();
   if(typeof deskUpdate==="function")deskUpdate();
 }
@@ -950,10 +964,10 @@ function save(key){cache();if(!base)return;dirty.add(key);flush(key)}
 async function flush(key){
   if(busy.has(key))return;busy.add(key);
   while(dirty.has(key)){dirty.delete(key);
-    const body=key==="settings"?S.settings:key==="goals"?G():key==="todo"?T():mon(key.slice(2));
-    try{await base.doc(key).set(JSON.parse(JSON.stringify(body)));sync("Synced","on")}
+    const body=key==="settings"?S.settings:key==="goals"?G():key==="todo"?T():key==="khums"?KZ.data():mon(key.slice(2));
+    try{await base.doc(key).set(JSON.parse(JSON.stringify(body)));sync("Synced","on");if(key==="khums"&&KZ.setSync(true)&&view==="khums")KZ.render()}
     catch(e){if(e&&e.code==="unavailable"){dirty.add(key);await new Promise(r=>setTimeout(r,800+Math.random()*800))}
-      else{sync(e&&e.code==="quota_exceeded"?"Storage full":"Saved on this device","warn");break}}}
+      else{sync(e&&e.code==="quota_exceeded"?"Storage full":"Saved on this device","warn");if(key==="khums"&&e&&e.code==="schema"&&KZ.setSync(false)&&view==="khums")KZ.render();break}}}
   busy.delete(key);
 }
 (async()=>{
@@ -972,12 +986,14 @@ async function flush(key){
         // first visit on this account: upload what this device has
         const ids=new Set(snap.docs.map(x=>x.id));
         if(!ids.has("settings"))save("settings");if(!ids.has("todo")&&S.todo&&(T().tasks.length||T().subs.length||T().wish.length||T().setaside.length))save("todo");if(!ids.has("goals")&&S.goals&&JSON.stringify(cleanGoals(S.goals))!==JSON.stringify(cleanGoals({})))save("goals");
+        if(!ids.has("khums")&&!KZ.empty())save("khums");
         for(const k of Object.keys(S.months))if(!ids.has("m-"+k)&&(S.months[k].tx.length||S.months[k].inc||S.months[k].oth))save("m-"+k);
       }
       for(const doc of snap.docs){if(!doc.exists||busy.has(doc.id)||dirty.has(doc.id))continue;const v=doc.data();
         if(doc.id==="settings"&&v&&v.budgets){S.settings=cleanSettings(v);syncCats()}
         else if(doc.id==="goals"&&v)S.goals=cleanGoals(v);
         else if(doc.id==="todo"&&v)S.todo=cleanTodo(v);
+        else if(doc.id==="khums"&&v)S.khums=KZ.clean(v);
         else if(doc.id.startsWith("m-")&&v)S.months[doc.id.slice(2)]={inc:+v.inc||0,oth:+v.oth||0,tx:Array.isArray(v.tx)?v.tx.map(t=>Object.assign({},t)):[]};}
       if(!snap.metadata.fromCache)cleanPresets();
       cache();if(!snap.metadata.fromCache)sync("Synced","on");render();
@@ -1104,7 +1120,7 @@ $("deskbtns").addEventListener("click",async e=>{
     D.Menu.setApplicationMenu([
       {label:"File",submenu:[{label:"New Expense",accelerator:"CmdOrCtrl+N",click:newExpense},{type:"separator"},{label:"Print Current View…",accelerator:"CmdOrCtrl+P",click:()=>D.window.print().catch(()=>{})}]},
       {role:"editMenu"},
-      {label:"View",submenu:[{label:"Month",accelerator:"CmdOrCtrl+1",click:()=>goView("month")},{label:"Year",accelerator:"CmdOrCtrl+2",click:()=>goView("year")},{label:"Budgets",accelerator:"CmdOrCtrl+3",click:()=>goView("budgets")},{label:"Financial Goals",accelerator:"CmdOrCtrl+4",click:()=>goView("goals")},{label:"To-Do",accelerator:"CmdOrCtrl+5",click:()=>goView("todo")},{type:"separator"},
+      {label:"View",submenu:[{label:"Month",accelerator:"CmdOrCtrl+1",click:()=>goView("month")},{label:"Year",accelerator:"CmdOrCtrl+2",click:()=>goView("year")},{label:"Budgets",accelerator:"CmdOrCtrl+3",click:()=>goView("budgets")},{label:"Financial Goals",accelerator:"CmdOrCtrl+4",click:()=>goView("goals")},{label:"To-Do",accelerator:"CmdOrCtrl+5",click:()=>goView("todo")},{label:"Khums & Zakat",accelerator:"CmdOrCtrl+6",click:()=>goView("khums")},{type:"separator"},
         {label:"Previous Month",accelerator:"CmdOrCtrl+[",click:()=>stepMonth(-1)},{label:"Next Month",accelerator:"CmdOrCtrl+]",click:()=>stepMonth(1)}]}
     ]).catch(()=>{});
     addEventListener("keydown",e=>{const m=e.metaKey||e.ctrlKey;if(!m||mac)return;  // Windows has no app menu: handle keys in the page
@@ -1233,7 +1249,7 @@ $("cform").onsubmit=e=>{e.preventDefault();if(ced==null)return;
   if(CATS.some(c=>c!==old&&c.toLowerCase()===name.toLowerCase()))return $("ceerr").textContent="Another category already has that name.";
   const b=parseAmt($("cebud").value);let ks=[];
   remap(()=>{const st=S.settings,c=st.cats.find(x=>x.name===old);
-    if(name!==old){ks=moveTx(old,name);delete st.budgets[old]}
+    if(name!==old){ks=moveTx(old,name);delete st.budgets[old];KZ.renameCat(old,name)}
     st.budgets[name]=isFinite(b)&&b>0?b:0;c.name=name;c.color=cecol;
     for(const [r,box] of [["saving","cesave"],["giving","cegive"]]){if($(box).checked)st.roles[r]=name;else if(st.roles[r]===old||st.roles[r]===name)st.roles[r]=null}
     return name!==old?{[old]:name}:{}});
@@ -1291,14 +1307,14 @@ function cleanPresets(){
   }
   save("settings");for(const k of ks)save("m-"+k);
 }
-function eraseAll(){S.goals={};G();save("goals");S.todo={};T();save("todo");
+function eraseAll(){S.goals={};G();save("goals");S.todo={};T();save("todo");S.khums={};KZ.data();save("khums");
   const ks=Object.keys(S.months);
   for(const c of Object.keys(S.settings.budgets))S.settings.budgets[c]=0;
   for(const k of ks)S.months[k]={inc:0,oth:0,tx:[]};
   filt=null;save("settings");for(const k of ks)save("m-"+k);$("blist").innerHTML="";render();
 }
 $("resetb").onclick=()=>{const n=Object.values(S.months).reduce((a,m)=>a+((m&&m.tx)||[]).length,0),box=$("resetbox");
-  box.innerHTML=`<div>This permanently removes <b>all budget amounts</b>, <b>all income</b>, <b>${n} expense${n===1?"":"s"}</b> and your <b>Financial Goals</b> and <b>To-Do</b> data.${document.getElementById("bksave")?" Save a backup first if you might want them back.":""}</div><div class="r"><button type="button" class="btn dan" data-r="go">Erase everything</button><button type="button" class="btn" data-r="no">Cancel</button></div>`;
+  box.innerHTML=`<div>This permanently removes <b>all budget amounts</b>, <b>all income</b>, <b>${n} expense${n===1?"":"s"}</b> and your <b>Financial Goals</b>, <b>To-Do</b> and <b>Khums &amp; Zakat</b> data, including its payment history.${document.getElementById("bksave")?" Save a backup first if you might want them back.":""}</div><div class="r"><button type="button" class="btn dan" data-r="go">Erase everything</button><button type="button" class="btn" data-r="no">Cancel</button></div>`;
   box.hidden=false;box.scrollIntoView({block:"nearest"})};
 $("resetbox").onclick=e=>{const a=e.target.closest("[data-r]");if(!a)return;$("resetbox").hidden=true;
   if(a.dataset.r==="go"){eraseAll();$("tmsg").textContent="All data erased. Ready for your own numbers.";$("tundo").hidden=true;$("toast").classList.add("show");
@@ -1310,7 +1326,7 @@ async function captureView(v){
   await pdfLibs();
   const sec=$("v-"+v),root=document.documentElement,head=document.createElement("div"),Y=cur.slice(0,4);
   head.className="pdfhead";head.innerHTML=`<div><div class="small">Hisab-Kitab</div><div class="pdft"></div></div><div class="small"></div>`;
-  head.querySelector(".pdft").textContent=v==="year"?`Year ${Y}`:v==="goals"?"Financial Goals":v==="todo"?"To-Do":"Budgets";
+  head.querySelector(".pdft").textContent=v==="year"?`Year ${Y}`:v==="goals"?"Financial Goals":v==="todo"?"To-Do":v==="khums"?"Khums & Zakat":"Budgets";
   head.lastChild.textContent="Printed "+new Date().toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"});
   sec.prepend(head);root.classList.add("exporting");const oldW=sec.style.width;
   try{
@@ -1321,7 +1337,7 @@ async function captureView(v){
     if(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent))await htmlToImage.toCanvas(sec,opt);
     const canvas=await htmlToImage.toCanvas(sec,opt),top=sec.getBoundingClientRect().top,k=canvas.height/sec.scrollHeight;
     const breaks=[...sec.querySelectorAll(".card,.kpis,.yg,tr,.brow,.legend>div,.kv,.row2")].map(e=>Math.round((e.getBoundingClientRect().top-top)*k)).filter(y=>y>0).sort((a,b)=>a-b);
-    return {canvas,breaks,bg,title:v==="year"?`Hisab-Kitab ${Y}`:v==="goals"?"Hisab-Kitab Financial Goals":v==="todo"?"Hisab-Kitab To-Do":"Hisab-Kitab Budgets"};
+    return {canvas,breaks,bg,title:v==="year"?`Hisab-Kitab ${Y}`:v==="goals"?"Hisab-Kitab Financial Goals":v==="todo"?"Hisab-Kitab To-Do":v==="khums"?"Hisab-Kitab Khums & Zakat":"Hisab-Kitab Budgets"};
   }finally{head.remove();sec.style.width=oldW;root.classList.remove("exporting");if(v==="year"){drawStack();drawIvs()}}
 }
 function slices(canvas,step,breaks){const out=[],H=canvas.height;step=Math.max(50,Math.floor(step));let y=0;
@@ -2076,7 +2092,7 @@ function applyTheme(t,anim){const r=document.documentElement,hd=$("top"),b=$("th
   // keep our choice even if the page host changes its own theme attribute
   new MutationObserver(()=>{if(r.getAttribute("data-theme")!==hkTheme||!r.classList.contains(hkTheme==="dark"?"hk-dark":"hk-light")){r.classList.toggle("hk-dark",hkTheme==="dark");r.classList.toggle("hk-light",hkTheme!=="dark");if(r.getAttribute("data-theme")!==hkTheme)r.setAttribute("data-theme",hkTheme)}}).observe(r,{attributes:true,attributeFilter:["data-theme","class"]})}
 {const hd=$("top"),setH=()=>document.documentElement.style.setProperty("--hh",hd.offsetHeight+"px");setH();const roH=new ResizeObserver(setH);roH.observe(hd)}
-function navSpy(){if(view!=="goals"&&view!=="todo")return;const v=$("v-"+view),btns=[...v.querySelectorAll(".gnav [data-to]")],lim=$("top").offsetHeight+90;let act=btns[0];
+function navSpy(){if(view!=="goals"&&view!=="todo"&&view!=="khums")return;const v=$("v-"+view),btns=[...v.querySelectorAll(".gnav [data-to]")],lim=$("top").offsetHeight+90;let act=btns[0];
   for(const b of btns){const s=$(b.dataset.to);if(s&&s.getBoundingClientRect().top<=lim)act=b}for(const b of btns)b.classList.toggle("on",b===act)}
 addEventListener("scroll",()=>requestAnimationFrame(navSpy),{passive:true});
 addEventListener("hashchange",()=>setTimeout(navSpy,50));setTimeout(navSpy,300);
@@ -2084,7 +2100,7 @@ addEventListener("hashchange",()=>setTimeout(navSpy,50));setTimeout(navSpy,300);
 /* ---------- mobile section menu (drawer) ---------- */
 let drawerFrom=null;
 function openDrawer(v,from){const nav=$("v-"+v).querySelector(".gnav");if(!nav)return;drawerFrom=from;
-  const act=nav.querySelector("button.on");$("dtitle").textContent=v==="goals"?"Financial Goals":"To-Do";
+  const act=nav.querySelector("button.on");$("dtitle").textContent=v==="goals"?"Financial Goals":v==="khums"?"Khums & Zakat":"To-Do";
   $("dlist").innerHTML=[...nav.querySelectorAll("[data-to]")].map(b=>{const sec=$(b.dataset.to),cs=sec?getComputedStyle(sec):null,sc=cs?cs.getPropertyValue("--sc").trim():"",ico=cs?cs.getPropertyValue("--ico").trim().replace(/^["']|["']$/g,""):"";
     return `<button type="button" data-to="${b.dataset.to}" class="${b===act?"on":""}" style="${sc?`--sc:${sc}`:""}"><i>${esc(ico||"•")}</i>${esc(b.textContent)}</button>`}).join("");
   const d=$("drawer");d.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add("open")));if(from)from.setAttribute("aria-expanded","true");
@@ -2095,6 +2111,10 @@ document.addEventListener("click",e=>{const m=e.target.closest(".menub");if(m){o
   const it=e.target.closest("#dlist [data-to]");if(it){const t=$(it.dataset.to);closeDrawer();if(t)setTimeout(()=>t.scrollIntoView({behavior:"smooth",block:"start"}),120)}});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drawer").hidden){e.stopImmediatePropagation();closeDrawer()}},true);
 addEventListener("hashchange",closeDrawer);
+
+/* ---------- Khums & Zakat: gives the page in kz/ui.js what it shares with the other tabs ---------- */
+const KZ=window.HK_KZ({S,$,esc,nf,money,label,parseAmt,today,addMonths,isKey,gid,G,T,save,roleCat,fmtDY,dBetween,hjLabel,nextHijri,doPrint,cats:()=>CATS,toast:tToast,
+  logTx(cat,amt,date,desc){const r=logExpense(cat,amt,date,desc);if(r){const t=mon(r.k).tx.find(x=>x.id===r.id);t.note="From Khums & Zakat";save("m-"+r.k)}return r},unlogTx:unlogExpense});
 
 show();
 }
