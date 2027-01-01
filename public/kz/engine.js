@@ -164,6 +164,10 @@
         var cap = opt(t, "cap") || opt("KH-CAPITAL", "cap"); rules.push(t, "KH-CAPITAL");
         if (!cap) return owe(v, "conditional", "No separate ruling on working capital was found, so it counts as money left from the year's income. Ask his office if you need it to earn your living.");
         if (cap === "all") return owe(v, status, why);
+        if (cap === "hardship") {
+          if (!a.hard) return clarify("Would paying khums on it cause you real hardship?");
+          return a.hard === "yes" ? out("exempt", 0n, "conditional", "You live off this capital and paying khums on it would cause real hardship, so it isn't required.") : owe(v, "conditional", why);
+        }
         if (!a.hard) return clarify(cap === "need" ? "Do you need this capital to keep living as people like you do?" : "Are the profits from it spent on your living costs?");
         if (a.hard === "yes") return out("exempt", 0n, "conditional", cap === "need" ? "Capital you can't live at your normal standing without isn't liable." : "Capital isn't liable as far as its profits are spent on living costs.");
         if (a.hard === "part") { if (!(dec(a.excess) > 0n)) return clarify("Enter the part of it that counts."); return owe(min(v, conv(a.excess, a.cur)), "conditional", "Only the part you don't need to live counts."); }
@@ -214,6 +218,12 @@
             var pct = dec(a.part); if (a.part == null || a.part === "" || pct < 0n || pct > 100n * ONE) return clarify("Enter how much of its use is for work, in percent.");
             return owe(div(mul(v, pct), 100n * ONE), "conditional", "Only the share you use for work counts. The share for personal use that suits your standing doesn't.");
           }
+          if (opt("KH-MIXED", "mix") === "kind") { // a personal thing used at work is a living cost, a work tool is capital, and what can't be settled is paid on
+            if (a.mix === "living") return out("exempt", 0n, "conditional", "It serves you personally and suits your standing, so it is a living cost even if you use it at work.");
+            if (a.mix === "tool" || a.mix === "little") { rules.push("KH-TOOLS"); return owe(v, "conditional", "It serves the work, so it counts like business capital."); }
+            if (a.mix === "unsure") { rules.push("KH-LIVING"); return owe(v, "conditional", "It can't be settled whether it is a living cost, so khums is paid on it."); }
+            return clarify("Would people see it mainly as a personal item or a work tool?");
+          }
           if (a.mix === "living") return out("exempt", 0n, status, "Personal use is real enough that people would call it a living cost.");
           if (a.mix === "little") return owe(v, status, "Personal use is minimal, so all of it counts.");
           if (a.mix === "tool") {
@@ -233,6 +243,11 @@
             if (opt("KH-DEPOSIT", "dep") === "all") return owe(v, "conditional", "A rent deposit counts, even if you couldn't rent the home without it. It can be paid in instalments if paying at once isn't possible.");
             if (opt("KH-DEPOSIT", "dep") === "need") { if (!a.need) return clarify("Is this deposit the only way you can rent your home?"); if (a.need === "yes") return out("exempt", 0n, "conditional", "A rent deposit isn't liable while you couldn't rent a home without it."); } }
           rules.push("KH-RECEIVABLE"); if (opt("KH-RECEIVABLE", "when") === "received") return out("later", 0n, "conditional", "Money owed to you counts when you receive it, not before.");
+          if (opt("KH-RECEIVABLE", "when") === "choice") {
+            if (!a.wage) return clarify("Is it salary you earned but haven't been paid yet?");
+            if (a.wage === "yes") return owe(v, "conditional", "Unpaid salary counts as income of the year you earned it.");
+            return out("later", 0n, "conditional", "You can pay khums on money owed to you now, or as soon as it is paid back.");
+          }
           if (a.collect === "yes") return owe(v, status, "Income owed to you that you can collect on request counts.");
           if (a.collect === "no") return out("later", 0n, "conditional", "You can't collect it yet. Pay khums when it arrives, as income of the past year, or pay now on its present value.");
           return clarify("Could you collect it now if you asked?");
