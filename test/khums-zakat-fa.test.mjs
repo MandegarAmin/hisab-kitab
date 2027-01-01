@@ -83,8 +83,9 @@ test("what is particular to each Marja is in Persian too", () => {
     all({ kind: ["gold"], coin: yn, money: ["yes"], grams: [10, 900], year: yn, owner: ["yes"], worn: yn }).forEach((i) => see(C.E.zakatItem(i)));
     all({ kind: ["cow", "sheep", "camel"], count: [3, 30, 40, 70, 120], graze: ["wild", "rented", "fed"], work: ["no", "heavy"], year: yn, owner: ["yes"] }).forEach((i) => see(C.E.zakatItem(i)));
     see(C.E.zakatItem({ kind: "trade", value: 10 })); all({ people: [3], guests: [0, 1], late: [0, 1, 2], poor: ["yes", "no"], food: ["rice"] }).forEach((f) => see(C.E.fitra(f)));
-    all({ kind: ["ramadan", "qada", "vow", "oath", "covenant"], n: [1, 2], act: ["main", "blood", "other"], knew: ["knew", "doubt"], way: ["feed", "clothe", "fast", "none"], three: yn, haram: ["", "yes"], forced: ["", 1] }).forEach((i) => see(C.D.kaffarah(i)));
+    all({ kind: ["ramadan", "qada", "vow", "oath", "covenant"], n: [1, 2], act: ["main", "blood", "other"], knew: ["knew", "doubt", "sure"], way: ["feed", "clothe", "fast", "none"], three: yn, haram: ["", "yes"], forced: ["", 1] }).forEach((i) => see(C.D.kaffarah(i)));
     all({ kind: ["old", "thirst", "preg", "nurse", "ill", "other", "delay"], n: [5], hard: ["hard", "cant", "no"], harm: ["yes"], near: ["yes"], only: yn, passed: ["yes"], late: ["left", "new", "noexcuse", "unaware"] }).forEach((i) => see(C.D.fidya(i)));
+    all({ owner: ["known", "few", "unknown"], reach: yn, sure: yn, amt: [5], mixed: yn, total: ["", 100], thing: yn, hope: yn, perm: yn }).forEach((i) => see(C.D.radd(i)));
     for (const r of C.R.LIST) if (r.fx) isPersian(r.fx.plain, r.id); if (M.none(m.id)) isPersian(M.none(m.id)[1], m.id);
   }
   assert.deepEqual([...bad], []);
