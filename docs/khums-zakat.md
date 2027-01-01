@@ -171,7 +171,7 @@ The button at the top of the tab switches between English and Persian. The choic
 - Stored data and engine results are always in English. `t()` in `ui.js` looks the text up in `fa.js` when it is shown, so saved calculations switch language too.
 - Persian uses Persian digits and a right-to-left layout. Amounts keep their left-to-right order. Persian digits are accepted in every number field.
 - Dates stay Gregorian, as in the rest of the app and its date fields. The khums date also shows the solar and lunar Hijri date.
-- Ruling titles in Persian are the titles in the official book. The summaries are our own translation of our own summaries, and say so.
+- Ruling titles in Persian are the titles in the official book, or our own where the source is the English edition. The summaries are our own translation of our own summaries, and say so.
 - The other tabs, the print window and anything added to To-Do or Month stay in English.
 
 **Persian wording to check.** The app shows this list in Persian under Rulings.
