@@ -164,6 +164,10 @@
         var cap = opt(t, "cap") || opt("KH-CAPITAL", "cap"); rules.push(t, "KH-CAPITAL");
         if (!cap) return owe(v, "conditional", "No separate ruling on working capital was found, so it counts as money left from the year's income. Ask his office if you need it to earn your living.");
         if (cap === "all") return owe(v, status, why);
+        if (cap === "hardship") {
+          if (!a.hard) return clarify("Would paying khums on it cause you real hardship?");
+          return a.hard === "yes" ? out("exempt", 0n, "conditional", "You live off this capital and paying khums on it would cause real hardship, so it isn't required.") : owe(v, "conditional", why);
+        }
         if (!a.hard) return clarify(cap === "need" ? "Do you need this capital to keep living as people like you do?" : "Are the profits from it spent on your living costs?");
         if (a.hard === "yes") return out("exempt", 0n, "conditional", cap === "need" ? "Capital you can't live at your normal standing without isn't liable." : "Capital isn't liable as far as its profits are spent on living costs.");
         if (a.hard === "part") { if (!(dec(a.excess) > 0n)) return clarify("Enter the part of it that counts."); return owe(min(v, conv(a.excess, a.cur)), "conditional", "Only the part you don't need to live counts."); }
