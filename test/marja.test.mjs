@@ -48,7 +48,7 @@ test("every built-in ruling is complete, has its scholar's own source and is nev
 
 test("coverage is honest: nothing is called available while a main ruling is missing", () => {
   for (const m of M.dir()) for (const x of M.coverage(m.id).modules) { assert.ok(M.COVER[x.status]); if (x.status === "full") { assert.deepEqual(x.gaps, [], m.id); assert.deepEqual(x.open, [], m.id); } assert.equal(M.context(() => ({ marja: { id: m.id } })).module(x.id), x.calc); if (!x.calc && !x.record) assert.ok(["research", "none"].includes(x.status)); }
-  const s = (id) => M.coverage(id).status; assert.equal(s("sistani"), "full"); assert.equal(s("makarem"), "part"); assert.equal(s("alavi"), "none");
+  const s = (id) => M.coverage(id).status; assert.equal(s("sistani"), "full"); assert.equal(s("makarem"), "part"); assert.equal(s("mohaqiq"), "none");
 });
 
 test("a synthetic Marja uses his own numbers", () => {
@@ -118,7 +118,7 @@ test("following someone else works only on an obligatory precaution, for that on
   const r = ctx("test-a", ref("FT-FOOD", "test-b")).E.fitra(f); assert.equal(r.kg, 9); assert.deepEqual(r.via, [{ id: "FT-FOOD", to: "test-b" }]); assert.equal(r.status, "conditional"); assert.match(r.why, /another jurist/);
   assert.equal(ctx("test-a", ref("FT-FOOD", "sistani")).E.fitra(f).kg, 3); // al-Sistani's number comes along with his ruling
   assert.equal(ctx("test-a", ref("FT-FOOD", "test-b", "2027-01-03")).E.fitra(f).kg, 5); // ended
-  assert.equal(ctx("test-a", ref("FT-FOOD", "hakim")).E.fitra(f).kg, 3.48); assert.equal(ctx("test-a", ref("FT-FOOD", "alavi")).E.fitra(f).kg, 5); // nothing found for him: not used
+  assert.equal(ctx("test-a", ref("FT-FOOD", "hakim")).E.fitra(f).kg, 3.48); assert.equal(ctx("test-a", ref("FT-FOOD", "mohaqiq")).E.fitra(f).kg, 5); // nothing found for him: not used
   assert.equal(ctx("test-a", ref("KH-INCOME", "test-b")).R.refs["KH-INCOME"], undefined); // a ruling, not a precaution
   assert.equal(ctx("test-b", ref("FT-FOOD", "sistani")).E.fitra(f).kg, 9); // belongs to the earlier Marja
 });
@@ -126,11 +126,11 @@ test("following someone else works only on an obligatory precaution, for that on
 test("finding a ruling never shows another scholar's", () => {
   load(A);
   for (const id of ["test-a", "sistani", "sobhani"]) for (const q of ["khums", "fitra", "synthetic", "income"]) for (const r of M.searchRulings(id, q)) assert.equal(r.marja || "sistani", id);
-  assert.ok(M.searchRulings("sobhani", "inheritance").every((r) => r.marja === "sobhani")); assert.equal(M.searchRulings("alavi", "inheritance").length, 0); assert.deepEqual(M.searchRulings("nobody", "khums"), []); assert.ok(M.searchRulings("sobhani", "نذر").length);
+  assert.ok(M.searchRulings("sobhani", "inheritance").every((r) => r.marja === "sobhani")); assert.equal(M.searchRulings("mohaqiq", "inheritance").length, 0); assert.deepEqual(M.searchRulings("nobody", "khums"), []); assert.ok(M.searchRulings("sobhani", "نذر").length);
 });
 
 test("comparing says who has a sourced ruling", () => {
-  const l = M.compare("KH-INHERIT"), s = Object.fromEntries(l.map((x) => [x.marja.id, x.state])); assert.equal(s.sistani, "sourced"); assert.equal(s.makarem, "sourced"); assert.equal(s.alavi, "none");
+  const l = M.compare("KH-INHERIT"), s = Object.fromEntries(l.map((x) => [x.marja.id, x.state])); assert.equal(s.sistani, "sourced"); assert.equal(s.makarem, "sourced"); assert.equal(s.mohaqiq, "none");
 });
 
 test("the calculation method “costs taken off first” changes crops only for the one who has it", () => {

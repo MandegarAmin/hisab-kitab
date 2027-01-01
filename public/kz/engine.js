@@ -318,7 +318,8 @@
       if (p.job === "none") notes.push({ rules: ["KH-REPLACE"], text: "Settled money spent on living wasn't deducted, because without a job it only counts against income you already had when you spent it. Ask the office." });
       else take("Settled money spent on living costs", dec(p.replaced), "KH-REPLACE", "Taken out of this year's income.");
     }
-    if (dec(p.loss) > 0n) take("Business loss this year", dec(p.loss), "KH-LOSS", opt("KH-LOSS", "scope") === "all" ? "Losses in one line of business are made up from the profit of another." : "Capital lost in the same line of business this year.");
+    if (dec(p.loss) > 0n && opt("KH-LOSS", "capital") === "no") ded.push({ name: "Business loss this year", asked: num(dec(p.loss)), used: 0, rules: ["KH-LOSS"], status: "conditional", why: "Lost capital isn't taken off this year's profit, unless what is left can't earn you a living. Ask his office if that applies to you." });
+    else if (dec(p.loss) > 0n) take("Business loss this year", dec(p.loss), "KH-LOSS", opt("KH-LOSS", "scope") === "all" ? "Losses in one line of business are made up from the profit of another." : "Capital lost in the same line of business this year.");
     if (opt("KH-YEAR-CAL", "cal") === "lunar" && p.job && p.job !== "none" && p.cal !== "islamic") notes.push({ rules: ["KH-YEAR-CAL"], text: "His ruling uses a lunar year. Your khums year is set to another calendar, so change it or settle the difference with his office." });
     if (!HALVES) notes.push({ rules: [], text: "We didn't find his ruling on the two halves of khums, so only the whole amount is shown. Ask his office whom to pay." });
     ded.forEach(function (d) { guard(d, { used: 0 }); });
