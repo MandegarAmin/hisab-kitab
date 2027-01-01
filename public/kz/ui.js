@@ -401,7 +401,7 @@ window.HK_KZ = function (app) {
           pers && inc && d.used === "no" && E.opt("KH-UNUSED", "price") === "paid" && F("cost", "amt", "Price you paid"),
           inc && d.use === "work" && E.own && F("hard", "sel", "Would paying khums on it, even in instalments, make normal living impossible or extremely hard?", { opts: YN }),
           d.src === "oldcash" && E.own && d.use && d.use !== "save" && F("how", "sel", "How did you pay for it?", { opts: [["account", "Card, transfer, cheque or on credit"], ["cash", "I handed over that same cash"]] }),
-          (settled && d.use === "trade" && !onSale) && F("cost", "amt", "Value when khums was last settled, or when you got it"),
+          (settled && (d.use === "trade" && !onSale || E.opt("KH-GAIN-KEEP", "rise") === "yes" && (d.use === "invest" || d.use === "work"))) && F("cost", "amt", "Value when khums was last settled, or when you got it"),
           (settled && d.use === "trade" && E.opt("KH-GAIN-TRADE", "infl") === "out") && F("infl", "amt", "How much of the rise is only inflation?", { ph: "Optional" }),
           d.src === "oldcash" && d.use && d.use !== "save" && d.use !== "trade" && d.how === "account" && F("cost", "amt", "Price you paid"),
           d.src === "loan" && d.use && !exemptLoan && F("loan", "amt", "Full price or loan"), d.src === "loan" && d.use && !exemptLoan && F("repaid", "amt", "Repaid so far from income"),

@@ -73,10 +73,12 @@
       return res({ due: true, status: status || "confirmed", units: n, unit: "portions", kg: kg, money: priced(kg, i.price), makeUp: makeUp ? n : 0, rules: rules, give: n + " portions of food", formula: n + " × " + MUDD + " kg" + (E.dec(i.price) > 0n ? " × " + E.num(E.dec(i.price)) + " per kg" : ""), why: why + (makeUp ? " The fasts themselves must also be made up." : " The fasts don't have to be made up.") });
     }
     if (i.kind === "old" || i.kind === "thirst") {
-      if (i.hard === "cant" && !OWN && E.opt(RULE, "cant") !== "none") return gap(RULE, rules);
-      if (i.hard === "cant") return none("Nothing is owed, because fasting wasn't possible at all.");
+      var pays = E.opt(RULE, "cant") === "pay";
+      if (i.hard === "cant" && !OWN && !pays && E.opt(RULE, "cant") !== "none") return gap(RULE, rules);
+      if (i.hard === "cant" && !pays) return none("Nothing is owed, because fasting wasn't possible at all.");
       if (i.hard === "no") return none("Fidya doesn't apply, because fasting wasn't extremely hard. If days were missed, check the other choices or ask the office.", { status: "consult" });
       q.push([i.hard, "How hard was fasting?"]); var a = missing(q); if (a.length) return wait(a, rules);
+      if (E.opt(RULE, "again") === "yes") return owe("One mudd of food (" + GRAMS + ") for each day. If you can fast later and don't make the days up, give another mudd for each day, by obligatory precaution.", "conditional");
       return owe("One mudd of food (" + GRAMS + ") for each day, because fasting was extremely hard.");
     }
     if (i.kind === "preg" || i.kind === "nurse") {
@@ -84,8 +86,9 @@
       if (i.kind === "preg" && i.near === "no") return none("This fidya is only for a woman close to giving birth. The days still have to be made up. If they aren't made up before the next Ramadan, check the delay payment.");
       q.push([i.harm, "Would fasting have harmed you or the child?"]); if (i.kind === "preg") q.push([i.near, "Were you close to giving birth?"]); else q.push([i.only, "Was there another way to feed the child?"]);
       var b = missing(q); if (b.length) return wait(b, rules);
-      if (i.only === "no" && i.kind === "nurse" && !OWN) return gap(RULE, rules);
-      if (i.only === "no" && i.kind === "nurse") return res({ open: true, status: "consult", rules: rules, needs: ["Ask the office about these days."], why: "When the child could be fed another way, leaving the fast isn't allowed, by obligatory precaution." });
+      if (i.only === "no" && i.kind === "nurse" && !OWN && E.opt(RULE, "other") !== "ok") return gap(RULE, rules);
+      if (i.only === "no" && i.kind === "nurse" && OWN) return res({ open: true, status: "consult", rules: rules, needs: ["Ask the office about these days."], why: "When the child could be fed another way, leaving the fast isn't allowed, by obligatory precaution." });
+      if (E.opt(RULE, "again") === "yes") return owe("One mudd of food (" + GRAMS + ") for each day. If this went on until the next Ramadan, the days don't have to be made up, but another mudd is given for each, by obligatory precaution.", "conditional", true);
       return owe("One mudd of food (" + GRAMS + ") for each day.", "confirmed", true);
     }
     // The rest depend on the next Ramadan having arrived.
@@ -93,6 +96,7 @@
     q.push([i.passed, "Has the next Ramadan arrived since?"]); if (i.kind === "delay") q.push([i.late, "Why weren't they made up in time?"]);
     var c = missing(q); if (c.length) return wait(c, rules);
     if (i.kind === "ill") return owe("The illness lasted until the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day.");
+    if (i.kind === "other" && E.opt(RULE, "qada") === "no") return owe("The excuse lasted until the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day.");
     if (i.kind === "other") return owe("The food is an obligatory precaution.", "conditional", true);
     if (!OWN && (i.late === "unaware" || i.late === "new")) return gap(RULE, rules);
     if (!OWN && i.late === "noexcuse") return owe("They weren't made up before the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day. Fasts broken without an excuse also need kaffarah.", "conditional", true);
@@ -147,6 +151,7 @@
     if (i.said === "oh") cautious = true;
     var rules = [form, keep], days = whole(i.days);
     if (i.able === "later") {
+      if (k === "vow" && i.what === "fast" && !OWN && E.opt("ND-ABLE", "later") !== "mudd") return gap("ND-ABLE", ["ND-ABLE"]);
       if (k === "vow" && i.what === "fast") { rules = ["ND-ABLE"]; if (!days) return wait(["Enter how many days."], rules); var kg = times(days, MUDD);
         return res({ valid: "no", due: true, status: "conditional", rules: rules, units: days, unit: "portions", kg: kg, money: priced(kg, i.price), give: days + " portions of food", formula: days + " × " + MUDD + " kg" + (E.dec(i.price) > 0n ? " × " + E.num(E.dec(i.price)) + " per kg" : ""), why: "The vow has ended because you became unable. For fasts, one mudd of food for each day is still owed, by obligatory precaution." }); }
       if (k === "oath") return res({ valid: "no", status: "conditional", rules: ["ND-OATH"], why: "It has ended because you became unable. If you delayed without an excuse until then, kaffarah is owed." });
