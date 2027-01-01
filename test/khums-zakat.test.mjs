@@ -176,7 +176,7 @@ test("rules database: complete, sourced and unique", () => {
   const ids = new Set();
   for (const r of R.LIST) {
     assert.ok(!ids.has(r.id), r.id); ids.add(r.id);
-    assert.match(r.url, /^https:\/\/www\.sistani\.org\/(persian|english)\/book\/\d+\/\d+\/$/); assert.ok(r.fa && r.en && r.plain && r.no && r.checked && R.CLASSES[r.cls], r.id);
-    if (r.cls !== "fatwa") assert.ok(r.prec, `${r.id} must say which part is a precaution`);
+    assert.match(r.url, /^https:\/\/www\.sistani\.org\/((persian|english)\/book\/\d+|persian\/qa)\/\d+\/$/); assert.ok(r.fa && r.en && r.plain && r.no && r.checked && R.CLASSES[r.cls], r.id);
+    if (r.cls === "rec") assert.ok(r.rec, r.id); if (r.cls === "wajib" || r.cls === "mixed") assert.ok(r.prec, `${r.id} must say which part is a precaution`);
   }
 });

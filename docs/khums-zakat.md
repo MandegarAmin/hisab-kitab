@@ -1,21 +1,27 @@
 # Khums & Zakat tab
 
-Works out khums, zakat and zakat al-fitra from the data already in the app, following
+Works out khums, zakat, zakat al-fitra, kaffarah, fidya, radd al-mazalim and vows, and records charity, from the data already in the app, following
 Ayatollah al-Sistani's published rulings only. It gives information, never a fatwa, and never moves money.
 
 ## Architecture
 
 | File | Job |
 | --- | --- |
-| `public/kz/rules.js` | Rules database: 64 short summaries with source links, and the open questions. Data only. |
+| `public/kz/rules.js` | Rules database: 109 short summaries with source links, and the open questions. Data only. |
 | `public/kz/engine.js` | Calculations. Pure functions with exact decimals (BigInt, 8 places). No page or storage access. |
-| `public/kz/ui.js` | The tab: ten sections and their forms. Gets everything from the app through `HK_KZ(app)`. |
+| `public/kz/duties.js` | Kaffarah, fidya, radd al-mazalim, vows, charity, partial payments and the overview totals. Pure functions. One function per duty, no shared formula. |
+| `public/kz/prices.js` | Market prices: sources, conversion, checks, history. The page passes in `fetch`. |
+| `public/kz/ui.js` | The tab: khums, zakat, payments, report, rulings. Gets everything from the app through `HK_KZ(app)`. |
+| `public/kz/ui-duties.js` | The tab: overview, prices, kaffarah, fidya, radd al-mazalim, vows, charity. |
 | `public/kz/fa.js` | The Persian texts: page, results, rulings, open questions, and the wording to check. |
+| `public/kz/ar.js` | Arabic title and one-line description of every ruling, in our own words. |
 | `public/kz/kz.css` | The few styles the shared ones in `index.html` don't cover. |
 | `test/khums-zakat-fa.test.mjs` | Checks that every ruling and engine result has a Persian text. |
+| `test/duties.test.mjs` | Kaffarah, fidya, radd al-mazalim, vows, payments, prices and rule changes. |
 | `test/khums-zakat.test.mjs` | The 18 cases from the brief, plus tables, calendars, payments and the rules database. |
 
 Everything runs in the browser. Financial data goes only to the person's own row in Supabase, and nothing is sent to an AI.
+Live prices are fetched by the browser. Only currency and metal codes are sent, never an amount.
 
 ### What it shares with the other tabs
 
@@ -25,6 +31,8 @@ Everything runs in the browser. Financial data goes only to the person's own row
 | Assets | Net worth (`goals.nw`) | Linked by name. The value stays in Goals. |
 | Debts | Debt planner (`goals.debts`) | Read live. Only the reason for the debt is stored here. |
 | Khums date | To-Do (`todo.tasks`) | Added as a task on request. |
+| Vows with a date | To-Do (`todo.tasks`) | Added as a task on request. |
+| Charity | Month | The weekly Sadaqa and the gifts the person ticks are counted. Nothing is copied. |
 | Payments | Month | Can be logged as an expense. Cancelling the payment removes that expense. |
 
 ## Stored data
@@ -40,11 +48,16 @@ One JSON document per person, key `khums`, in the existing `documents` table und
 | `debts` | Per debt id: `kind` (`year`, `lasting`, `no`) and what was set off before |
 | `years` | Per khums year: exempt income, settled money spent, business loss |
 | `assets[]` | `name` or `nw` (link to Net worth), `cat`, `value`, `cur`, `src` (where the money came from), `use`, and the answers that pair needs |
-| `rates[]` | `code`, `rate`, `date`, `source`. Always typed in by the person |
+| `rates[]` | `code`, `rate`, `date`, `source`. Typed in, or accepted from a price |
 | `zakat[]` | One crop, coin holding, herd or stock of trade goods |
 | `fitra` | People, guests, food, price per kilo |
 | `past[]` | `label`, `sure`, `amt`. An uncertain year has no amount |
-| `pay[]` | `for`, `amt`, `date`, `year`, `share`, `to`, `auth`, `log`; a cancellation is a new entry with `voids` |
+| `pay[]` | `for`, `ref` (the item it pays), `amt`, `n` (people, garments, days or portions), `full`, `date`, `year`, `share`, `to`, `auth`, `log`; a cancellation is a new entry with `voids` |
+| `kaf[]`, `fid[]`, `radd[]`, `nadhr[]` | One item each, with the answers its rules need. `rv` is the rules version when it was saved |
+| `watch` | Main currency code and what to follow: `gold`, `silver`, `fx`, `crypto`, `auto` |
+| `vals[]` | A price: `kind`, `price`, `cur`, `unit`, `src`, `url`, `at`, `auto`, `past`, `q` (`live`, `seen`, `est`), `orig` (before conversion) |
+| `giv` | Month entries counted as charity (1) or left out (0) |
+| `seen` | Last rules version the person has been told about |
 | `lang` | `fa` for Persian. Missing means English |
 | `snaps[]` | A frozen calculation: figures, items, formula, rates and rules version |
 
@@ -57,6 +70,9 @@ Each ruling has `id`, `subject`, `ed` (source edition), `no` (ruling number), `u
 
 - `cls`: `fatwa`, `wajib` (obligatory precaution) or `mixed`.
 - `review`: `machine` until a knowledgeable person has compared the summary with the source, then `human`. All are `machine` today.
+- `cls` can also be `rec` (recommended precaution) or `mustahabb` (recommended). `rec` holds a recommended precaution, `calc` how the ruling is used in the calculator.
+- `PARAMS` holds the numbers the calculations use (60 people, 0.75 kg, 20% and so on). A changed number is edited there, not in the engine.
+- `HISTORY` lists each version with the ids it changed. `kind: "ruling"` means a figure can change: the overview then names the saved calculations and items that used those rulings. `new` and `text` don't affect figures.
 - `VERSION` changes with any edit. Saved calculations keep the version they used.
 
 The main source is *Tawdih al-Masa'il Jami'*, vol. 2 (1403 SH) on sistani.org, then the English *Islamic Laws*.
@@ -84,6 +100,34 @@ A total takes the most cautious label among its parts.
 - **Trade goods:** 1/40 of the value, by obligatory precaution, when every condition holds.
 - **Livestock:** the official tables for camels, cattle, and sheep and goats.
 - **Fitra:** about 3 kg of a staple food per person, or its local price.
+
+- **Kaffarah, Ramadan fast or covenant:** `times × 60 people × 0.75 kg`, or two months of fasting for each. The person chooses.
+- **Kaffarah, oath or vow:** `times × 10 people × 0.75 kg` or 10 garments. Three days of fasting only if neither is possible.
+- **Kaffarah, Ramadan make-up fast broken after noon:** 10 people, otherwise three days of fasting.
+- **Fidya:** `days × 0.75 kg`, once, whatever the number of years.
+- **Radd al-mazalim:** the amount owed. Mixed money with unknown amount and owner: one fifth.
+- Amounts in money for food and clothes are only the local cost. They are shown when the person enters a price.
+
+Killing, abortion and zihar are never worked out: the app sends the person to the office.
+
+## Market prices
+
+| What | Source | Notes |
+| --- | --- | --- |
+| Gold, silver | gold-api.com | US dollars per troy ounce, converted to one gram of pure metal |
+| Currencies | open.er-api.com | Updated once a day. The link to the source is a condition of use |
+| Cryptocurrency | Coinbase | Spot price, now or on a past date |
+| Past currency rates | Frankfurter (European Central Bank) | About 30 currencies, without the Afghani or the rial |
+| Property, business stock, rial, toman | Typed in | With a named source, or marked as the person's own estimate |
+
+- A price never changes a figure by itself. The person picks it for an asset or an exchange rate.
+- An estimate is never labelled as a market price, and an asset valued with one stays conditional.
+- The rial and toman are typed in because the free sources carry only the official rate.
+- "Which value does the ruling use?" shows when today's price is the right one and when it isn't.
+
+## Overview
+
+Every duty has its own line, status and balance. The total adds only what is due now and has a known amount. Charity is never part of it.
 
 ## Decision trees
 
@@ -125,7 +169,7 @@ Ordinary cash and bank savings ─ no zakat, checked under khums
 The button at the top of the tab switches between English and Persian. The choice is saved with the tab's data, so it follows the account.
 
 - Stored data and engine results are always in English. `t()` in `ui.js` looks the text up in `fa.js` when it is shown, so saved calculations switch language too.
-- Persian uses Persian digits and a right-to-left layout. Amounts and formulas keep their left-to-right order. Persian digits are accepted in every number field.
+- Persian uses Persian digits and a right-to-left layout. Amounts keep their left-to-right order. Persian digits are accepted in every number field.
 - Dates stay Gregorian, as in the rest of the app and its date fields. The khums date also shows the solar and lunar Hijri date.
 - Ruling titles in Persian are the titles in the official book. The summaries are our own translation of our own summaries, and say so.
 - The other tabs, the print window and anything added to To-Do or Month stay in English.
@@ -143,6 +187,9 @@ The button at the top of the tab switches between English and Persian. The choic
 | به ذمّهٔ شما منتقل کند | turn the khums into a debt | بیان سادهٔ دستگردان و مصالحه؛ با مسائل ۷۱۹ تا ۷۲۳ مقایسه شود. |
 | هنگام تعلّق زکات | when the crop became ready | زمان دقیق تعلّق زکات در هر محصول، در کتاب شرح داده شده است. |
 | ارز دیجیتال | cryptocurrency | اصطلاح کتاب نیست، چون حکمی دربارهٔ آن پیدا نکردیم. |
+| عذر غیر بیماری تا رمضان بعد | another excuse that lasts until the next Ramadan | عنوان ماست؛ از مسائل ۱۶۷۲ و ۱۶۷۳ نسخهٔ انگلیسی گرفته شده است. |
+| قسم برائت | an oath that disowns God or the religion | بیان کوتاه ماست؛ با مسألهٔ ۱۱۰۳ و ۱۱۸۰ مقایسه شود. |
+| با مجبور کردن همسر | forcing a fasting wife | با مسائل ۱۷۳ تا ۱۷۸ مقایسه شود. |
 
 ## Questions still open
 
@@ -161,16 +208,24 @@ These need an answer from the office or a knowledgeable person. The app shows th
 11. **Goodwill, pensions, insurance, livestock farming, gardens and apartments under construction.** The official book has separate rulings on each. They are not in the calculator yet. (`KH-CAPITAL`)
 12. **The same animals or goods under both khums and zakat.** The order matters (ruling 583). The app shows the two separately and doesn't combine them. (`ZK-YEAR`)
 13. **Fresh dates and other special crop cases.** Rulings differ by type of date, two harvests a year and several farms. The app handles one dried harvest at a time. (`ZK-CROP-NISAB`)
-14. **Mines, treasure, diving, mixed unlawful wealth and similar khums.** These are other kinds of khums with their own rules. They are not included. (`KH-INCOME`)
+14. **Mines, treasure, diving and similar khums.** These are other kinds of khums with their own rules. They are not included. (`KH-INCOME`)
 15. **Every summary in the app.** Entries were written from machine-made summaries of the official pages. A knowledgeable person should compare each one with the source.
+16. **New excuse after neglecting make-up fasts.** The Persian book states the food payment as a ruling, and the English edition marks it as obligatory precaution. We show it as conditional. (`FD-DELAY`)
+17. **Fidya and radd al-mazalim as living costs.** The list of living costs names charity, vows and kaffarah, but not fidya or radd al-mazalim. We leave those two out of living costs, which gives the higher khums. (`KH-LIVING`)
+18. **Mixed money when you have a rough idea of the amount.** The one-fifth rule is for when you can't tell if the unlawful part is more or less than a fifth. If you know it is more, or less, but not how much, the app doesn't calculate it. (`RM-MIXED`)
+19. **Counting two months of fasting.** Two lunar months can be 58 to 60 days, and there are rules on days in a row that the app doesn't check. You tell it when the fasting is complete. (`KF-RAMADAN`)
+20. **Market price of pure metal and the price of coins.** Live prices are for pure metal. Coins usually cost more. The app shows the metal price as a guide only and never fills in the coin price. (`ZK-TRADE-NISAB`)
 
 ## Built, and still to come
 
-Built: English and Persian, khums, zakat, fitra, earlier years, profile questions, payments, rulings, yearly report (print, PDF, CSV for Excel), saved calculations, exchange rates.
+Built: kaffarah, fidya, radd al-mazalim, vows, charity, live and typed-in prices, the overview of all duties, partial payments, notices when a ruling changes, English and Persian, khums, zakat, fitra, earlier years, profile questions, payments, rulings, yearly report (print, PDF, CSV for Excel), saved calculations, exchange rates.
 
 Not built yet:
 
-- Arabic, and Persian in the other tabs.
+- The page in Arabic (rulings have an Arabic title and description), and Persian in the other tabs.
+- Past gold and silver prices, and automatic property prices. We found no free source, so they are typed in.
+- The official text inside the app. Each ruling links to it instead.
+- Automatic checks of sistani.org for changes. A person has to re-read the sources and edit `rules.js`. The notice then appears when the tab is opened.
 - The AI assistant. It needs an API key, a budget, and a decision on what it may see.
 - Encryption with a key only the person holds. Data is private to the account, but not hidden from whoever runs the database.
 - Native `.xlsx` export, and yearly charts.

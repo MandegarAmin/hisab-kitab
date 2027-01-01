@@ -5,9 +5,10 @@
 //   consult      needs the religious authority or an authorised representative
 // Money uses whole-number decimals (BigInt, 8 places), never floating point.
 (function (root, make) {
-  if (typeof module === "object" && module.exports) module.exports = make();
-  else root.KZ_ENGINE = make();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = make(require("./rules.js"));
+  else root.KZ_ENGINE = make(root.KZ_RULES);
+})(typeof self !== "undefined" ? self : this, function (RULES) {
+  var PARAMS = RULES.PARAMS, FIFTH = BigInt(PARAMS.khums.part), FORTIETH = BigInt(PARAMS.zakatPart); // every number a ruling sets comes from rules.js
   /* ---------- exact decimals ---------- */
   var ONE = 100000000n;
   function dec(x) {
@@ -81,6 +82,12 @@
   /* ---------- khums: one item ---------- */
   // state: liable | prior (from unsettled earlier years) | exempt | later | clarify
   function assessAsset(a, o) {
+    var r = assess(a, o);
+    // A value that is only the person's own estimate never gives a confirmed figure.
+    if (a.val && a.val.q === "est" && r.status === "confirmed" && r.state === "liable") { r.status = "conditional"; r.why += " The value is your own estimate, not a market price."; }
+    return r;
+  }
+  function assess(a, o) {
     o = o || {};
     var conv = o.conv || converter([]), v = conv(a.value, a.cur), need = [], rules = [];
     function out(state, base, status, why, formula) {
@@ -226,17 +233,17 @@
       else take("Settled money spent on living costs", dec(p.replaced), "KH-REPLACE", "Taken out of this year's income.");
     }
     if (dec(p.loss) > 0n) take("Business loss this year", dec(p.loss), "KH-LOSS", "Capital lost in the same line of business this year.");
-    var base = left + prior, khums = cents(base / 5n), s = split(khums);
+    var base = left + prior, khums = cents(base / FIFTH), s = split(khums);
     var open = of("clarify").length + ded.filter(function (d) { return d.open; }).length;
     var status = items.concat(ded).some(function (i) { return i.status === "consult"; }) ? "consult"
       : (open || of("later").length || p.follows === false || !p.job || (p.job !== "none" && !ok(p.start)) || items.concat(ded).some(function (i) { return i.status === "conditional"; })) ? "conditional" : "confirmed";
     return { method: "assets", items: items, deductions: ded, notes: notes, pool: num(pool), prior: num(prior), deducted: num(pool - left), base: num(base), khums: s.total, imam: s.imam, sadat: s.sadat,
-      khumsPrior: num(cents(prior / 5n)), open: open, status: status, formula: "(" + num(pool) + " − " + num(pool - left) + (prior > 0n ? " + " + num(prior) + " from earlier years" : "") + ") × 20%", rules: ["KH-INCOME", "KH-LIVING", "KH-SPLIT"] };
+      khumsPrior: num(cents(prior / FIFTH)), open: open, status: status, formula: "(" + num(pool) + " − " + num(pool - left) + (prior > 0n ? " + " + num(prior) + " from earlier years" : "") + ") × 20%", rules: ["KH-INCOME", "KH-LIVING", "KH-SPLIT"] };
   }
 
   // From income and spending only. Always an estimate: it can't see what the money turned into.
   function khumsEstimate(p) {
-    var inc = max0(dec(p.income) - max0(dec(p.notLiable))), liv = max0(dec(p.living)), base = cents(max0(inc - liv)), s = split(cents(base / 5n));
+    var inc = max0(dec(p.income) - max0(dec(p.notLiable))), liv = max0(dec(p.living)), base = cents(max0(inc - liv)), s = split(cents(base / FIFTH));
     return { method: "estimate", income: num(dec(p.income)), notLiable: num(max0(dec(p.notLiable))), living: num(liv), other: num(dec(p.other || 0)), base: num(base), khums: s.total, imam: s.imam, sadat: s.sadat, status: "conditional",
       formula: "(" + num(dec(p.income)) + (dec(p.notLiable) > 0n ? " − " + num(dec(p.notLiable)) : "") + " − " + num(liv) + ") × 20%", rules: ["KH-INCOME", "KH-LIVING", "KH-EXCESS", "KH-SPLIT"] };
   }
@@ -246,21 +253,20 @@
   function unanswered(qs) { return qs.filter(function (q) { return !q[0]; }).map(function (q) { return q[1]; }); }
   function wait(needs, rules) { return z({ status: "conditional", needs: needs, rules: rules, why: "Not worked out yet, because some answers are missing.", open: true }); }
 
-  var CROPS = ["wheat", "barley", "dates", "raisins"], CROP_MIN = 847;
+  var CROPS = ["wheat", "barley", "dates", "raisins"], CROP_MIN = PARAMS.crops.min;
   function zakatCrop(c) {
     var need = unanswered([[dec(c.kg) > 0n, "Enter the dried weight."], [c.water, "How was it watered?"], [c.owned, "Did you own it when the crop became ready?"]]), R = ["ZK-CROP-NISAB"];
     if (need.length) return wait(need, R);
     if (c.owned === "no") return z({ rules: R, why: "It wasn't yours when zakat became due, so nothing is due from you." });
     var kg = dec(c.kg);
-    if (kg < dec(CROP_MIN)) return z({ rules: R, status: kg > dec(830) ? "conditional" : "confirmed", why: "Below the minimum of about " + CROP_MIN + " kg dried weight." });
-    var rate = { natural: ["0.1", "10%"], pumped: ["0.05", "5%"], both: ["0.075", "7.5%"] }[c.water], net = max0(kg - max0(dec(c.tax)));
+    if (kg < dec(CROP_MIN)) return z({ rules: R, status: kg > dec(PARAMS.crops.near) ? "conditional" : "confirmed", why: "Below the minimum of about " + CROP_MIN + " kg dried weight." });
+    var rate = PARAMS.crops.rates[c.water], net = max0(kg - max0(dec(c.tax)));
     var due = mul(net, dec(rate[0]));
     return z({ due: true, kg: num(due), money: dec(c.price) > 0n ? num(cents(mul(due, dec(c.price)))) : null, status: "conditional", give: num(due) + " kg", formula: num(net) + " kg × " + rate[1], rules: R.concat(["ZK-CROP-RATE", "ZK-CROP-COST"]),
       why: "It reaches the minimum. Growing costs are not taken off: that part is an obligatory precaution." });
   }
 
-  // milligrams: 1 common mithqal = 24 nukhud x 0.192 g = 4.608 g
-  var METAL = { gold: { first: 69120n, step: 13824n, label: "69.12 g (15 mithqals)" }, silver: { first: 483840n, step: 96768n, label: "483.84 g (105 mithqals)" } };
+  var METAL = {}; Object.keys(PARAMS.metal).forEach(function (k) { var m = PARAMS.metal[k]; METAL[k] = { first: BigInt(m.first), step: BigInt(m.step), label: m.label }; });
   function zakatCoin(c) {
     var M = METAL[c.metal], R = ["ZK-COIN", c.metal === "gold" ? "ZK-GOLD" : "ZK-SILVER", "ZK-YEAR", "ZK-OWNER"];
     if (c.coin === "no") return z({ rules: ["ZK-COIN"], why: "Zakat applies to coins only. Jewellery, bars and plain gold have no zakat. Check them under khums." });
@@ -271,7 +277,7 @@
     if (c.owner === "no") return z({ rules: R, why: "The conditions on the owner aren't met, so nothing is due." });
     var mg = dec(c.grams) / 100000n;
     if (mg < M.first) return z({ rules: R, why: "Below the minimum of " + M.label + "." });
-    var count = M.first + ((mg - M.first) / M.step) * M.step, due = divR(count, 40n), g = Number(count) / 1000, dg = Number(due) / 1000;
+    var count = M.first + ((mg - M.first) / M.step) * M.step, due = divR(count, FORTIETH), g = Number(count) / 1000, dg = Number(due) / 1000;
     return z({ due: true, grams: dg, money: dec(c.price) > 0n ? num(cents(mul(dec(dg), dec(c.price)))) : null, status: "conditional", give: dg + " g of " + c.metal + " coin", formula: g + " g × 1/40", rules: R,
       why: (c.worn === "yes" ? "Coins worn as ornaments count as an obligatory precaution. " : "") + "The official source says gold and silver aren't used as money today, so check with the office that these coins qualify." });
   }
@@ -284,10 +290,10 @@
     var need = unanswered([[dec(t.value) > 0n, "Enter today's value of the goods."], [dec(t.cost) > 0n, "Enter what they cost you."], [t.bought, "Did you buy them or get them in an exchange?"], [t.intent, "Did you mean to sell them for profit all year?"], [t.year, "Have 12 lunar months passed since you decided to trade in them?"], [t.held, "Could they be sold for at least their cost all year?"], [t.owner, "Were you adult, sane and free to use them all year?"], [dec(t.gold) > 0n || dec(t.silver) > 0n, "Enter today's price of a gram of gold or silver coin, to work out the minimum."]]);
     if (dec(t.value) > 0n && dec(t.cost) > 0n && dec(t.value) < dec(t.cost)) return z({ rules: R, why: "Nothing is due. They are worth less than they cost." });
     if (need.length) return wait(need, R);
-    var g = dec(t.gold) > 0n ? mul(dec("69.12"), dec(t.gold)) : null, s = dec(t.silver) > 0n ? mul(dec("483.84"), dec(t.silver)) : null;
+    var g = dec(t.gold) > 0n ? mul(dec(PARAMS.metal.gold.first / 1000), dec(t.gold)) : null, s = dec(t.silver) > 0n ? mul(dec(PARAMS.metal.silver.first / 1000), dec(t.silver)) : null;
     var m = g == null ? s : s == null ? g : min(g, s), v = dec(t.value);
     if (v < m) return z({ rules: R, status: g == null || s == null ? "conditional" : "confirmed", why: "Below the minimum of " + num(m) + "." + (g == null || s == null ? " Enter both gold and silver prices to be sure: reaching either one is enough." : "") });
-    var due = cents(divR(v, 40n));
+    var due = cents(divR(v, FORTIETH));
     return z({ due: true, money: num(due), status: "conditional", give: "", formula: num(v) + " × 1/40", rules: R, why: "All conditions are met. Zakat on trade goods is an obligatory precaution, not a settled ruling." });
   }
 
@@ -337,9 +343,9 @@
     if (f.poor === "yes") return z({ rules: ["FT-WHO"], people: 0, kg: 0, why: "Someone who can't cover a year's living costs, and has no work that does, doesn't owe fitra." });
     var firm = w(f.people) + w(f.guests), late = w(f.late), n = firm + late;
     var need = unanswered([[n > 0, "Enter how many people you support."], [f.poor, "Can you cover a year's living costs?"], [f.food, "Choose a food that is a common staple where you live."]]);
-    if (need.length) return Object.assign(wait(need, R), { people: n, kg: 3 * n });
-    var kg = 3 * n, m = dec(f.price) > 0n ? num(cents(mul(dec(kg), dec(f.price)))) : null;
-    return z({ due: true, people: n, late: late, kg: kg, money: m, give: "about " + kg + " kg of " + f.food, status: late ? "conditional" : "confirmed", rules: R, formula: n + " × 3 kg" + (m != null ? " × " + num(dec(f.price)) + " per kg" : ""),
+    if (need.length) return Object.assign(wait(need, R), { people: n, kg: PARAMS.fitraKg * n });
+    var kg = PARAMS.fitraKg * n, m = dec(f.price) > 0n ? num(cents(mul(dec(kg), dec(f.price)))) : null;
+    return z({ due: true, people: n, late: late, kg: kg, money: m, give: "about " + kg + " kg of " + f.food, status: late ? "conditional" : "confirmed", rules: R, formula: n + " × " + PARAMS.fitraKg + " kg" + (m != null ? " × " + num(dec(f.price)) + " per kg" : ""),
       why: late ? pl(late, "guest", "guests") + " arriving after sunset " + (late === 1 ? "is" : "are") + " included as an obligatory precaution." : "One sa' (about 3 kg) for each person you support." });
   }
 

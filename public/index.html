@@ -12,7 +12,11 @@
 <script src="hk-cloud.js"></script>
 <script src="kz/rules.js"></script>
 <script src="kz/engine.js"></script>
+<script src="kz/duties.js"></script>
+<script src="kz/prices.js"></script>
 <script src="kz/fa.js"></script>
+<script src="kz/ar.js"></script>
+<script src="kz/ui-duties.js"></script>
 <script src="kz/ui.js"></script>
 <script>(function(){var t=null;try{t=localStorage.getItem("hk-theme")}catch(e){}if(t!=="dark"&&t!=="light"){try{t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){t="light"}}var r=document.documentElement;r.classList.add(t==="dark"?"hk-dark":"hk-light");r.setAttribute("data-theme",t)})()</script>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar", "notifications"]}</script>
@@ -365,7 +369,7 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 <section class="view" id="v-khums">
   <div class="mtools"><span class="small" id="kpmsg"></span><button class="btn" id="klang" type="button" data-act="lang" lang="fa">فارسی</button><button class="btn" id="kprint" type="button"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg><span data-t="Print">Print</span></button><button class="btn menub" type="button" data-menu="khums" aria-label="Sections menu" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-t="Sections">Sections</span></button></div>
   <nav class="gnav scroll" aria-label="Sections">
-    <button type="button" data-act="nav" data-to="kz-year" data-t="Khums year">Khums year</button><button type="button" data-act="nav" data-to="kz-khums" data-t="My khums">My khums</button><button type="button" data-act="nav" data-to="kz-assets" data-t="Assets">Assets</button><button type="button" data-act="nav" data-to="kz-spend" data-t="Income &amp; costs">Income &amp; costs</button><button type="button" data-act="nav" data-to="kz-past" data-t="Earlier years">Earlier years</button><button type="button" data-act="nav" data-to="kz-zakat" data-t="Zakat">Zakat</button><button type="button" data-act="nav" data-to="kz-fitra" data-t="Fitra">Fitra</button><button type="button" data-act="nav" data-to="kz-pay" data-t="Payments">Payments</button><button type="button" data-act="nav" data-to="kz-report" data-t="Report">Report</button><button type="button" data-act="nav" data-to="kz-rules" data-t="Rulings">Rulings</button>
+    <button type="button" data-act="nav" data-to="kz-over" data-t="Overview">Overview</button><button type="button" data-act="nav" data-to="kz-year" data-t="Khums year">Khums year</button><button type="button" data-act="nav" data-to="kz-khums" data-t="My khums">My khums</button><button type="button" data-act="nav" data-to="kz-assets" data-t="Assets">Assets</button><button type="button" data-act="nav" data-to="kz-prices" data-t="Prices">Prices</button><button type="button" data-act="nav" data-to="kz-spend" data-t="Income &amp; costs">Income &amp; costs</button><button type="button" data-act="nav" data-to="kz-past" data-t="Earlier years">Earlier years</button><button type="button" data-act="nav" data-to="kz-zakat" data-t="Zakat">Zakat</button><button type="button" data-act="nav" data-to="kz-fitra" data-t="Fitra">Fitra</button><button type="button" data-act="nav" data-to="kz-kaf" data-t="Kaffarah">Kaffarah</button><button type="button" data-act="nav" data-to="kz-fid" data-t="Fidya">Fidya</button><button type="button" data-act="nav" data-to="kz-radd" data-t="Radd al-Mazalim">Radd al-Mazalim</button><button type="button" data-act="nav" data-to="kz-nadhr" data-t="Vows">Vows</button><button type="button" data-act="nav" data-to="kz-sadaqa" data-t="Charity">Charity</button><button type="button" data-act="nav" data-to="kz-pay" data-t="Payments">Payments</button><button type="button" data-act="nav" data-to="kz-report" data-t="Report">Report</button><button type="button" data-act="nav" data-to="kz-rules" data-t="Rulings">Rulings</button>
   </nav>
   <div id="kzbody"></div>
 </section>
@@ -2116,7 +2120,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drawer").hidden){e.stopI
 addEventListener("hashchange",closeDrawer);
 
 /* ---------- Khums & Zakat: gives the page in kz/ui.js what it shares with the other tabs ---------- */
-const KZ=window.HK_KZ({S,$,esc,nf,money,label,parseAmt,today,addMonths,isKey,gid,G,T,save,roleCat,fmtDY,dBetween,hjLabel,nextHijri,doPrint,cats:()=>CATS,toast:tToast,
+const KZ=window.HK_KZ({S,$,esc,nf,money,label,parseAmt,today,addMonths,isKey,gid,G,T,save,roleCat,fmtDY,dBetween,hjLabel,nextHijri,doPrint,localDay:d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,cats:()=>CATS,toast:tToast,
   logTx(cat,amt,date,desc){const r=logExpense(cat,amt,date,desc);if(r){const t=mon(r.k).tx.find(x=>x.id===r.id);t.note="From Khums & Zakat";save("m-"+r.k)}return r},unlogTx:unlogExpense});
 
 show();
