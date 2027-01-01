@@ -8,7 +8,8 @@ the rulings of the Marja al-Taqlid the person chooses. Only Ayatollah al-Sistani
 | File | Job |
 | --- | --- |
 | `public/kz/marja.js` | Whose rulings are in force: directory, rule packs, coverage, search, comparison, and the context the page reads. |
-| `public/kz/marja-data.js` | The built-in directory and the draft rulings of other scholars. Data only. |
+| `public/kz/marja-data.js` | The built-in directory and Ayatollah Sobhani's rulings. Data only. |
+| `public/kz/packs.js` | The rulings of everyone else, each with his own source. Data only. |
 | `public/kz/ui-marja.js` | The tab: choosing a Marja, coverage, comparing, following someone else on a precaution, ruling search. |
 | `public/kz/rules.js` | Ayatollah al-Sistani's rules: 109 short summaries with source links, and the open questions. Data only. |
 | `public/kz/engine.js` | Calculations. Pure functions with exact decimals (BigInt, 8 places). No page or storage access. |
@@ -20,7 +21,8 @@ the rulings of the Marja al-Taqlid the person chooses. Only Ayatollah al-Sistani
 | `public/kz/ar.js` | Arabic title and one-line description of every ruling, in our own words. |
 | `public/kz/kz.css` | The few styles the shared ones in `index.html` don't cover. |
 | `test/khums-zakat-fa.test.mjs` | Checks that every ruling and engine result has a Persian text. |
-| `test/marja.test.mjs`, `test/marja-admin.test.mjs` | Several Maraji (made-up ones, marked synthetic), and the review workflow. |
+| `test/marja.test.mjs`, `test/marja-admin.test.mjs` | Several Maraji (made-up ones, marked synthetic), and the admin workflow. |
+| `test/marja-scenarios.test.mjs` | Twenty everyday cases for every Marja we have sources from, with figures worked out by hand. |
 | `test/duties.test.mjs` | Kaffarah, fidya, radd al-mazalim, vows, payments, prices and rule changes. |
 | `test/khums-zakat.test.mjs` | The 18 cases from the brief, plus tables, calendars, payments and the rules database. |
 
@@ -42,28 +44,25 @@ Live prices are fetched by the browser. Only currency and metal codes are sent, 
 ## More than one Marja
 
 - **One source of truth.** `KZ_MARJA.context()` reads `khums.marja` and hands out `E` (engine), `D` (duties) and `R` (rulings) of that Marja. No module chooses for itself.
-- **Packs.** Each Marja has his own pack. Topics share an id (`KH-INCOME`), rulings never do. Al-Sistani's pack is `rules.js`. Every other pack holds only what was reviewed and published in the admin page.
-- **No fallback.** The engine checks every ruling a result used (`guard` in `engine.js`). If one isn't in the pack, or has no calculation method, the amount is withheld with the message to consult the Marja's office. One missing ruling withholds the whole khums total.
-- **Methods.** `method: "std"` means the reviewer confirmed that the ruling follows the same steps as the calculator. `deduct` takes growing costs off a harvest first. A ruling that works differently stays "shown only" until the method is coded and tested. Each number (`params`) travels with its ruling.
+- **Packs.** Each Marja has his own pack. Topics share an id (`KH-INCOME`), rulings never do. Al-Sistani's pack is `rules.js`, Sobhani's is in `marja-data.js` and everyone else's in `packs.js`. Each line there names the source it was read in for that scholar. Two scholars may share a wording when they hold the same position, never a source.
+- **Evidence instead of a reviewer.** A ruling is used when it can be traced to the scholar, its conditions are known, its source is recorded, the calculation follows it and tests pass. A person's review is optional. What a fatwa itself requires, such as a jurist's permission for the Imam's share, stays.
+- **Positions.** Where scholars differ, the ruling carries `opts`, and the engine asks `opt(topic, key)`. For example `KH-GAIN-TRADE.when = "sale"`: a rise in price counts only once sold. Without one, the steps are the common ones. `"?"` means he was found to say something on the topic but not on that case.
+- **No fallback to another scholar.** `guard` in `engine.js` checks every ruling behind a result. If nothing was found on a side topic, his own general ruling covers it where it is a case of it (`GENERAL`). Otherwise only that case stops, with "We could not locate a sufficiently documented ruling for this particular situation."
+- **Totals.** Khums needs his rulings on income and living costs. If some items have no ruling, the rest is added up and the total is marked `partial`, with the missing topics named. Saved calculations keep that mark.
 - **No Marja chosen.** Nothing is worked out. People who used the tab before are asked once to confirm al-Sistani or choose someone else.
-- **Deceased scholars.** They can be chosen only by someone who followed them before they died, with a note that a living Marja decides the conditions. The app never says who is most learned.
+- **Anyone listed can be chosen.** It is a setting of the app, not a statement that following him is valid. For someone who has died the app asks if the person already followed him and says that a living Marja decides the conditions. It never says who is most learned.
 - **Changing Marja.** Before the change, the app saves the khums of each year with payments and no saved figure, and freezes every item already paid towards (`fz`). "Work it out again" adds a copy (`cp`) under the new Marja, and earlier payments count towards it. Nothing is overwritten.
-- **Following someone else on an obligatory precaution.** Recorded per topic in `refer`. His ruling is used only if it is verified. Otherwise the figure keeps to the person's own Marja's precaution, and the page says so.
-- **Coverage.** Fully supported and verified: every main topic is published and checked by a reviewer. Partially supported: some are. Pending: only drafts. Not currently supported: nothing.
+- **Following someone else on an obligatory precaution.** Recorded per topic in `refer`. His ruling is used if the app has one. Otherwise the figure keeps to the person's own Marja's precaution, and the page says so.
+- **Coverage.** Available: every main topic has a ruling and no case in it is open. Partially available: the common cases calculate. Additional rulings being researched: some rulings, not enough to calculate. Source information unavailable: nothing found. The list of missing topics is shown in the app.
 
-### Review
+### Corrections in the admin page
 
-`supabase/marja.sql` adds `maraji`, `marja_rulings`, `marja_roles` and `marja_requests`. Draft, review, approved, published, then superseded or disabled. The database itself refuses
-a published ruling without a named reviewer who is not its author, and refuses to change an approved version. The built-in summaries can be brought in as drafts, so a scholar can check al-Sistani's too.
+`supabase/marja.sql` adds `maraji`, `marja_rulings`, `marja_roles` and `marja_requests`. A published row replaces the built-in ruling on that topic, a withdrawn one removes it. The database refuses
+a published ruling without a page, a ruling number and the day it was read, and refuses to change a published version. If a reviewer signs, they can't be the author. A correction of a built-in ruling keeps its `opts`: to change a position, change the code and its tests.
 
-### Sources read so far (2026-12-28 to 2027-01-01)
+### Sources
 
-| Scholar | Source | Drafts |
-| --- | --- | --- |
-| Sobhani | Resaleh Tawdih al-Masa'il, 11th printing, on tohid.ir | 41 |
-| Bashir al-Najafi | Questions and answers on alnajafy.com | 3 |
-| Khamenei (died 28 February 2026) | One answer on leader.ir | 1 |
-| Makarem Shirazi, Javadi Amoli | makarem.ir and javadi.esra.ir didn't answer from our environment | 0 |
+Each ruling links to its own source in the app. The full list, what was searched, conflicts and gaps are in the coverage report and the research log of the project.
 
 ### Not built
 
@@ -108,7 +107,8 @@ Each ruling has `id`, `subject`, `ed` (source edition), `no` (ruling number), `u
 (summary), `cond`, `exc`, `prec` (which part is a precaution), `published`, `checked` (date read) and `review`.
 
 - `cls`: `fatwa`, `wajib` (obligatory precaution) or `mixed`.
-- `review`: `machine` until a knowledgeable person has compared the summary with the source, then `human`. All are `machine` today.
+- `review`: `human` once a scholar has signed it, which is optional.
+- `kind`: `book`, `office` or `reprint`, for the rulings in `packs.js` and `marja-data.js`.
 - `cls` can also be `rec` (recommended precaution) or `mustahabb` (recommended). `rec` holds a recommended precaution, `calc` how the ruling is used in the calculator.
 - `PARAMS` holds the numbers the calculations use (60 people, 0.75 kg, 20% and so on). A changed number is edited there, not in the engine.
 - `HISTORY` lists each version with the ids it changed. `kind: "ruling"` means a figure can change: the overview then names the saved calculations and items that used those rulings. `new` and `text` don't affect figures.

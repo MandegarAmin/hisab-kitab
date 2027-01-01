@@ -27,7 +27,7 @@ Follow [SETUP.md](SETUP.md): create a Supabase project, run `supabase/schema.sql
 - `server/worker.mjs` (Cloudflare Worker, answers `/api/admin`) and the rest of `server/`: the server-side admin API. It uses the service-role key and checks that the caller is an admin.
 - `supabase/schema.sql`: the `documents` table and its Row Level Security policy.
 - `supabase/admin.sql`: the admin list and the audit log.
-- `supabase/marja.sql`: the directory of Maraji, their rulings with review and versions, and who works on them.
+- `supabase/marja.sql`: corrections to the directory of Maraji and their rulings, with versions, and who works on them. Optional.
 - `public/lib/`: `html-to-image` and `pdf-lib` for the PDF summary.
 
 ## Hosting

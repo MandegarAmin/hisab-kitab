@@ -73,11 +73,14 @@ Admins cannot delete, disable or demote their own account, so there is always at
 
 ### Maraji and rulings
 
-1. In Supabase **SQL Editor**, run [`supabase/marja.sql`](supabase/marja.sql). It only adds new tables. The top of the file says how to undo it.
-2. On the Admin page, under **Maraji and rulings**, give someone qualified the **Reviewer** role, with their name and qualification.
-3. Choose a Marja and press **Bring in the app's summaries for review**. The reviewer compares each one with the official source and approves it. Then an admin publishes it.
+The rulings the app calculates with are built in, so this part is optional. It lets you correct, add or withdraw a ruling without changing code.
 
-Nobody can approve a ruling they wrote or edited. Someone who only has a role here opens `/admin.html` and sees just this part.
+1. In Supabase **SQL Editor**, run [`supabase/marja.sql`](supabase/marja.sql). Run it again if you ran an earlier version: that one required a reviewer before anything could be published. No user data is touched. The top of the file says how to undo it.
+2. On the Admin page, under **Maraji and rulings**, choose a Marja. **Bring in the app's rulings as drafts** gives you a copy to correct.
+3. An admin publishes a ruling after comparing it with its source. The page address, the ruling number and the day it was read are required.
+4. A scholar's review is optional. Give them the **Reviewer** role, with their name and qualification. Nobody can sign a ruling they wrote or edited.
+
+Someone who only has a role here opens `/admin.html` and sees just this part.
 
 ## 7. Hosting (Cloudflare Workers)
 

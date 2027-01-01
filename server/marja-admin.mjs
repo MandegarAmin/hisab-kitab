@@ -1,8 +1,8 @@
 // Admin API for the Maraji and their rulings (tables in supabase/marja.sql). Runs only on the server with the service role.
 // Who may do what:
-//   researcher   writes drafts and sends them for review          editor      edits the wording of a draft
-//   translator   edits the translations of a draft                reviewer    approves or returns. Never their own work
-//   administrator  everything above except approving, and: publish, withdraw, go back to an earlier version, people, directory
+//   researcher   writes drafts, and may send them for review      editor      edits the wording of a draft
+//   translator   edits the translations of a draft                reviewer    signs or returns (optional). Never their own work
+//   administrator  everything above except signing a review, and: publish (a draft too, once compared with its source), withdraw, go back to an earlier version, people, directory
 import M from "../public/kz/marja.js";
 import FA from "../public/kz/fa.js";
 import AR from "../public/kz/ar.js";
@@ -17,7 +17,7 @@ const FACTS = { cls: (v) => text(v, 20), ruling_no: (v) => text(v, 120), source_
 const TRANSLATE = ["summary_fa", "summary_ar", "conditions_fa", "exceptions_fa", "precaution_fa", "source_title_fa"];
 
 // The same check the app itself makes before it uses a ruling.
-const problem = (r) => M.checkRule({ marja: r.marja, rule: r.rule, cls: r.cls, plain: r.summary_en, url: r.url, no: r.ruling_no, params: r.params, method: r.method });
+const problem = (r) => (!r.verified_on ? "Give the day the source was read." : "") || M.checkRule({ marja: r.marja, rule: r.rule, cls: r.cls, plain: r.summary_en, url: r.url, no: r.ruling_no, params: r.params, method: r.method });
 
 // A signed-in user who is an administrator or has one of the roles.
 export async function requireStaff(db, user) {
@@ -91,8 +91,10 @@ export async function marjaAction(db, who, body) {
     case "marja.publish": case "marja.disable": {
       if (!who.admin) throw new HttpError(403, "Only an administrator can do this.");
       const r = await get(), pub = body.action === "marja.publish", p = pub ? problem(r) : ""; if (p) throw new HttpError(400, p);
+      // No reviewer is needed, but whoever publishes an unreviewed version confirms that it says what the source says.
+      if (pub && ["draft", "review"].includes(r.state) && body.compared !== true) throw new HttpError(400, "Confirm that you compared it with the source.");
       const back = pub && ["superseded", "disabled"].includes(r.state);
-      await log(pub ? (back ? "marja_rollback" : "marja_publish") : "marja_disable", about(r)); // written first: nothing goes live without a record
+      await log(pub ? (back ? "marja_rollback" : "marja_publish") : "marja_disable", pub ? { ...about(r), reviewed: Boolean(r.reviewed_at) } : about(r)); // written first: nothing goes live without a record
       must(await db.rpc(pub ? "publish_ruling" : "disable_ruling", { ruling: r.id }));
       if (pub) must(await db.from("marja_rulings").update({ published_by: who.id }).eq("id", r.id));
       return { ok: true };
