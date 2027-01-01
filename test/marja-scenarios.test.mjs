@@ -7,9 +7,9 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const M = require("../public/kz/marja.js"), FA = require("../public/kz/fa.js");
 const NO = "no ruling found", log = [];
-const KHUMS = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "khamenei", "haeri", "mazaheri", "sobhani", "sadiqshirazi", "modarresi", "hujjat", "alavi", "mohaqiq", "javadi"];
-const ZAKAT = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "sobhani", "sadiqshirazi", "alavi", "mohaqiq"];
-const FITRA = { sistani: 3, hakim: 3.48, fayyad: 3, vahid: 3, najafi: 3, yaqoobi: 3, noori: 3, makarem: 3, safi: 3, khamenei: 3, sobhani: 3, hujjat: 3, javadi: 3, sadiqshirazi: 3, alavi: 3, mohaqiq: 3 };
+const KHUMS = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "khamenei", "haeri", "mazaheri", "sobhani", "sadiqshirazi", "modarresi", "hujjat", "alavi", "mohaqiq", "javadi", "behsudi"];
+const ZAKAT = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "sobhani", "sadiqshirazi", "alavi", "mohaqiq", "behsudi"];
+const FITRA = { sistani: 3, hakim: 3.48, fayyad: 3, vahid: 3, najafi: 3, yaqoobi: 3, noori: 3, makarem: 3, safi: 3, khamenei: 3, sobhani: 3, hujjat: 3, javadi: 3, sadiqshirazi: 3, alavi: 3, mohaqiq: 3, behsudi: 3 };
 const ctx = (id) => M.context(() => ({ marja: { id }, refer: [] }));
 const khums = (id, assets, more) => ctx(id).E.khumsFromAssets({ job: "work", start: "2026-01-01", cal: "islamic", assets: assets.map((a, n) => ({ id: String(n), ...a })), ...more });
 // What an item comes to: a figure, or NO when the app says it has no ruling for that case.
@@ -35,16 +35,16 @@ each("Valuable gift of 500 left at the year's end", KHUMS, { noori: 0, khamenei:
 each("Inheritance of 1,000 from a parent", KHUMS, { hujjat: NO, _: 0 }, (id) => khums(id, [{ value: 1000, src: "inherit", owed: "no", heir: "close", use: "save", cat: "bank" }]), "KH-INHERIT");
 each("Unexpected inheritance of 1,000 from a distant relative", KHUMS, { noori: 0, khamenei: 0, mazaheri: 0, alavi: 0, hujjat: NO, haeri: NO, modarresi: NO, _: 200 }, (id) => khums(id, [{ value: 1000, src: "inherit", owed: "no", heir: "unexpected", use: "save", cat: "bank", need: "no" }]), "KH-INHERIT");
 each("Mahr of 1,000 kept in the bank", KHUMS, { hakim: 200, najafi: 200, sobhani: 200, fayyad: 0, modarresi: NO, hujjat: NO, _: 0 }, (id) => khums(id, [{ value: 1000, src: "exempt", ex: "mahr", std: "ok", use: "save", cat: "bank", need: "no" }]), "KH-EXEMPT");
-each("Savings of 1,000 with a 400 debt for this year's costs", KHUMS, { fayyad: 200, najafi: 200, yaqoobi: 200, safi: 200, khamenei: 200, mazaheri: NO, sadiqshirazi: 200, mohaqiq: 200, hujjat: NO, _: 120 }, (id) => khums(id, [bank], { debts: [{ name: "d", bal: 400, kind: "year", after: "yes" }] }), "KH-DEBT");
+each("Savings of 1,000 with a 400 debt for this year's costs", KHUMS, { fayyad: 200, najafi: 200, yaqoobi: 200, safi: 200, khamenei: 200, mazaheri: NO, sadiqshirazi: 200, mohaqiq: 200, behsudi: 200, hujjat: NO, _: 120 }, (id) => khums(id, [bank], { debts: [{ name: "d", bal: 400, kind: "year", after: "yes" }] }), "KH-DEBT");
 each("Unused food worth 120, bought for 100", KHUMS, { najafi: 20, _: 24 }, (id) => khums(id, [{ value: 120, cost: 100, src: "income", use: "personal", used: "no", cat: "supplies" }]), "KH-UNUSED");
 
 const coin = { kind: "gold", grams: 100, coin: "yes", money: "yes", worn: "no", year: "yes", owner: "yes" };
 each("Zakat on 100 g of gold coins in use as money, in grams", ZAKAT, { hakim: 2.125, yaqoobi: 2.415, alavi: 2.45, _: 2.419 }, (id) => ctx(id).E.zakatItem(coin), "ZK-GOLD");
-each("Zakat on 1,000 kg of rain-watered wheat with costs of 100 kg, in kg", ZAKAT, { hakim: 0, shubairi: 0, noori: 90, sobhani: 90, safi: 90, najafi: 90, sadiqshirazi: 90, alavi: 90, _: 100 }, (id) => ctx(id).E.zakatItem({ kind: "wheat", kg: 1000, costs: 100, water: "natural", owned: "yes" }), "ZK-CROP-COST");
-each("Zakat on 900 kg of pumped barley with costs of 60 kg, in kg", ZAKAT, { hakim: 0, shubairi: 0, noori: 0, sobhani: 0, sadiqshirazi: 0, alavi: 0, safi: 42, najafi: 42, _: 45 }, (id) => ctx(id).E.zakatItem({ kind: "barley", kg: 900, costs: 60, water: "pumped", owned: "yes" }), "ZK-CROP-RATE");
+each("Zakat on 1,000 kg of rain-watered wheat with costs of 100 kg, in kg", ZAKAT, { hakim: 0, shubairi: 0, noori: 90, sobhani: 90, safi: 90, najafi: 90, sadiqshirazi: 90, alavi: 90, behsudi: 90, _: 100 }, (id) => ctx(id).E.zakatItem({ kind: "wheat", kg: 1000, costs: 100, water: "natural", owned: "yes" }), "ZK-CROP-COST");
+each("Zakat on 900 kg of pumped barley with costs of 60 kg, in kg", ZAKAT, { hakim: 0, shubairi: 0, noori: 0, sobhani: 0, sadiqshirazi: 0, alavi: 0, safi: 42, najafi: 42, behsudi: 42, _: 45 }, (id) => ctx(id).E.zakatItem({ kind: "barley", kg: 900, costs: 60, water: "pumped", owned: "yes" }), "ZK-CROP-RATE");
 const herd = { graze: "wild", work: "no", year: "yes", owner: "yes" };
-each("Zakat on 121 grazing sheep", ZAKAT, { _: "2 sheep or goats" }, (id) => ctx(id).E.zakatItem({ kind: "sheep", count: 121, ...herd }), "ZK-SHEEP");
-each("Zakat on 30 grazing cattle", ZAKAT, { fayyad: "1 male calf in its second year", vahid: "1 male calf in its second year", yaqoobi: "1 male calf in its second year", noori: "1 calf in its second year, male or female", makarem: "1 calf in its second year, male or female", sobhani: "1 calf in its second year, male or female", sadiqshirazi: "1 calf in its second year, male or female", alavi: "1 calf in its second year, male or female", shubairi: "1 calf in its third year", _: "1 calf in its second year (male, by obligatory precaution)" }, (id) => ctx(id).E.zakatItem({ kind: "cow", count: 30, ...herd }), "ZK-COW");
+each("Zakat on 121 grazing sheep", ZAKAT, { behsudi: NO, _: "2 sheep or goats" }, (id) => ctx(id).E.zakatItem({ kind: "sheep", count: 121, ...herd }), "ZK-SHEEP");
+each("Zakat on 30 grazing cattle", ZAKAT, { fayyad: "1 male calf in its second year", vahid: "1 male calf in its second year", yaqoobi: "1 male calf in its second year", noori: "1 calf in its second year, male or female", makarem: "1 calf in its second year, male or female", sobhani: "1 calf in its second year, male or female", sadiqshirazi: "1 calf in its second year, male or female", alavi: "1 calf in its second year, male or female", behsudi: "1 calf in its second year, male or female", shubairi: "1 calf in its third year", _: "1 calf in its second year (male, by obligatory precaution)" }, (id) => ctx(id).E.zakatItem({ kind: "cow", count: 30, ...herd }), "ZK-COW");
 each("Zakat on 12 grazing camels", ZAKAT, { _: "2 sheep" }, (id) => ctx(id).E.zakatItem({ kind: "camel", count: 12, ...herd }), "ZK-CAMEL");
 each("Zakat on gold jewellery", ZAKAT, { sobhani: NO, _: 0 }, (id) => ctx(id).E.zakatItem({ kind: "gold", coin: "no" }), "ZK-COIN");
 each("Fitra for a family of four, in kg", Object.keys(FITRA), (id) => FITRA[id] * 4, (id) => ctx(id).E.fitra({ people: 4, poor: "no", food: "rice" }), "FT-FOOD");
@@ -166,6 +166,35 @@ test("al-Fayyad: what his Persian book adds", () => {
   assert.equal(see(D.radd({ owner: "unknown", sure: "no", mixed: "yes", total: 100 })).money, 20); // 1229
   const gave = see(D.radd({ owner: "unknown", sure: "yes", thing: "no", amt: 100, hope: "no" })); assert.equal(gave.money, 100); assert.ok(!gave.hold); // 1229: permission is only recommended
   assert.equal(see(D.vow({ kind: "vow", said: "god", self: "yes", merit: "yes", able: "later", what: "fast", days: 3 })).units, 3); // 2833
+  for (const r of seen) for (const x of [r.why, ...(r.needs || [])]) assert.ok(!/[A-Za-z]{3}/.test(FA.t(x)), FA.t(x));
+});
+
+test("Vaezzadeh Behsudi: what his book says", () => {
+  const id = "behsudi", D = require("../public/kz/duties.js").make(ctx(id).E, ctx(id).R), seen = [];
+  const see = (r) => { seen.push(r); return r; }, item = (a) => see(khums(id, [{ value: 1000, src: "income", ...a }]).items[0]);
+  const all = khums(id, [bank]); assert.equal(all.khums, 200); assert.equal(all.imam, null); assert.deepEqual(all.notes, []); // 2635: not two equal halves
+  const mahr = { src: "exempt", ex: "mahr", use: "save", cat: "bank" }; assert.equal(item({ ...mahr, std: "ok" }).state, "exempt"); assert.equal(item({ ...mahr, std: "over", excess: 400 }).base, 400); // 2544
+  assert.equal(item({ src: "exempt", ex: "khul", use: "save", cat: "bank" }).state, "liable"); assert.equal(item({ src: "exempt", ex: "blood", use: "save", cat: "bank" }).state, "unverified");
+  const kept = { value: 1500, cost: 1000, use: "invest", cat: "property" };
+  const rise = item({ ...kept, src: "paid" }); assert.equal(rise.base, 500); assert.equal(rise.status, "conditional"); assert.match(rise.why, /precaution/); // 2565
+  assert.equal(item({ ...kept, src: "inherit", owed: "no", heir: "close" }).state, "exempt"); // 2567-2568
+  assert.equal(khums(id, [bank], { loss: 400 }).khums, 120); assert.equal(item({ use: "mixed", mix: "living" }).state, "unverified");
+  const z = (c) => see(ctx(id).E.zakatItem({ year: "yes", owner: "yes", owned: "yes", ...c }));
+  const out = z({ ...coin, money: "no" }); assert.equal(out.due, true); assert.equal(ctx("mohaqiq").E.zakatItem({ ...coin, money: "no" }).due, false); // 2199, 2202-2203
+  assert.match(z({ ...coin, worn: "yes" }).why, /precaution/); assert.match(z({ ...coin, grams: 50 }).why, /silver/); // 2205, 2204
+  assert.match(z({ kind: "barley", kg: 600, water: "natural" }).why, /count together/); assert.ok(!/together/.test(z({ kind: "dates", kg: 600, water: "natural" }).why)); // 2225
+  const sheep = (count, graze = "wild") => z({ kind: "sheep", count, graze, work: "no" });
+  assert.equal(sheep(120).give, "1 sheep or goat"); assert.equal(sheep(121).withheld, true); assert.equal(sheep(300).withheld, true); assert.equal(sheep(301).give, "4 sheep or goats"); // 2142-2146
+  assert.equal(sheep(50, "rented").due, false); assert.equal(sheep(50, "rented").status, "confirmed"); // 2170, 2184
+  const f = see(ctx(id).E.fitra({ people: 2, guests: 1, late: 1, poor: "no", food: "wheat" })); assert.equal(f.kg, 9); assert.match(f.why, /invited/); // 2412-2414
+  const day = { kind: "ramadan", n: 1, act: "main", knew: "knew", way: "feed", each: 2 };
+  const fed = see(D.kaffarah(day)); assert.equal(fed.units, 60); assert.equal(fed.kg, 0); assert.equal(fed.money, 120); assert.equal(see(D.kaffarah({ ...day, way: "clothe" })).units, 60); // 2062-2068
+  assert.equal(see(D.kaffarah({ ...day, forced: 1 })).units, 120); assert.match(see(D.kaffarah({ ...day, haram: "yes" })).why, /all of the choices/); assert.ok(!D.kaffarah({ ...day, way: "fast" }).units); // 2102, 2067
+  for (const knew of ["doubt", "sure"]) assert.ok(D.kaffarah({ ...day, knew }).gap); // not in the book
+  for (const kind of ["vow", "covenant", "oath"]) { assert.equal(see(D.kaffarah({ kind, n: 1, way: "feed" })).units, 10); const three = see(D.kaffarah({ kind, n: 1, way: "none", three: "yes" })); assert.equal(three.units, 3); assert.equal(/free choice/.test(three.why), kind !== "oath"); } // 2070, 3911
+  assert.equal(see(D.fidya({ kind: "delay", n: 3, passed: "yes", late: "could" })).units, 3); // 2096
+  assert.equal(see(D.radd({ owner: "unknown", sure: "no", mixed: "yes", total: 100 })).money, 20); assert.equal(see(D.radd({ owner: "unknown", sure: "yes", thing: "no", amt: 100, hope: "no" })).status, "consult"); // 2532, 2536
+  const gone = see(D.vow({ kind: "vow", said: "god", self: "yes", merit: "yes", able: "later", what: "fast", days: 3 })); assert.equal(gone.valid, "no"); assert.ok(!gone.units); // 3854
   for (const r of seen) for (const x of [r.why, ...(r.needs || [])]) assert.ok(!/[A-Za-z]{3}/.test(FA.t(x)), FA.t(x));
 });
 

@@ -142,6 +142,12 @@
         var k0 = conv(a.cost, a.cur), kg = max0(v - k0);
         return kg ? out("liable", kg, "conditional", "The original value isn't liable, but the rise in value is, because it isn't a living cost.", num(v) + " − " + num(k0)) : out("exempt", 0n, status || "confirmed", why + " It hasn't risen in value.");
       }
+      // For some, only what was bought with settled money, and as a precaution.
+      if (opt("KH-GAIN-KEEP", "rise") === "paid" && a.src === "paid" && ["invest", "work"].indexOf(a.use) >= 0) {
+        if (!(dec(a.cost) > 0n)) return clarify("Enter its value when it was last settled (or when you got it).", "It isn't a living cost, so a rise in value is liable.");
+        var p0 = conv(a.cost, a.cur), pg = max0(v - p0);
+        return pg ? out("liable", pg, "conditional", "Khums is settled on the original value. The rise in value counts, by obligatory precaution.", num(v) + " − " + num(p0)) : out("exempt", 0n, status || "confirmed", why + " It hasn't risen in value.");
+      }
       if (a.use !== "personal" && a.use !== "save") rules.push("KH-GAIN-KEEP");
       return out("exempt", 0n, status || "confirmed", why);
     }
@@ -313,7 +319,7 @@
   }
 
   /* ---------- khums: the whole year ---------- */
-  var HALVES = !soft("KH-SPLIT"); // without a ruling on the two halves, only the whole is given
+  var HALVES = !soft("KH-SPLIT") && opt("KH-SPLIT", "halves") !== "no"; // without a ruling on the two halves, only the whole is given
   function split(total) { if (!HALVES) return { total: num(total), imam: null, sadat: null }; var imam = cents(total / 2n); return { total: num(total), imam: num(imam), sadat: num(total - imam) }; }
 
   // From the list of things you own. Preferred: khums is due on what is actually left.
@@ -342,7 +348,7 @@
     if (dec(p.loss) > 0n && opt("KH-LOSS", "capital") === "no") ded.push({ name: "Business loss this year", asked: num(dec(p.loss)), used: 0, rules: ["KH-LOSS"], status: "conditional", why: "Lost capital isn't taken off this year's profit, unless what is left can't earn you a living. Ask his office if that applies to you." });
     else if (dec(p.loss) > 0n) take("Business loss this year", dec(p.loss), "KH-LOSS", opt("KH-LOSS", "scope") === "all" ? "Losses in one line of business are made up from the profit of another." : "Capital lost in the same line of business this year.");
     if (opt("KH-YEAR-CAL", "cal") === "lunar" && p.job && p.job !== "none" && p.cal !== "islamic") notes.push({ rules: ["KH-YEAR-CAL"], text: "His ruling uses a lunar year. Your khums year is set to another calendar, so change it or settle the difference with his office." });
-    if (!HALVES) notes.push({ rules: [], text: "We didn't find his ruling on the two halves of khums, so only the whole amount is shown. Ask his office whom to pay." });
+    if (soft("KH-SPLIT")) notes.push({ rules: [], text: "We didn't find his ruling on the two halves of khums, so only the whole amount is shown. Ask his office whom to pay." });
     ded.forEach(function (d) { guard(d, { used: 0 }); });
     var base = left + prior, khums = cents(base / FIFTH), s = split(khums);
     var open = of("clarify").length + ded.filter(function (d) { return d.open; }).length;
@@ -378,7 +384,8 @@
     if (need.length) return wait(need, R);
     if (c.owned === "no") return z({ rules: R, why: "It wasn't yours when zakat became due, so nothing is due from you." });
     var kg = dec(c.kg), cost = opt("ZK-CROP-COST", "cost") || (method("ZK-CROP-COST") === "deduct" ? "deduct" : "none"), net1 = cost === "deduct"; if (net1) { R.push("ZK-CROP-COST"); kg = max0(kg - max0(dec(c.costs))); }
-    if (kg < dec(CROP_MIN)) return z({ rules: R, status: kg > dec(PARAMS.crops.near) ? "conditional" : "confirmed", why: "Below the minimum of about " + CROP_MIN + " kg dried weight." + (!OWN && PARAMS.crops.near < CROP_MIN && kg >= dec(PARAMS.crops.near) ? " Another figure given for him is " + PARAMS.crops.near + " kg, so ask his office." : "") });
+    var joint = opt("ZK-CROP-NISAB", "joint") === "yes" && (c.kind === "wheat" || c.kind === "barley");
+    if (kg < dec(CROP_MIN)) return z({ rules: R, status: joint || kg > dec(PARAMS.crops.near) ? "conditional" : "confirmed", why: "Below the minimum of about " + CROP_MIN + " kg dried weight." + (!OWN && PARAMS.crops.near < CROP_MIN && kg >= dec(PARAMS.crops.near) ? " Another figure given for him is " + PARAMS.crops.near + " kg, so ask his office." : "") + (joint ? " For him wheat and barley count together, so if you have both, enter them as one." : "") });
     var rate = PARAMS.crops.rates[c.water], net = net1 ? kg : max0(kg - (OWN || opt("ZK-CROP-COST", "tax") === "yes" ? max0(dec(c.tax)) : 0n) - (cost === "after" ? max0(dec(c.costs)) : 0n));
     var due = mul(net, dec(rate[0]));
     return z({ due: true, kg: num(due), money: dec(c.price) > 0n ? num(cents(mul(due, dec(c.price)))) : null, status: "conditional", give: num(due) + " kg", formula: num(net) + " kg × " + rate[1], rules: R.concat(["ZK-CROP-RATE", "ZK-CROP-COST"]),
@@ -391,8 +398,9 @@
     var M = METAL[c.metal], R = ["ZK-COIN", c.metal === "gold" ? "ZK-GOLD" : "ZK-SILVER", "ZK-YEAR", "ZK-OWNER"];
     if (c.coin === "no" && opt("ZK-COIN", "bars") === "?") return z({ rules: ["ZK-COIN"], gap: ["ZK-COIN"] });
     if (c.coin === "no") return z({ rules: ["ZK-COIN"], why: "Zakat applies to coins only. Jewellery, bars and plain gold have no zakat. Check them under khums." });
-    if (c.money === "no") return z({ rules: ["ZK-COIN"], why: "People don't use these coins as money, so no zakat is due. Check them under khums." });
-    var need = unanswered([[c.coin, "Are they minted coins?"], [c.money, "Do people use them as everyday money?"], [dec(c.grams) > 0n, "Enter the total weight."], [c.year, "Did you hold at least the minimum for " + MONTHS + " lunar months?"], [c.owner, "Were you adult, sane and free to use them all that time?"]]);
+    var old = opt("ZK-COIN", "old") === "yes"; // coins count even when they are no longer money
+    if (c.money === "no" && !old) return z({ rules: ["ZK-COIN"], why: "People don't use these coins as money, so no zakat is due. Check them under khums." });
+    var need = unanswered([[c.coin, "Are they minted coins?"], [c.money || old, "Do people use them as everyday money?"], [dec(c.grams) > 0n, "Enter the total weight."], [c.year, "Did you hold at least the minimum for " + MONTHS + " lunar months?"], [c.owner, "Were you adult, sane and free to use them all that time?"]]);
     if (need.length) return wait(need, R);
     if (c.year === "no") return z({ rules: R, why: "You haven't held the minimum for " + MONTHS + " full lunar months, so nothing is due yet." });
     if (c.owner === "no") return z({ rules: R, why: "The conditions on the owner aren't met, so nothing is due." });
@@ -400,10 +408,10 @@
     if (worn === "no") return z({ rules: R, why: "Coins worn as ornaments have no zakat." });
     if (worn === "?") return z({ rules: R, gap: ["ZK-COIN"] });
     var mg = dec(c.grams) / 100000n;
-    if (mg < M.first) return z({ rules: R, why: "Below the minimum of " + M.label + "." });
+    if (mg < M.first) return z({ rules: R, status: opt("ZK-GOLD", "joint") === "yes" && c.metal === "gold" ? "conditional" : "confirmed", why: "Below the minimum of " + M.label + "." + (opt("ZK-GOLD", "joint") === "yes" && c.metal === "gold" ? " For him silver coins can complete it, so if you have both, ask his office." : "") });
     var count = M.first + ((mg - M.first) / M.step) * M.step, due = divR(count, FORTIETH), g = Number(count) / 1000, dg = Number(due) / 1000;
     return z({ due: true, grams: dg, money: dec(c.price) > 0n ? num(cents(mul(dec(dg), dec(c.price)))) : null, status: "conditional", give: dg + " g of " + c.metal + " coin", formula: g + " g × 1/" + FORTIETH, rules: R,
-      why: (worn === "prec" ? "Coins worn as ornaments count as an obligatory precaution. " : "") + (OWN ? "The official source says gold and silver aren't used as money today, so check with the office that these coins qualify." : "Gold and silver coins are rarely used as money today, so check with the office that these coins qualify.") });
+      why: (worn === "prec" ? "Coins worn as ornaments count as an obligatory precaution. " : "") + (OWN ? "The official source says gold and silver aren't used as money today, so check with the office that these coins qualify." : old ? "For him gold and silver coins owe zakat even if they are no longer used as money." : "Gold and silver coins are rarely used as money today, so check with the office that these coins qualify.") });
   }
 
   function zakatTrade(t) {
@@ -458,7 +466,9 @@
     if (a.owner === "no") return z({ rules: R, why: "You couldn't use them freely for a large part of the year, so nothing is due." });
     if (a.graze === "rented" && rent === "?") return z({ rules: R, gap: ["ZK-GRAZE"] });
     if (a.graze === "rented" && rent === "no") return z({ rules: R, status: "conditional", why: "On pasture that was bought or rented zakat isn't obligatory. Paying it is a precaution." });
+    if (a.graze === "rented" && rent === "fed") return z({ rules: R, why: "Animals on pasture that was bought or rented count as fed by their owner, so they have no zakat." });
     if (heavy && soft("ZK-WORKING")) return z({ rules: R, why: "Animals that are used for work have no zakat." });
+    if (a.kind === "sheep" && n > 120 && n < 301 && opt("ZK-SHEEP", "mid") === "?") return z({ rules: R, gap: ["ZK-SHEEP"] }); // the figures in his book don't agree
     var give = livestockDue(a.kind, n);
     if (!give.length) return z({ rules: R, why: "Below the minimum of " + { camel: 5, cow: 30, sheep: 40 }[a.kind] + "." });
     var pre = [a.graze === "rented" && rent === "prec" && "pasture you bought or rented", a.graze === "fed" && "fodder you give them", heavy && "animals that work a lot"].filter(Boolean);
@@ -483,8 +493,8 @@
     if (need.length) return Object.assign(wait(need, R), { people: n, kg: PARAMS.fitraKg * n });
     var kg = PARAMS.fitraKg * n, m = dec(f.price) > 0n ? num(cents(mul(dec(kg), dec(f.price)))) : null;
     if (skip) late = 0;
-    return z({ due: true, people: n, late: late, kg: kg, money: m, give: "about " + kg + " kg of " + f.food, status: late || soft("FT-WHO") ? "conditional" : "confirmed", rules: R, formula: n + " × " + PARAMS.fitraKg + " kg" + (m != null ? " × " + num(dec(f.price)) + " per kg" : ""),
-      why: late ? pl(late, "guest", "guests") + " arriving after sunset " + (late === 1 ? "is" : "are") + " included as an obligatory precaution." : "One sa' (about " + PARAMS.fitraKg + " kg) for each person you support." + (skip ? " Guests arriving after sunset aren't counted." : "") + (soft("FT-WHO") ? " We found his ruling on the amount, but not on who has to pay and for whom." : "") });
+    return z({ due: true, people: n, late: late, kg: kg, money: m, give: "about " + kg + " kg of " + f.food, status: late || soft("FT-WHO") || (w(f.guests) && opt("FT-GUEST", "invited") === "no") ? "conditional" : "confirmed", rules: R, formula: n + " × " + PARAMS.fitraKg + " kg" + (m != null ? " × " + num(dec(f.price)) + " per kg" : ""),
+      why: late ? pl(late, "guest", "guests") + " arriving after sunset " + (late === 1 ? "is" : "are") + " included as an obligatory precaution." : "One sa' (about " + PARAMS.fitraKg + " kg) for each person you support." + (skip ? " Guests arriving after sunset aren't counted." : "") + (w(f.guests) && opt("FT-GUEST", "invited") === "no" ? " For him a guest you invited isn't counted, so leave those out." : "") + (soft("FT-WHO") ? " We found his ruling on the amount, but not on who has to pay and for whom." : "") });
   }
 
   /* ---------- earlier years, payments ---------- */

@@ -45,9 +45,11 @@
     function end(o) {
       var r = Object.assign(res(base), o);
       if (cautious.length) { r.status = "conditional"; r.why += " " + cautious.join(" "); }
-      if (i.haram === "yes" && i.kind === "ramadan") { if (OWN || E.opt("KF-RAMADAN", "haram") === "rec") r.why += " Because it was broken with something forbidden, doing both the fasting and the feeding is a recommended precaution."; else { r.why += E.opt("KF-RAMADAN", "haram") === "all" ? " Because it was broken with something forbidden, both the fasting and the feeding are owed, by obligatory precaution." : " Because it was broken with something forbidden, more may be owed. Ask his office."; r.status = "conditional"; } }
+      if (i.haram === "yes" && i.kind === "ramadan") { if (OWN || E.opt("KF-RAMADAN", "haram") === "rec") r.why += " Because it was broken with something forbidden, doing both the fasting and the feeding is a recommended precaution."; else { r.why += E.opt("KF-RAMADAN", "haram") === "all" ? " Because it was broken with something forbidden, both the fasting and the feeding are owed, by obligatory precaution." : E.opt("KF-RAMADAN", "haram") === "sum" ? " Because it was broken with something forbidden, he requires all of the choices together. This counts only the one you chose." : " Because it was broken with something forbidden, more may be owed. Ask his office."; r.status = "conditional"; } }
       return r;
     }
+    if (i.way === "feed" && d.feed && E.opt("KF-FOOD", "meal") === "yes") { var ml = count * d.feed; rules.push("KF-FOOD", "KF-MONEY", "KF-WHO"); // no weight is set
+      return end({ units: ml, unit: "people", money: priced(ml, i.each), give: "food for " + ml + " people", formula: count + " × " + d.feed + " meals" + (E.dec(i.each) > 0n ? " × " + E.num(E.dec(i.each)) : ""), why: "Each of them is fed a meal. His book sets no weight for it." }); }
     if (i.way === "feed" && d.feed) { var p = count * d.feed, kg = times(p, MUDD); rules.push("KF-FOOD", "KF-MONEY", "KF-WHO");
       return end({ units: p, unit: "people", kg: kg, money: priced(kg, i.price), give: "food for " + p + " people", formula: count + " × " + d.feed + " people × " + MUDD + " kg" + (E.dec(i.price) > 0n ? " × " + E.num(E.dec(i.price)) + " per kg" : ""),
         why: (count > 1 ? "For each one, " + d.feed + " different people get a mudd of food (" + GRAMS + ")." : d.feed + " different people each get a mudd of food (" + GRAMS + ").") + (d.wheat ? " Hand over wheat or wheat flour, by obligatory precaution." : "") }); }
@@ -58,7 +60,7 @@
     rules.push("KF-UNABLE");
     if (d.then) {
       if (!i.three) return wait(["Can you fast three days instead?"], rules);
-      if (i.three === "yes") return end({ units: count * d.then, unit: "days", give: count * d.then + " days of fasting", formula: count + " × " + d.then + " days", why: d.feed !== 10 || d.then !== 3 ? "These fasts are only for someone who can't do any of the other choices." : d.wheat ? "Three days in a row for each, only because you can't feed or clothe ten people." : "Three days for each, only because you can't feed ten people." });
+      if (i.three === "yes") return end({ units: count * d.then, unit: "days", give: count * d.then + " days of fasting", formula: count + " × " + d.then + " days", why: E.opt(d.rules[0], "then") === "free" ? "Three days for each. For him this is a free choice." : d.feed !== 10 || d.then !== 3 ? "These fasts are only for someone who can't do any of the other choices." : d.wheat ? "Three days in a row for each, only because you can't feed or clothe ten people." : "Three days for each, only because you can't feed ten people." });
     }
     if (d.rest === "eighteen") {
       if (!i.eighteen) return wait(["Can you fast eighteen days instead?"], rules);
@@ -169,6 +171,7 @@
     if (i.said === "oh") cautious = true;
     var rules = [form, keep], days = whole(i.days);
     if (i.able === "later") {
+      if (k === "vow" && i.what === "fast" && E.opt("ND-ABLE", "later") === "none") return no("It has ended because you became unable.", "ND-ABLE");
       if (k === "vow" && i.what === "fast" && !OWN && E.opt("ND-ABLE", "later") !== "mudd") return gap("ND-ABLE", ["ND-ABLE"]);
       if (k === "vow" && i.what === "fast") { rules = ["ND-ABLE"]; if (!days) return wait(["Enter how many days."], rules); var kg = times(days, MUDD);
         return res({ valid: "no", due: true, status: "conditional", rules: rules, units: days, unit: "portions", kg: kg, money: priced(kg, i.price), give: days + " portions of food", formula: days + " × " + MUDD + " kg" + (E.dec(i.price) > 0n ? " × " + E.num(E.dec(i.price)) + " per kg" : ""), why: "The vow has ended because you became unable. For fasts, one mudd of food for each day is still owed, by obligatory precaution." }); }

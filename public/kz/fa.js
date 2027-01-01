@@ -346,6 +346,16 @@
     "Zakat on trade goods is recommended, not obligatory, so nothing is due. Check them under khums.": "زکات مال‌التجاره مستحب است نه واجب، پس چیزی واجب نیست. آن را در بخش خمس بررسی کنید.",
     "He advises zakat on trade goods as a precaution. The app doesn't work out the amount.": "ایشان زکات مال‌التجاره را از باب احتیاط توصیه می‌کند. برنامه مقدار آن را محاسبه نمی‌کند.",
     "Ask the office how to work it out.": "از دفتر بپرسید چگونه محاسبه شود.",
+    "For him a guest you invited isn't counted, so leave those out.": "به نظر ایشان مهمانی که دعوت کرده‌اید حساب نمی‌شود، پس او را وارد نکنید.",
+    "Khums is settled on the original value. The rise in value counts, by obligatory precaution.": "خمس اصل مال داده شده است. افزایش قیمت آن بنا بر احتیاط واجب حساب می‌شود.",
+    "Below the minimum of about {0} kg dried weight. For him wheat and barley count together, so if you have both, enter them as one.": "کمتر از نصاب است (حدود {0} کیلوگرم وزن خشک). به نظر ایشان گندم و جو با هم حساب می‌شود، پس اگر هر دو را دارید یک‌جا وارد کنید.",
+    "Below the minimum of {0}. For him silver coins can complete it, so if you have both, ask his office.": "کمتر از نصاب است ({0}). به نظر ایشان سکهٔ نقره می‌تواند آن را کامل کند، پس اگر هر دو را دارید از دفتر ایشان بپرسید.",
+    "For him gold and silver coins owe zakat even if they are no longer used as money.": "به نظر ایشان سکهٔ طلا و نقره زکات دارد، حتی اگر دیگر پول رایج نباشد.",
+    "Animals on pasture that was bought or rented count as fed by their owner, so they have no zakat.": "دامی که در چراگاه خریده یا اجاره‌شده بچرد علف‌خوردهٔ مالک حساب می‌شود و زکات ندارد.",
+    "Each of them is fed a meal. His book sets no weight for it.": "به هر کدام یک وعده طعام داده می‌شود. کتاب ایشان وزنی برای آن تعیین نکرده است.",
+    "Price of one meal": "قیمت یک وعده", "Neither, I'll fast": "هیچ‌کدام، روزه می‌گیرم",
+    "Three days for each. For him this is a free choice.": "برای هر کدام سه روز. به نظر ایشان این نیز به انتخاب شماست.",
+    "Because it was broken with something forbidden, he requires all of the choices together. This counts only the one you chose.": "چون با چیز حرام باطل شده، ایشان همهٔ موارد را با هم لازم می‌داند. در این‌جا فقط موردی که انتخاب کرده‌اید حساب شده است.",
     "Guests arriving after sunset aren't counted.": "مهمانی که پس از غروب برسد حساب نمی‌شود.",
     "We found his ruling on the amount, but not on who has to pay and for whom.": "حکم ایشان دربارهٔ مقدار را یافتیم، ولی نه دربارهٔ اینکه چه کسی و برای چه کسانی باید بدهد.",
     "Is it more than mahr al-sunna (500 dirhams of silver)?": "آیا بیش از مهرالسنّه (۵۰۰ درهم نقره) است؟",
@@ -475,7 +485,7 @@
     if (f) ENG[k.replace(f[0], f[2].replace("{n}", "{" + n + "}"))] = ENG[k].replace(f[1], f[3].replace("{n}", "{" + n + "}")); });
   Object.keys(ENG).forEach(function (k) { T[k] = ENG[k]; });
   // Words inside formulas.
-  var FORMULA = [[/ from earlier years/g, " از سال‌های گذشته"], [/ already settled/g, " که خمسش داده شده"], [/(\d+) animals, from the official table/g, "$1 رأس، طبق جدول رسمی"], [/ per kg/g, " هر کیلوگرم"], [/ kg/g, " کیلوگرم"], [/ people/g, " نفر"], [/ garments/g, " لباس"], [/ days/g, " روز"], [/ months/g, " ماه"], [/ g(?= ×)/g, " گرم"]];
+  var FORMULA = [[/ meals/g, " وعده"], [/ from earlier years/g, " از سال‌های گذشته"], [/ already settled/g, " که خمسش داده شده"], [/(\d+) animals, from the official table/g, "$1 رأس، طبق جدول رسمی"], [/ per kg/g, " هر کیلوگرم"], [/ kg/g, " کیلوگرم"], [/ people/g, " نفر"], [/ garments/g, " لباس"], [/ days/g, " روز"], [/ months/g, " ماه"], [/ g(?= ×)/g, " گرم"]];
 
   // Our Persian summary of each ruling. Lists follow the order of cond and exc in rules.js.
   function r(plain, more) { return Object.assign({ plain: plain, cond: [], exc: [], prec: "", rec: "" }, more || {}); }
