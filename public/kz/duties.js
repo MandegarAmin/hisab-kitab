@@ -6,7 +6,7 @@
 (function (root, make) {
   if (typeof module === "object" && module.exports) module.exports = make(require("./engine.js"), require("./rules.js"));
   else root.KZ_DUTIES = make(root.KZ_ENGINE, root.KZ_RULES);
-})(typeof self !== "undefined" ? self : this, function (E, R) {
+})(typeof self !== "undefined" ? self : this, function make(E, R) {
   var MUDD = R.PARAMS.mudd;
   function whole(x) { return Math.max(0, Math.floor(Number(x) || 0)); }
   function res(o) { return Object.assign({ due: false, open: false, status: "confirmed", why: "", needs: [], rules: [], formula: "", give: "", units: 0, unit: "", kg: 0, money: null }, o); }
@@ -49,12 +49,13 @@
     rules.push("KF-UNABLE");
     if (d.then) {
       if (!i.three) return wait(["Can you fast three days instead?"], rules);
-      if (i.three === "yes") return end({ units: count * d.then, unit: "days", give: count * d.then + " days of fasting", formula: count + " × " + d.then + " days", why: d.wheat ? "Three days in a row for each, only because you can't feed or clothe ten people." : "Three days for each, only because you can't feed ten people." });
+      if (i.three === "yes") return end({ units: count * d.then, unit: "days", give: count * d.then + " days of fasting", formula: count + " × " + d.then + " days", why: d.feed !== 10 || d.then !== 3 ? "These fasts are only for someone who can't do any of the other choices." : d.wheat ? "Three days in a row for each, only because you can't feed or clothe ten people." : "Three days for each, only because you can't feed ten people." });
     }
     if (d.rest === "eighteen") {
       if (!i.eighteen) return wait(["Can you fast eighteen days instead?"], rules);
       if (i.eighteen === "yes") return end({ units: count * 18, unit: "days", give: count * 18 + " days of fasting", formula: count + " × 18 days", why: "Eighteen days for each, only because you can't do either of the two." });
     }
+    if (d.rest === "ask") return end({ open: true, status: "consult", give: "", needs: ["Ask the office how to go on."], why: "None of the choices is possible for you." });
     return end({ open: true, status: "consult", give: "", needs: ["Ask the office how to go on."], why: d.rest === "some" ? "Give a mudd of food to as many poor people as you can, and if you can't, ask God's forgiveness. If you become able later, complete it, by obligatory precaution." : "You ask God's forgiveness, because you can't do any of the choices." });
   }
 
@@ -109,7 +110,7 @@
     if (i.owner === "unknown" && i.sure === "no") {
       if (i.mixed !== "yes") return i.mixed ? res({ open: true, status: "consult", rules: ["RM-UNKNOWN"], needs: ["Settle the amount with the office."], why: "You don't know the amount or the owner. The app won't guess it." }) : wait(["Is it mixed into your own money, with no idea if it is more or less than a fifth?"], ["RM-MIXED"]);
       if (!(E.dec(i.total) > 0n)) return wait(["Enter the whole mixed amount."], ["RM-MIXED"]);
-      return res({ due: true, money: E.num(E.div(E.dec(i.total), E.dec(R.PARAMS.khums.part))), status: "conditional", rules: ["RM-MIXED"], formula: E.num(E.dec(i.total)) + " × 20%", why: "One fifth makes the rest lawful. By obligatory precaution it goes to someone who can receive both khums and radd al-mazalim." });
+      return res({ due: true, money: E.num(E.div(E.dec(i.total), E.dec((R.PARAMS.radd || R.PARAMS.khums).part))), status: "conditional", rules: ["RM-MIXED"], formula: E.num(E.dec(i.total)) + " × " + ((R.PARAMS.radd || R.PARAMS.khums).part == 5 ? "20%" : "1/" + R.PARAMS.radd.part), why: "One fifth makes the rest lawful. By obligatory precaution it goes to someone who can receive both khums and radd al-mazalim." });
     }
     if (i.owner === "unknown" && !i.sure) return wait(["Do you know the amount?"], ["RM-UNKNOWN"]);
     if (!has) return wait(["Enter the amount."], ["RM-UNKNOWN"]);
@@ -145,7 +146,7 @@
       return no("It has ended because you became unable.", k === "vow" ? "ND-ABLE" : "ND-COVENANT");
     }
     if (i.cond === "wait") return res({ valid: "yes", later: true, status: cautious ? "conditional" : "confirmed", rules: rules, why: "It only becomes due if what you hoped for happens." });
-    if (i.state === "broke") return res({ valid: "yes", breach: k, status: cautious ? "conditional" : "confirmed", rules: rules.concat(k === "covenant" ? "KF-COVENANT" : "KF-OATH"), why: "You broke it on purpose, so kaffarah is owed. Add it under Kaffarah." + (k === "vow" && i.what === "fast" ? " The vowed fasts must also be made up." : k === "vow" && i.what === "prayer" ? " Making up the vowed prayer is an obligatory precaution." : "") });
+    if (i.state === "broke") return res({ valid: "yes", breach: k, status: cautious ? "conditional" : "confirmed", rules: rules.concat(k === "covenant" ? "KF-COVENANT" : k === "vow" && R.kafVow || "KF-OATH"), why: "You broke it on purpose, so kaffarah is owed. Add it under Kaffarah." + (k === "vow" && i.what === "fast" ? " The vowed fasts must also be made up." : k === "vow" && i.what === "prayer" ? " Making up the vowed prayer is an obligatory precaution." : "") });
     var tail = (i.state === "slip" ? " Forgetting or being forced needs no kaffarah, but what is left still has to be done." : "") + (cautious ? " The way it was worded makes it binding by obligatory precaution." : ""), st = cautious ? "conditional" : "confirmed";
     if (i.what === "money") { rules.push("ND-MONEY"); if (i.sure === "no") rules.push("ND-DOUBT");
       if (i.sure === "none") return res({ valid: "yes", due: true, status: st, rules: rules, give: "any amount that counts as charity", why: "You gave no amount, so any gift that people would call charity is enough." + tail });
@@ -182,5 +183,8 @@
     var o = rows.filter(function (r) { return r.law !== "gift"; }), add = function (k) { return E.plusN.apply(null, [0].concat(o.map(function (r) { return r[k] || 0; }))); };
     return { now: add("now"), later: add("later"), paid: add("paid"), unpriced: o.reduce(function (a, r) { return a + (r.unpriced || 0); }, 0) };
   }
-  return { kaffarah: kaffarah, fidya: fidya, radd: radd, vow: vow, charity: charity, progress: progress, overview: overview };
+  // An unverified duty gives no amount and no verdict (see guard in engine.js).
+  var NIL = { due: false, open: true, hold: false, later: false, breach: "", valid: "", give: "", units: 0, unit: "", kg: 0, money: null, makeUp: 0 };
+  function ok(f, uses) { return function (i) { return E.guard(f(i), NIL, uses && uses(i || {})); }; }
+  return { make: make, kaffarah: ok(kaffarah), fidya: ok(fidya), radd: ok(radd), vow: ok(vow, function (i) { return i.kind === "vow" && i.what === "fast" && i.able === "later" ? ["FD-FOOD"] : []; }), charity: charity, progress: progress, overview: overview };
 });

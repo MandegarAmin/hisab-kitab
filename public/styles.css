@@ -110,3 +110,11 @@ a.button-like { text-decoration: none; display: inline-block; }
 
 .who { display: flex; align-items: center; gap: 10px; }
 .who .av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 600; font-size: 0.85rem; }
+
+/* Admin: Maraji and rulings */
+.mj-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 8px 0; }
+.mj-scroll { overflow-x: auto; }
+#mj-form { margin-top: 16px; }
+#mj-form textarea { font: inherit; width: 100%; }
+.mj-chk { display: flex; gap: 8px; align-items: flex-start; }
+.mj-chk input { width: auto; }

@@ -2,12 +2,12 @@
 // Supabase service-role key. Every request must carry a signed-in user's
 // access token, and that user must be listed in public.admins.
 
+import { HttpError } from "./http-error.mjs";
+
 const BAN_FOREVER = "876000h"; // ~100 years
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
+export { HttpError };
 
 const must = ({ data, error }) => {
   if (error) throw new HttpError(500, error.message);

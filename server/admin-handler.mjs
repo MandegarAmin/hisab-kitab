@@ -3,6 +3,7 @@
 // Authorization: Bearer <the signed-in user's Supabase access token>
 import { createClient } from "@supabase/supabase-js";
 import { HttpError, requireAdmin, requireUser, deleteSelf, handleAction } from "./admin-core.mjs";
+import { requireStaff, marjaAction } from "./marja-admin.mjs";
 
 export async function handleAdminRequest(req, { url, key, siteOrigin }) {
   if (req.method !== "POST") return Response.json({ error: "Use POST." }, { status: 405 });
@@ -21,6 +22,10 @@ export async function handleAdminRequest(req, { url, key, siteOrigin }) {
     if (body?.action === "deleteSelf") {
       const user = await requireUser(db, req.headers.get("authorization"));
       return Response.json({ data: await deleteSelf(db, user) });
+    }
+    if (typeof body?.action === "string" && body.action.startsWith("marja.")) {
+      const staff = await requireStaff(db, await requireUser(db, req.headers.get("authorization")));
+      return Response.json({ data: await marjaAction(db, staff, body) });
     }
     const admin = await requireAdmin(db, req.headers.get("authorization"));
     const siteUrl = (siteOrigin || new URL(req.url).origin).replace(/\/$/, "") + "/login.html";

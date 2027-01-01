@@ -181,18 +181,22 @@
     disable_user: "Disabled user", enable_user: "Enabled user", send_password_reset: "Sent password reset",
     grant_admin: "Made admin", revoke_admin: "Removed admin", view_user_data: "Viewed data",
     delete_own_account: "Deleted own account",
+    marja_draft: "Wrote a ruling draft", marja_edit: "Edited a ruling draft", marja_submit: "Sent a ruling for review", marja_approve: "Approved a ruling", marja_return: "Returned a ruling",
+    marja_publish: "Published a ruling", marja_disable: "Withdrew a ruling", marja_rollback: "Went back to an earlier ruling", marja_delete_draft: "Deleted a draft", marja_import: "Brought in summaries for review",
+    marja_directory: "Changed the Maraji directory", marja_role_given: "Gave a rulings role", marja_role_removed: "Removed a rulings role",
   };
   async function loadAudit() {
     const rows = await api("auditLog");
     $("audit").replaceChildren(...rows.map((r) => el("tr", {},
       el("td", { textContent: fmtDate(r.at) }),
       el("td", { textContent: r.admin_email || "" }),
-      el("td", { textContent: ACTION_LABELS[r.action] || r.action }),
+      el("td", { textContent: (ACTION_LABELS[r.action] || r.action) + (r.details && r.details.marja ? ": " + [r.details.marja, r.details.rule, r.details.version && "v" + r.details.version].filter(Boolean).join(" ") : r.details && r.details.role ? ": " + r.details.role : "") }),
       el("td", { textContent: r.target_email || "" }))));
     if (!rows.length) $("audit").append(el("tr", {}, el("td", { className: "hint", colSpan: 4, textContent: "No admin activity yet." })));
   }
   $("audit-refresh").addEventListener("click", () => run(loadAudit));
 
+  const rulings = window.HK_ADMIN_MARJA({ api, run, el, $, users: () => users, after: () => me && me.admin && run(loadAudit) });
   async function refreshAll() {
     await run(() => Promise.all([loadStats(), loadUsers(), loadAudit()]));
   }
@@ -207,12 +211,21 @@
     try {
       me = await api("me");
     } catch (err) {
-      $("admin-gate").textContent = err.status === 403 ? "This page is for admins only." : err.message;
+      // Someone who only works on rulings sees just that part.
+      const staff = err.status === 403 ? await api("marja.me").catch(() => null) : null;
+      if (!staff) { $("admin-gate").textContent = err.status === 403 ? "This page is for admins only." : err.message; return; }
+      me = { admin: false, email: staff.email };
+      document.querySelectorAll("[data-admin]").forEach((n) => { n.hidden = true; });
+      $("admin-who").textContent = `Signed in as ${me.email}`;
+      $("admin-gate").hidden = true;
+      $("admin-main").hidden = false;
+      await rulings.load();
       return;
     }
     $("admin-who").textContent = `Signed in as ${me.email}`;
     $("admin-gate").hidden = true;
     $("admin-main").hidden = false;
     await refreshAll();
+    await rulings.load();
   })();
 })();

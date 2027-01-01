@@ -3,7 +3,8 @@
 // Everything the person enters here is one document, "khums": see docs/khums-zakat.md for its shape.
 window.HK_KZ = function (app) {
   "use strict";
-  var E = window.KZ_ENGINE, R = window.KZ_RULES, S = app.S, $ = app.$, esc = app.esc, money = app.money;
+  // E and R always belong to the selected Marja al-Taqlid: see marja.js. No other file picks one.
+  var J = window.KZ_MARJA, C = J.context(function () { return K(); }), E = C.E, R = C.R, S = app.S, $ = app.$, esc = app.esc, money = app.money;
   var yearShift = 0, form = null, open = new Set(), syncOk = true;
 
   /* ---------- language ---------- */
@@ -26,7 +27,7 @@ window.HK_KZ = function (app) {
   var monthName = function (k) { return fa() ? faDate(k + "-01", "gregory", { month: "long", year: "numeric" }) : app.label(k); };
 
   /* ---------- the stored document ---------- */
-  var LISTS = ["assets", "rates", "zakat", "past", "pay", "snaps", "vals", "kaf", "fid", "radd", "nadhr"], MAPS = ["profile", "split", "cats", "debts", "years", "fitra", "watch", "giv"];
+  var LISTS = ["assets", "rates", "zakat", "past", "pay", "snaps", "vals", "kaf", "fid", "radd", "nadhr", "mlog", "refer"], MAPS = ["marja", "ffz", "profile", "split", "cats", "debts", "years", "fitra", "watch", "giv"];
   var obj = function (x) { return x && typeof x === "object" && !Array.isArray(x); };
   function K() {
     if (!obj(S.khums)) S.khums = {}; var k = S.khums;
@@ -44,8 +45,8 @@ window.HK_KZ = function (app) {
   function find(list, id) { return K()[list].find(function (x) { return x.id === id; }); }
 
   /* ---------- wording ---------- */
-  var STATUS = { confirmed: ["Matches the ruling", "p-ok"], conditional: ["Conditional", "p-warn"], consult: ["Ask the office", "p-bad"] };
-  var STATUS_LONG = { confirmed: "Your answers meet the conditions of the rulings listed. This is still information, not a fatwa.", conditional: "This depends on facts the app can't check, on a missing detail, or on an obligatory precaution.", consult: "This needs the office of Ayatollah al-Sistani or an authorised representative." };
+  var STATUS = { confirmed: ["Matches the ruling", "p-ok"], conditional: ["Conditional", "p-warn"], consult: ["Ask the office", "p-bad"], unverified: ["Not verified for your Marja", "p-bad"] };
+  var STATUS_LONG = { confirmed: "Your answers meet the conditions of the rulings listed. This is still information, not a fatwa.", conditional: "This depends on facts the app can't check, on a missing detail, or on an obligatory precaution.", consult: "This needs the office of your Marja or an authorised representative.", unverified: "This ruling has not yet been verified for your selected Marja al-Taqlid. Please consult the official office of your Marja." };
   var pill = function (s) { var x = STATUS[s] || STATUS.conditional; return '<span class="pill ' + x[1] + '">' + t(x[0]) + "</span>"; };
   var CAT = { cash: "Cash", bank: "Bank account", deposit: "Bank deposit or investment account", fx: "Foreign currency", gold: "Gold", silver: "Silver", jewel: "Jewellery", home: "Home", property: "Other property or land", car: "Vehicle", stock: "Business stock", tools: "Business equipment", shares: "Shares", fund: "Investment fund", crypto: "Cryptocurrency", rentdep: "Rent deposit", owed: "Money owed to me", goods: "Furniture and belongings", supplies: "Food and supplies", other: "Other" };
   var SRC = { income: "This khums year's income", gift: "A gift or prize this khums year", paid: "Money khums was already settled on", inherit: "Inheritance", exempt: "Mahr, khul' payment or blood money", loan: "A loan or bought on credit", oldneed: "An earlier year's income, for a need I used that same year", oldinc: "An earlier year's income, not a need, khums not settled", oldcash: "Money already over a year old, khums not settled", unsure: "I don't know" };
@@ -58,17 +59,18 @@ window.HK_KZ = function (app) {
   var opts = function (map, keys) { return (keys || Object.keys(map)).map(function (k) { return [k, map[k]]; }); };
   var day = function (s) { return !E.okDate(s) ? "–" : fa() ? faDate(s, "gregory", { day: "numeric", month: "long", year: "numeric" }) : app.fmtDY(s); };
   var kind = function (k) { return KIND[k] ? KIND[k].split(" · ")[fa() ? 1 : 0] + (fa() ? "" : " · " + KIND[k].split(" · ")[1]) : t("Item"); };
-  function rules(ids) {
-    var seen = {};
-    return (ids || []).filter(function (i) { return R.get(i) && !seen[i] && (seen[i] = 1); }).map(function (i) { var r = R.get(i);
-      return '<button type="button" class="kzrl" data-act="rule" data-id="' + i + '">' + esc(fa() ? r.fa : r.en) + (r.cls === "wajib" ? " (" + t("precaution") + ")" : "") + "</button>"; }).join(" ");
+  // who: whose rulings these are, for something saved under another Marja.
+  function rules(ids, who) {
+    var seen = {}, Q = who && who !== C.id ? C.of(who).R : R;
+    return (ids || []).filter(function (i) { return Q.get(i) && !seen[i] && (seen[i] = 1); }).map(function (i) { var r = Q.get(i);
+      return '<button type="button" class="kzrl" data-act="rule" data-id="' + i + '"' + (Q === R ? "" : ' data-m="' + esc(who) + '"') + '>' + esc(fa() ? r.fa : r.en) + (r.cls === "wajib" ? " (" + t("precaution") + ")" : "") + "</button>"; }).join(" ");
   }
   function ruleHtml(r) {
-    var ed = R.EDITIONS[r.ed], F = fa(), x = F ? L.RULES[r.id] : r, A = window.KZ_AR && window.KZ_AR[r.id], hs = R.history(r.id), li = function (h, l) { return l && l.length ? "<div><b>" + t(h) + "</b><ul>" + l.map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</ul></div>" : ""; };
-    return '<div class="kzhead"><b>' + esc(F ? r.fa : r.en) + '</b><span class="pill ' + (r.cls === "fatwa" ? "p-ok" : r.cls === "rec" || r.cls === "mustahabb" ? "p-none" : "p-warn") + '">' + (F ? R.CLASSES[r.cls].fa : R.CLASSES[r.cls].en) + "</span></div>" + (F ? "" : '<div class="kzfa" lang="fa" dir="rtl" style="white-space:normal">' + esc(r.fa) + "</div>") + "<div>" + esc(x.plain) + "</div>" +
+    var ed = R.EDITIONS[r.ed] || { en: r.edt[fa() ? 1 : 0] }, F = fa(), x = F ? r.fx || L.RULES[r.id] : r, A = r.edt ? (r.ar ? [r.fa, r.ar] : null) : window.KZ_AR && window.KZ_AR[r.id], hs = r.edt ? (r.at ? [{ v: r.at.slice(0, 10), kind: "new", text: t("Version {0}.", dig(r.version)) }] : []) : C.of(r.marja || J.SISTANI).R.history(r.id), who = J.find(r.marja || J.SISTANI), li = function (h, l) { return l && l.length ? "<div><b>" + t(h) + "</b><ul>" + l.map(function (v) { return "<li>" + esc(v) + "</li>"; }).join("") + "</ul></div>" : ""; };
+    return '<div class="kzhead"><b>' + esc(F ? r.fa : r.en) + '</b><span class="pill ' + (r.cls === "fatwa" ? "p-ok" : r.cls === "rec" || r.cls === "mustahabb" ? "p-none" : "p-warn") + '">' + (F ? R.CLASSES[r.cls].fa : R.CLASSES[r.cls].en) + "</span></div>" + (F ? "" : '<div class="kzfa" lang="fa" dir="rtl" style="white-space:normal">' + esc(r.fa) + "</div>") + '<div class="small"><b>' + esc(who[F ? "fa" : "en"]) + "</b></div>" + (r.draft ? '<div class="kznote warn">' + t("Draft. Not verified, and never used in a calculation.") + "</div>" : "") + "<div>" + esc(x.plain) + "</div>" +
       li("Conditions", x.cond) + li("Exceptions", x.exc) + (x.prec ? "<div><b>" + t("Obligatory precaution:") + "</b> " + esc(x.prec) + "</div>" : "") + (x.rec ? "<div><b>" + t("Recommended precaution:") + "</b> " + esc(x.rec) + "</div>" : "") +
       (r.calc ? "<div><b>" + t("In the calculator:") + "</b> " + esc(t(r.calc)) + "</div>" : "") + (A ? '<div lang="ar" dir="rtl"><b>' + esc(A[0]) + "</b><br>" + esc(A[1]) + "</div>" : "") +
-      '<div class="small">' + esc(t(ed.en)) + (/^\d/.test(r.no) ? t(", ruling {0}", dig(esc(r.no)).replace(/, /g, t(", "))) : fa() ? t(", ") + t(r.no) : t(", ruling {0}", esc(r.no))) + ' · <a href="' + r.url + '" target="_blank" rel="noopener" style="color:inherit">' + t("Read the official text") + "</a><br>" + t("Id {0}. Source read on {1}.", "<bdi>" + r.id + "</bdi>", day(r.checked)) + " " + t(r.review === "human" ? "Checked by a person." : "Our summary has not been checked by a scholar yet.") + (F ? " " + t("The Persian wording of this summary is ours too, not the official text.") : "") + (A ? " " + t("So is the Arabic.") : "") + "<br>" + t("Version history:") + " " + hs.concat(hs.some(function (x) { return x.kind === "new"; }) ? [] : [{ v: "2026-12-22", text: "First version." }]).map(function (x) { return day(x.v) + ": " + esc(t(x.text)); }).join(" ") + "</div>";
+      '<div class="small">' + esc(t(ed.en)) + (/^\d/.test(r.no) ? t(", ruling {0}", dig(esc(r.no)).replace(/, /g, t(", "))) : fa() ? t(", ") + t(r.no) : t(", ruling {0}", esc(r.no))) + ' · <a href="' + r.url + '" target="_blank" rel="noopener" style="color:inherit">' + t("Read the official text") + "</a><br>" + t("Id {0}. Source read on {1}.", "<bdi>" + r.id + "</bdi>", day(r.checked)) + " " + t(r.review === "human" ? "Checked by a qualified reviewer." : "Our summary has not been checked by a scholar yet.") + (F ? " " + t("The Persian wording of this summary is ours too, not the official text.") : "") + (A ? " " + t("So is the Arabic.") : "") + (r.draft ? "" : "<br>" + t("Version history:")) + " " + hs.concat(r.draft || hs.some(function (x) { return x.kind === "new"; }) ? [] : [{ v: "2026-12-22", text: "First version." }]).map(function (x) { return day(x.v) + ": " + esc(t(x.text)); }).join(" ") + "</div>";
   }
 
   /* ---------- figures ---------- */
@@ -104,13 +106,13 @@ window.HK_KZ = function (app) {
     var k = K(), p = k.profile, y = span(), f = flows(y), ex = k.years[y.key] || {}, as = assets(y), at = app.today() < y.due ? app.today() : y.due;
     var debts = app.G().debts.filter(function (d) { return +d.bal > 0; }).map(function (d) { var c = k.debts[d.id] || {}; return { id: d.id, name: d.name || t("Debt"), bal: d.bal, kind: c.kind, usedBefore: c.used }; });
     var est = E.khumsEstimate({ income: f.income, notLiable: ex.notLiable, living: f.l, other: E.plusN(f.s, f.x) });
-    var full = E.khumsFromAssets({ assets: as, debts: debts, rates: k.rates, job: p.job, cal: p.cal, start: p.start, follows: p.follows !== "no", asOf: y.loose ? app.today() : at, replaced: ex.replaced, loss: ex.loss });
+    var full = E.khumsFromAssets({ assets: as, debts: debts, rates: k.rates, job: p.job, cal: p.cal, start: p.start, asOf: y.loose ? app.today() : at, replaced: ex.replaced, loss: ex.loss });
     var res = as.length ? full : est, snaps = k.snaps.filter(function (s) { return s.key === y.key; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }), snap = snaps[0] || null;
     var due = snap ? snap.khums : res.khums, isY = function (x) { return x.for === "khums" && x.year === y.key; };
     var paid = E.paid(k.pay, isY), half = function (h) { return E.plusN(E.paid(k.pay, function (x) { return isY(x) && x.share === h; }), E.num(E.dec(E.paid(k.pay, function (x) { return isY(x) && x.share === "both"; })) / 2n)); };
-    var z = k.zakat.map(function (i) { return { item: i, res: E.zakatItem(i) }; }), past = E.pastTotals(k.past), pastPaid = E.paid(k.pay, function (x) { return x.for === "past"; });
-    var fit = E.fitra(k.fitra);
-    return { p: p, y: y, flow: f, extra: ex, assets: as, debts: debts, est: est, full: full, res: res, snap: snap, snaps: snaps, due: due, paid: paid, paidImam: half("imam"), paidSadat: half("sadat"), left: E.minusN(due, paid), zakat: z, past: past, pastPaid: pastPaid, pastLeft: E.minusN(past.known, pastPaid), fitra: fit };
+    var z = k.zakat.map(function (i) { var z = M.held("zakat", i); return { item: i, res: z ? z.r : E.zakatItem(i), held: z }; }), past = E.pastTotals(k.past), pastPaid = E.paid(k.pay, function (x) { return x.for === "past"; });
+    var fz = k.ffz[fitraYear(app.today())], fit = fz && !fz.off ? fz.r : E.fitra(k.fitra);
+    return { p: p, y: y, flow: f, extra: ex, assets: as, debts: debts, est: est, full: full, res: res, snap: snap, snaps: snaps, due: due, paid: paid, paidImam: half("imam"), paidSadat: half("sadat"), left: E.minusN(due, paid), zakat: z, past: past, pastPaid: pastPaid, pastLeft: E.minusN(past.known, pastPaid), fitra: fit, fitraHeld: fz && !fz.off ? fz : null };
   }
 
   /* ---------- sections ---------- */
@@ -134,11 +136,11 @@ window.HK_KZ = function (app) {
 
   function secYear(m) {
     var p = m.p, y = m.y, h = sec("year", "My khums year", "سال خمسی", "Your khums date is personal. It is not 1 January or the start of Ramadan unless that is when your year began.", p.job ? btn("setup", "✎ Edit answers", "secb") : "");
+    if (!C.module("khums")) return h + N.bar("khums") + "</section>";
     if (!p.job) return h + th('<div class="card gempty"><b>Start with a few questions.</b><div class="small" style="margin:6px 0 12px">You only see questions that apply to you. Your income, spending, debts and net worth are read from the other tabs.</div>') + btn("setup", "Answer the questions", "btn pri") + "</div></section>";
     h += '<div class="card kzcard">';
-    if (p.follows === "no") h += th('<div class="kznote warn">These results follow Ayatollah al-Sistani. If you follow another marja, their rulings may differ.</div>');
-    if (y.loose && p.job === "none") h += th("<div>You don't have a job that covers your living costs, so each amount you receive has its own year, counted from the day you got it. Add each one under My assets with its date.</div><div>") + rules(["KH-YEAR-NOJOB"]) + "</div>";
-    else if (y.loose) h += th('<div class="kznote warn">Your khums date isn\'t set. If you don\'t know when you started working and kept no yearly account, you settle with the office or a representative, and that day becomes your khums date.</div><div>') + rules(["KH-YEAR-UNKNOWN", "KH-YEAR-JOB"]) + "</div>";
+    if (y.loose && p.job === "none") h += !C.ok(["KH-YEAR-NOJOB"]) ? N.bare() : th("<div>You don't have a job that covers your living costs, so each amount you receive has its own year, counted from the day you got it. Add each one under My assets with its date.</div><div>") + rules(["KH-YEAR-NOJOB"]) + "</div>";
+    else if (y.loose) h += !C.ok(["KH-YEAR-UNKNOWN"]) ? N.bare() : th('<div class="kznote warn">Your khums date isn\'t set. If you don\'t know when you started working and kept no yearly account, you settle with the office or a representative, and that day becomes your khums date.</div><div>') + rules(["KH-YEAR-UNKNOWN", "KH-YEAR-JOB"]) + "</div>";
     else {
       var n = app.dBetween(app.today(), y.due), hj = fa() ? faDate(y.due, "persian", { day: "2-digit", month: "2-digit", year: "numeric" }) + " هجری شمسی</span><span class=\"hj\">" + faDate(y.due, "islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }) + " هجری قمری" : esc(app.hjLabel(y.due));
       h += '<div class="kzyr">' + btn("yprev", "‹", "btn", ' aria-label="' + t("Previous khums year") + '"' + (y.n ? "" : " disabled")) + '<div style="flex:1;text-align:center"><b>' + range(y) + '</b><div class="small">' + t(y.now ? "This khums year" : "Earlier khums year") + " · " + t(CAL[p.cal || "gregorian"] + " calendar") + "</div></div>" + btn("ynext", "›", "btn", ' aria-label="' + t("Next khums year") + '"' + (y.now ? " disabled" : "")) + "</div>" +
@@ -152,36 +154,39 @@ window.HK_KZ = function (app) {
   function secKhums(m) {
     var r = m.res, y = m.y, over = !y.now, s = m.snap, show = s || r;
     var h = sec("khums", "My khums", "خمس", "One fifth of what is left after your living costs. It has two equal halves.");
-    if (!m.p.job) return h + th('<div class="card small">Answer the questions above to see your khums.</div></section>');
-    h += '<div class="card kzcard"><div class="kzhead"><div><div class="small">' + (s ? t("Saved on {0}", day(String(s.at).slice(0, 10))) : t(over ? "Khums for this year" : y.loose ? "Khums due now" : "If your khums date were today")) + '</div><div class="kzbig num">' + amt(show.khums) + "</div></div>" + pill(show.status) + "</div>";
-    if (r.method === "estimate" && !s) h += th('<div class="kznote warn">This is a rough estimate from your income and spending. Khums is due on what you actually have left, so add your savings and other things you own for a proper figure.</div>');
+    if (!C.module("khums") && !s && !m.paid) return h + N.bar("khums") + "</section>";
+    if (!m.p.job && !s) return h + th('<div class="card small">Answer the questions above to see your khums.</div></section>');
+    h += '<div class="card kzcard"><div class="kzhead"><div><div class="small">' + (s ? t("Saved on {0}", day(String(s.at).slice(0, 10))) : t(over ? "Khums for this year" : y.loose ? "Khums due now" : "If your khums date were today")) + '</div><div class="kzbig num">' + (show.withheld ? "–" : amt(show.khums)) + "</div></div>" + pill(show.status) + "</div>" + (s ? N.savedBy(s.marja, "snap") : "");
+    if (show.withheld) h += N.bare();
+    if (r.method === "estimate" && !s && !r.withheld) h += th('<div class="kznote warn">This is a rough estimate from your income and spending. Khums is due on what you actually have left, so add your savings and other things you own for a proper figure.</div>');
     if (r.method === "assets" && !s && r.open) h += '<div class="kznote warn">' + t(r.open === 1 ? "{0} item needs an answer from you and isn't counted yet." : "{0} items need an answer from you and aren't counted yet.", dig(r.open)) + "</div>";
-    if (s && s.khums !== r.khums) h += '<div class="kznote">' + t("Your entries now give {0}. The saved figure doesn't change unless you save again.", amt(r.khums)) + "</div>";
-    h += '<div class="res">' + tile(fa() ? "سهم امام" : 'Imam\'s share <span class="kzfa" lang="fa">سهم امام</span>', amt(show.imam)) + tile(fa() ? "سهم سادات" : 'Sayyids\' share <span class="kzfa" lang="fa">سهم سادات</span>', amt(show.sadat)) + tile("Paid", amt(m.paid)) + tile("Still to pay", amt(m.left), 1) + "</div>";
+    if (s && r.withheld) h += N.bare();
+    else if (s && s.khums !== r.khums) h += '<div class="kznote">' + t("Your entries now give {0}. The saved figure doesn't change unless you save again.", amt(r.khums)) + "</div>";
+    h += '<div class="res">' + tile(fa() ? "سهم امام" : 'Imam\'s share <span class="kzfa" lang="fa">سهم امام</span>', show.withheld ? "–" : amt(show.imam)) + tile(fa() ? "سهم سادات" : 'Sayyids\' share <span class="kzfa" lang="fa">سهم سادات</span>', show.withheld ? "–" : amt(show.sadat)) + tile("Paid", amt(m.paid)) + tile("Still to pay", show.withheld ? "–" : amt(m.left), 1) + "</div>";
     if (m.due > 0) h += '<div class="gbar" style="--gc:var(--sc)" role="img" aria-label="' + t("{0}% paid", dig(Math.round(Math.min(1, m.paid / m.due) * 100))) + '"><span style="width:' + Math.min(100, m.paid / m.due * 100).toFixed(1) + '%"></span></div>';
-    h += '<div class="kzbtns">' + btn("snap", "Save this calculation", "btn pri") + btn("pay", "Record a payment", "btn", ' data-for="khums"') + "</div>";
-    h += details("how", "How this was worked out", '<div class="kzcard"><div class="num">' + (fa() ? "\u2066" : "") + fml(show.formula) + " = " + amt(show.khums) + (fa() ? "\u2069" : "") + "</div><div>" + t(STATUS_LONG[show.status]) + "</div>" + (r.notes || []).map(function (n) { return "<div>" + esc(t(n.text)) + " " + rules(n.rules) + "</div>"; }).join("") + "<div>" + rules(r.rules) + "</div></div>");
-    h += details("who", "Who receives it", th('<div class="kzcard"><div><b>Imam\'s share:</b> it goes to a fully qualified jurist, or is spent as he authorises. Get permission from the office or an authorised representative first.</div><div><b>Sayyids\' share:</b> it goes to a Twelver Shia sayyid in genuine need. No charity qualifies automatically. The app never sends money.</div><div>') + rules(["KH-SPLIT", "KH-SADAT", "KH-INKIND", "KH-DELAY"]) + "</div></div>");
+    h += '<div class="kzbtns">' + (r.withheld ? "" : btn("snap", "Save this calculation", "btn pri")) + btn("pay", "Record a payment", "btn", ' data-for="khums"') + "</div>";
+    if (!show.withheld) h += details("how", "How this was worked out", '<div class="kzcard"><div class="num">' + (fa() ? "\u2066" : "") + fml(show.formula) + " = " + amt(show.khums) + (fa() ? "\u2069" : "") + "</div><div>" + t(STATUS_LONG[show.status]) + "</div>" + (r.notes || []).map(function (n) { return "<div>" + esc(t(n.text)) + " " + rules(n.rules) + "</div>"; }).join("") + "<div>" + rules(s ? s.rules : r.rules, s && (s.marja || J.SISTANI)) + "</div></div>");
+    if (C.ok(["KH-SPLIT", "KH-SADAT"])) h += details("who", "Who receives it", C.id !== J.SISTANI ? '<div class="kzcard"><div>' + esc((fa() && R.get("KH-SPLIT").fx || R.get("KH-SPLIT")).plain) + "</div><div>" + rules(["KH-SPLIT", "KH-SADAT"]) + "</div></div>" : th('<div class="kzcard"><div><b>Imam\'s share:</b> it goes to a fully qualified jurist, or is spent as he authorises. Get permission from the office or an authorised representative first.</div><div><b>Sayyids\' share:</b> it goes to a Twelver Shia sayyid in genuine need. No charity qualifies automatically. The app never sends money.</div><div>') + rules(["KH-SPLIT", "KH-SADAT", "KH-INKIND", "KH-DELAY"]) + "</div></div>");
     return h + "</div></section>";
   }
 
-  var STATE = { liable: ["Counts", "p-warn"], prior: ["Counts, earlier year", "p-warn"], exempt: ["Exempt", "p-ok"], later: ["Not yet", "p-none"], clarify: ["Needs an answer", "p-bad"] };
+  var STATE = { liable: ["Counts", "p-warn"], prior: ["Counts, earlier year", "p-warn"], exempt: ["Exempt", "p-ok"], later: ["Not yet", "p-none"], clarify: ["Needs an answer", "p-bad"], unverified: ["Not verified for your Marja", "p-bad"] };
   function secAssets(m) {
     var k = K(), nwm = nwMonth(m.y.to.slice(0, 7)), fresh = nwm ? app.G().nw[nwm].a.filter(function (x) { return x.n && x.v > 0 && !k.assets.some(function (a) { return a.nw === x.n; }); }) : [];
     var h = sec("assets", "My assets", "دارایی‌ها", "List what you own on your khums date. For each one, the app asks only what it needs to tell whether khums applies.", btn("asset", "+ Add", "btn pri"));
     var tips = { gift: ["a gift or prize", ["gift"], "src"], inherit: ["an inheritance", ["inherit"], "src"], home: ["a home or property", ["home", "property"], "cat"], stock: ["business stock or tools", ["stock", "tools"], "cat"], joint: null }, missing = [];
     Object.keys(tips).forEach(function (g) { var x = tips[g]; if (x && (m.p.has || {})[g] && !m.assets.some(function (a) { return x[1].indexOf(a[x[2]]) >= 0; })) missing.push(t(x[0])); });
-    h += '<div class="card kzcard">';
+    h += (C.module("khums") ? "" : N.bar("khums")) + '<div class="card kzcard">';
     if ((m.p.has || {}).joint) h += th('<div class="kznote">For anything you own with someone else, enter only your share.</div>');
     if (missing.length) h += '<div class="kznote">' + t("You said you have {0}, but it isn't listed yet.", missing.join(t(", "))) + "</div>";
     if (!m.assets.length) h += th('<div class="small">Nothing listed yet. Start with your cash and bank balances.</div>');
     else h += "<div>" + m.full.items.map(function (i, n) { var a = m.assets[n], s = STATE[i.state];
-      return '<div class="kzrow"><span class="t">' + esc(i.name || t(CAT[a.cat] || "Unnamed")) + '</span><span class="v num">' + (i.value == null ? esc(a.value + " " + a.cur) : amt(i.value)) + '</span><span class="w">' + (a.nw ? (a.gone ? t("No longer in Net worth, so it counts as zero.") : t("From Net worth, {0}.", monthName(a.nwMonth))) + " " : "") + (a.cur && i.value != null ? esc(t("{0} at your rate.", ltr(app.nf.format(a.value) + " " + a.cur)) + " ") : "") + M.valNote(a) + esc(t(i.why)) + (i.needs.length ? ' <b style="color:var(--ink)">' + esc(i.needs.map(one).join(" ")) + "</b>" : "") + "</span>" +
-        '<span class="b"><span class="pill ' + s[1] + '">' + t(s[0]) + (i.base ? " " + amt(i.base) : "") + "</span>" + (i.status === "consult" || (i.status === "conditional" && i.state !== "clarify" && i.state !== "later") ? pill(i.status) : "") + btn("asset", i.state === "clarify" ? "Answer" : "Edit", "sbtn", idA(a.id)) + rules(i.rules) + "</span></div>"; }).join("") + "</div>";
+      return '<div class="kzrow"><span class="t">' + esc(i.name || t(CAT[a.cat] || "Unnamed")) + '</span><span class="v num">' + (i.value == null ? esc(a.value + " " + a.cur) : amt(i.value)) + '</span><span class="w">' + (a.nw ? (a.gone ? t("No longer in Net worth, so it counts as zero.") : t("From Net worth, {0}.", monthName(a.nwMonth))) + " " : "") + (a.cur && i.value != null ? esc(t("{0} at your rate.", ltr(app.nf.format(a.value) + " " + a.cur)) + " ") : "") + M.valNote(a) + (i.withheld && !C.module("khums") ? "" : esc(t(i.why))) + (i.needs.length ? ' <b style="color:var(--ink)">' + esc(i.needs.map(one).join(" ")) + "</b>" : "") + "</span>" +
+        '<span class="b"><span class="pill ' + s[1] + '">' + t(s[0]) + (i.base ? " " + amt(i.base) : "") + "</span>" + (i.status === "consult" || (i.status === "conditional" && i.state !== "unverified" && i.state !== "clarify" && i.state !== "later") ? pill(i.status) : "") + btn("asset", i.state === "clarify" ? "Answer" : "Edit", "sbtn", idA(a.id)) + rules(i.rules) + "</span></div>"; }).join("") + "</div>";
     if (fresh.length) h += '<div class="kzbtns">' + btn("nwadd", t(fresh.length === 1 ? "Bring in {0} item from Net worth" : "Bring in {0} items from Net worth", dig(fresh.length))) + "</div>";
     h += "</div>";
     // debts, shared with Goals
-    h += th('<div class="card kzcard"><h3>Debts</h3><div class="small">Read from the debt planner in Goals. A debt only reduces khums if it was for living or business costs and the timing fits.</div>');
+    h += th('<div class="card kzcard"><h3>Debts</h3><div class="small">Read from the debt planner in Goals.' + (C.ok(["KH-DEBT"]) ? " A debt only reduces khums if it was for living or business costs and the timing fits." : "") + "</div>");
     if (!m.debts.length) h += th('<div class="small">No debts in Goals.</div>');
     else h += "<div>" + m.full.deductions.filter(function (d, i) { return i < m.debts.length; }).map(function (d, i) { var b = m.debts[i];
       return '<div class="kzrow"><span class="t">' + esc(d.name) + '</span><span class="v num">' + amt(+b.bal) + '</span><span class="w">' + esc(t(d.why)) + '</span><span class="b"><span class="pill ' + (d.used ? "p-ok" : "p-none") + '">' + (d.used ? t("Deducted {0}", amt(d.used)) : t("Not deducted")) + "</span>" + btn("debt", d.open ? "Answer" : "Edit", "sbtn", idA(b.id)) + "</span></div>"; }).join("") + "</div>";
@@ -203,7 +208,7 @@ window.HK_KZ = function (app) {
     f.ask.forEach(function (k) { h += '<div class="kznote warn">' + t("Your khums year changes during {0}. How much of that month's income came on or after your khums date?", monthName(k)) + " " + btn("split", "Answer", "sbtn", ' data-id="' + k + '"') + "</div>"; });
     if (m.assets.length) { var mine = E.num(m.full.items.reduce(function (a, i, n) { return ["income", "gift"].indexOf(m.assets[n].src) >= 0 && ["save", "trade", "invest", "work", "lent"].indexOf(m.assets[n].use) >= 0 && i.value ? a + E.dec(i.value) : a; }, 0n));
       h += '<div class="small">' + t("Check: your records suggest about {0} should be left from this year. You have listed {1} of this year's money and investments. A big gap usually means something is missing on one side.", amt(m.est.base), amt(mine)) + "</div>"; }
-    h += details("cats", "What counts as a living cost", th('<div class="small">A cost counts only if it fits your normal standard of living, isn\'t wasteful, and was used this year.</div><div class="kzcats">') + app.cats().map(function (c) { var is = treat(c); return "<label><span>" + esc(c) + '</span><select data-cat="' + esc(c) + '">' + [["l", "Living cost"], ["s", "Savings, still mine"], ["x", "Not a living cost"]].map(function (o) { return '<option value="' + o[0] + '"' + (is === o[0] ? " selected" : "") + ">" + t(o[1]) + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>");
+    h += details("cats", "What counts as a living cost", th('<div class="small">' + (C.ok(["KH-LIVING"]) ? "A cost counts only if it fits your normal standard of living, isn\'t wasteful, and was used this year." : "") + '</div><div class="kzcats">') + app.cats().map(function (c) { var is = treat(c); return "<label><span>" + esc(c) + '</span><select data-cat="' + esc(c) + '">' + [["l", "Living cost"], ["s", "Savings, still mine"], ["x", "Not a living cost"]].map(function (o) { return '<option value="' + o[0] + '"' + (is === o[0] ? " selected" : "") + ">" + t(o[1]) + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>");
     h += '<div class="kzbtns">' + btn("notliable", m.extra.notLiable ? t("Income khums doesn't apply to: {0}", amt(m.extra.notLiable)) : "Some of this income isn't liable") + "</div><div>" + rules(["KH-INCOME", "KH-LIVING", "KH-EXCESS", "KH-WORKCOST", "KH-LEFTOVER", "KH-EXEMPT"]) + "</div>";
     return h + "</div></section>";
   }
@@ -214,37 +219,39 @@ window.HK_KZ = function (app) {
     if (!k.past.length) h += '<div class="small">' + t(m.p.paidBefore === "no" ? "You said you haven't paid khums before. Add each year you know about, and list the ones you're unsure of." : "Nothing here.") + "</div>";
     else {
       h += '<div class="res">' + tile("Known amounts", amt(m.past.known)) + tile("Paid", amt(m.pastPaid)) + tile("Still to pay", amt(m.pastLeft), 1) + tile("Years to settle", m.past.uncertain) + "</div><div>" + k.past.map(function (p) { var sure = p.sure === "yes";
-        return '<div class="kzrow"><span class="t">' + esc(p.label) + '</span><span class="v num">' + (sure ? amt(+p.amt || 0) : t("Unknown")) + '</span><span class="w">' + (sure ? "" : t("Not added up. Doubtful amounts are settled with the office or a representative (musalaha, مصالحه).") + " ") + esc(p.note || "") + '</span><span class="b">' + pill(sure ? "conditional" : "consult") + btn("past", "Edit", "sbtn", idA(p.id)) + "</span></div>"; }).join("") + "</div>" +
+        return '<div class="kzrow"><span class="t">' + esc(p.label) + '</span><span class="v num">' + (sure ? amt(+p.amt || 0) : t("Unknown")) + '</span><span class="w">' + (sure ? "" : t(C.ok(["KH-PAST-DOUBT"]) ? "Not added up. Doubtful amounts are settled with the office or a representative (musalaha, مصالحه)." : "Not added up. Ask the office of your Marja.") + " ") + esc(p.note || "") + '</span><span class="b">' + pill(sure ? "conditional" : "consult") + btn("past", "Edit", "sbtn", idA(p.id)) + "</span></div>"; }).join("") + "</div>" +
         '<div class="kzbtns">' + btn("pay", "Record a payment", "btn", ' data-for="past"') + "</div>";
     }
-    return h + th('<div class="small">Paying in instalments needs an arrangement with the office or an authorised representative.</div><div>') + rules(["KH-PAST", "KH-PAST-DOUBT", "KH-SETTLE", "KH-DELAY"]) + "</div></div></section>";
+    return h + th('<div class="small">' + (C.ok(["KH-DELAY"]) ? "Paying in instalments needs an arrangement with the office or an authorised representative." : "") + "</div><div>") + rules(["KH-PAST", "KH-PAST-DOUBT", "KH-SETTLE", "KH-DELAY"]) + "</div></div></section>";
   }
 
   function giveText(r) { var g = r.give && dig(t(r.give)); return g && r.money != null ? t("{0}, worth {1}", g, amt(r.money)) : r.money != null ? amt(r.money) : g; }
   function secZakat(m) {
-    var h = sec("zakat", "My zakat", "زکات مال", "Separate from khums, with its own list of things it applies to.", btn("zakat", "+ Add", "btn pri"));
-    h += th('<div class="card kzcard"><div class="kznote">Zakat does not apply to ordinary cash, bank balances or salary savings in any currency. Those come under khums.</div>');
+    var h = sec("zakat", "My zakat", "زکات مال", "Separate from khums, with its own list of things it applies to.", C.module("zakat") ? btn("zakat", "+ Add", "btn pri") : "");
+    if (!C.module("zakat")) { h += N.bar("zakat"); if (!m.zakat.length) return h + "</section>"; }
+    h += '<div class="card kzcard">' + (C.ok(["ZK-ITEMS"]) ? th('<div class="kznote">Zakat does not apply to ordinary cash, bank balances or salary savings in any currency. Those come under khums.</div>') : "");
     var hasMap = { crops: ["crops", ["wheat", "barley", "dates", "raisins"]], coins: ["gold or silver coins", ["gold", "silver"]], animals: ["livestock", ["camel", "cow", "sheep"]], stock: ["business stock", ["trade"]] }, miss = [];
     Object.keys(hasMap).forEach(function (g) { if ((m.p.has || {})[g] && !m.zakat.some(function (z) { return hasMap[g][1].indexOf(z.item.kind) >= 0; })) miss.push(t(hasMap[g][0])); });
     if (miss.length) h += '<div class="kznote">' + t(miss.length > 1 ? "You said you have {0}. Add each one to check." : "You said you have {0}. Add it to check.", miss.join(t(", "))) + "</div>";
     if (!m.zakat.length) h += th('<div class="small">Add crops, gold or silver coins, livestock or trade goods to check them.</div>');
     else h += "<div>" + m.zakat.map(function (x) { var r = x.res, i = x.item;
-      return '<div class="kzrow"><span class="t">' + kind(i.kind) + (i.name ? " · " + esc(i.name) : "") + '</span><span class="v">' + (r.due ? t("Due") : r.open ? "–" : t("Nothing due")) + '</span><span class="w">' + (r.due ? '<b style="color:var(--ink)">' + t("Give {0}.", esc(giveText(r))) + "</b> " : "") + esc(t(r.why)) + (r.formula ? " <span class=\"num\">" + fml(r.formula) + ".</span>" : "") + (r.needs.length ? ' <b style="color:var(--ink)">' + esc(r.needs.map(one).join(" ")) + "</b>" : "") + '</span><span class="b">' + (i.kind === "trade" ? th('<span class="pill p-warn">Obligatory precaution</span>') : "") + pill(r.status) + btn("zakat", r.open ? "Answer" : "Edit", "sbtn", idA(i.id)) + rules(r.rules) + "</span></div>"; }).join("") + '</div><div class="kzbtns">' + btn("pay", "Record a payment", "btn", ' data-for="zakat"') + "</div>";
+      return '<div class="kzrow"><span class="t">' + kind(i.kind) + (i.name ? " · " + esc(i.name) : "") + '</span><span class="v">' + (M.newer("zakat", i) ? t("Replaced") : r.due ? t("Due") : r.open ? "–" : t("Nothing due")) + '</span><span class="w">' + (r.due ? '<b style="color:var(--ink)">' + t("Give {0}.", esc(giveText(r))) + "</b> " : "") + esc(t(r.why)) + (r.formula ? " <span class=\"num\">" + fml(r.formula) + ".</span>" : "") + (r.needs.length ? ' <b style="color:var(--ink)">' + esc(r.needs.map(one).join(" ")) + "</b>" : "") + '</span><span class="b">' + (i.kind === "trade" && !r.withheld && (R.get("ZK-TRADE") || {}).cls === "wajib" ? th('<span class="pill p-warn">Obligatory precaution</span>') : "") + pill(r.status) + (x.held ? N.savedBy(x.held.m) + M.again("zakat", i) : r.withheld ? "" : btn("zakat", r.open ? "Answer" : "Edit", "sbtn", idA(i.id))) + rules(r.rules, x.held && x.held.m) + "</span></div>"; }).join("") + '</div><div class="kzbtns">' + btn("pay", "Record a payment", "btn", ' data-for="zakat"') + "</div>";
     return h + "<div>" + rules(["ZK-ITEMS", "ZK-YEAR", "ZK-OWNER"]) + "</div></div></section>";
   }
 
   function secFitra(m) {
-    var f = m.fitra, k = K(), eid = app.nextHijri(10, 1), started = Object.keys(k.fitra).length, h = sec("fitra", "Zakat al-Fitra", "زکات فطره", "Paid at the end of Ramadan for yourself and everyone you support.", started ? btn("fitra", "✎ Edit", "secb") : "");
+    var f = m.fitra, k = K(), eid = app.nextHijri(10, 1), started = Object.keys(k.fitra).length, h = sec("fitra", "Zakat al-Fitra", "زکات فطره", "Paid at the end of Ramadan for yourself and everyone you support.", started && !m.fitraHeld && C.module("fitra") ? btn("fitra", "✎ Edit", "secb") : "");
+    if (!C.module("fitra") && !m.fitraHeld) return h + N.bar("fitra") + "</section>";
     h += '<div class="card kzcard">';
     if (!started) h += th('<div class="small">Work out how much food, or its price where you live.</div><div class="kzbtns">') + btn("fitra", "Work it out", "btn pri") + "</div>";
     else {
       var y = fitraYear(app.today()), paid = E.paid(k.pay, function (x) { return x.for === "fitra" && x.year === y; });
-      h += '<div class="res">' + tile("People", f.people || 0) + tile("Food", f.due ? t("about {0} kg", dig(f.kg)) : "–") + tile("Price of that food", f.money != null ? amt(f.money) : "–", 1) + tile(t("Paid for {0}", dig(y)), amt(paid)) + "</div><div>" + pill(f.status) + " " + esc(t(f.why)) + (f.needs.length ? " <b>" + esc(f.needs.map(one).join(" ")) + "</b>" : "") + "</div>";
+      h += '<div class="res">' + tile("People", f.people || 0) + tile("Food", f.due ? t("about {0} kg", dig(f.kg)) : "–") + tile("Price of that food", f.money != null ? amt(f.money) : "–", 1) + tile(t("Paid for {0}", dig(y)), amt(paid)) + "</div><div>" + pill(f.status) + " " + esc(t(f.why)) + (f.needs.length ? " <b>" + esc(f.needs.map(one).join(" ")) + "</b>" : "") + "</div>" + (m.fitraHeld ? N.savedBy(m.fitraHeld.m) + (C.module("fitra") ? '<div class="kzbtns">' + btn("fitraagain", "Work it out again with my current Marja") + "</div>" : "") : "");
       if (f.due && f.money == null) h += th('<div class="small">Add the price per kilo in your town to see the amount in money.</div>');
       if (f.due) h += '<div class="kzbtns">' + btn("pay", "Record a payment", "btn", ' data-for="fitra"') + "</div>";
     }
     if (eid) h += '<div class="small">' + t("Next Eid al-Fitr: about {0}. It can differ by a day from the moon sighting.", day(eid)) + "</div>";
-    h += th('<div class="small">Pay or set it aside before the Eid prayer if you pray it (obligatory precaution). Otherwise pay by noon on Eid day. Paying before Ramadan isn\'t valid.</div>');
+    if (C.id === J.SISTANI) h += th('<div class="small">Pay or set it aside before the Eid prayer if you pray it (obligatory precaution). Otherwise pay by noon on Eid day. Paying before Ramadan isn\'t valid.</div>');
     return h + "<div>" + rules(["FT-WHO", "FT-FOOD", "FT-GUEST", "FT-TIME", "FT-SAYYID", "FT-MOVE"]) + "</div></div></section>";
   }
 
@@ -254,33 +261,33 @@ window.HK_KZ = function (app) {
     var l = k.pay.filter(function (p) { return !p.voids; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
     var h = sec("pay", "Payments", "پرداخت‌ها", "A record of what you paid. Payments can't be edited or deleted, only cancelled, so the history stays complete.", btn("pay", "+ Record", "btn pri"));
     h += '<div class="card kzcard">' + (l.length ? "<div>" + l.map(function (p) { var c = gone[p.id];
-      return '<div class="kzrow' + (c ? " void" : "") + '"><span class="t">' + esc(payFor(p)) + '</span><span class="v num">' + (+p.amt ? amt(+p.amt) : M.countText(p, p.unit) || amt(0)) + '</span><span class="w">' + day(p.date) + (+p.amt && M.countText(p, p.unit) ? " · " + M.countText(p, p.unit) : "") + (p.to ? " · " + t("to {0}", esc(p.to)) : "") + (p.auth === "yes" ? " · " + t("with permission") : "") + (p.log && !c ? " · " + t("logged as an expense") : "") + (p.note ? " · " + esc(p.note) : "") + (c ? " · " + t("Cancelled on {0}", day(c.date)) + (c.note ? ": " + esc(c.note) : "") : "") + "</span>" + (c ? "" : '<span class="b">' + btn("void", "Cancel this payment", "sbtn", idA(p.id)) + "</span>") + "</div>"; }).join("") + "</div>" : th('<div class="small">No payments recorded yet.</div>'));
+      return '<div class="kzrow' + (c ? " void" : "") + '"><span class="t">' + esc(payFor(p)) + '</span><span class="v num">' + (+p.amt ? amt(+p.amt) : M.countText(p, p.unit) || amt(0)) + '</span><span class="w">' + day(p.date) + (+p.amt && M.countText(p, p.unit) ? " · " + M.countText(p, p.unit) : "") + (p.to ? " · " + t("to {0}", esc(p.to)) : "") + (p.auth === "yes" ? " · " + t("with permission") : "") + (p.log && !c ? " · " + t("logged as an expense") : "") + (p.note ? " · " + esc(p.note) : "") + (c ? " · " + t("Cancelled on {0}", day(c.date)) + (c.note ? ": " + esc(c.note) : "") : "") + "</span>" + (c ? "" : '<span class="b">' + (p.for === "sadaqa" ? "" : N.chip(p.marja)) + btn("void", "Cancel this payment", "sbtn", idA(p.id)) + "</span>") + "</div>"; }).join("") + "</div>" : th('<div class="small">No payments recorded yet.</div>'));
     return h + "</div></section>";
   }
 
   function reportRows(m) {
-    var f = m.full, st = function (s) { return f.items.filter(function (i) { return i.state === s; }); }, val = function (l) { return E.num(l.reduce(function (a, i) { return a + E.dec(i.value || 0); }, 0n)); }, r = m.snap || m.res;
+    var f = m.full, st = function (s) { return f.items.filter(function (i) { return i.state === s; }); }, val = function (l) { return E.num(l.reduce(function (a, i) { return a + E.dec(i.value || 0); }, 0n)); }, r = m.snap || m.res, nv = t("Not verified for your Marja"), hide = function (v) { return r.withheld ? nv : v; }, by = function (x) { return N.suffix(x); };
     var zp = E.paid(K().pay, function (x) { return x.for === "zakat"; });
     var low = function (x) { var w = t((STATUS[x] || STATUS.conditional)[0]); return w.toLowerCase(); };
-    return [["Income", amt(m.flow.income)], ["Living costs", amt(m.flow.l)], ["Income left over", amt(m.est.base)], ["Assets that count for khums", amt(E.plusN(f.pool, f.prior))], ["Assets that are exempt", amt(val(st("exempt")))], ["Assets that need an answer or aren't due yet", dig(st("clarify").length + st("later").length)], ["Debts and other deductions", amt(f.deducted)],
-      [t("Khums ({0})", low(r.status)), amt(r.khums)], ["Imam's share", amt(r.imam)], ["Sayyids' share", amt(r.sadat)]]
-      .concat(m.zakat.filter(function (z) { return z.res.due; }).map(function (z) { return [t("Zakat: {0} ({1})", kind(z.item.kind), low(z.res.status)), giveText(z.res)]; }))
-      .concat(m.fitra.due ? [["Zakat al-Fitra", giveText(m.fitra)]] : [])
+    return [["Income", amt(m.flow.income)], ["Living costs", amt(m.flow.l)], ["Income left over", m.est.withheld ? nv : amt(m.est.base)], ["Assets that count for khums", f.withheld ? nv : amt(E.plusN(f.pool, f.prior))], ["Assets that are exempt", f.withheld ? nv : amt(val(st("exempt")))], ["Assets that need an answer or aren't due yet", dig(st("clarify").length + st("later").length)], ["Debts and other deductions", amt(f.deducted)],
+      [t("Khums ({0})", low(r.status)) + by(m.snap && (m.snap.marja || J.SISTANI)), hide(amt(r.khums))], ["Imam's share", hide(amt(r.imam))], ["Sayyids' share", hide(amt(r.sadat))]]
+      .concat(m.zakat.filter(function (z) { return z.res.due; }).map(function (z) { return [t("Zakat: {0} ({1})", kind(z.item.kind), low(z.res.status)) + by(z.held && z.held.m), giveText(z.res)]; }))
+      .concat(m.fitra.due ? [[t("Zakat al-Fitra") + by(m.fitraHeld && m.fitraHeld.m), giveText(m.fitra)]] : [])
       .concat(M.reportRows(now0(m)))
-      .concat([["Khums paid for this year", amt(m.paid)], ["Zakat paid, all time", amt(zp)], ["Khums still to pay for this year", amt(m.left)], ["Known khums still to pay from earlier years", amt(m.pastLeft)], ["Earlier years still to settle with the office", dig(m.past.uncertain)]]).map(function (x) { return [t(x[0]), x[1]]; });
+      .concat([["Khums paid for this year", amt(m.paid)], ["Zakat paid, all time", amt(zp)], ["Khums still to pay for this year", hide(amt(m.left))], ["Known khums still to pay from earlier years", amt(m.pastLeft)], ["Earlier years still to settle with the office", dig(m.past.uncertain)]]).map(function (x) { return [t(x[0]), x[1]]; });
   }
   function secReport(m) {
     var k = K(), h = sec("report", "Yearly report", "گزارش سالانه", range(m.y));
-    h += '<div class="card kzcard"><table class="kztab"><tbody>' + reportRows(m).map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="num">' + esc(r[1]) + "</td></tr>"; }).join("") + '</tbody></table><div class="kzbtns">' + btn("print", "Print or save as PDF") + btn("csv", "Download for Excel") + '</div><div class="small" id="kzcsvmsg" role="status"></div></div>' + M.yearsCard();
-    if (k.snaps.length) h += '<div class="card kzcard"><h3>' + t("Saved calculations") + "</h3><div>" + k.snaps.slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).map(function (s) { return '<div class="kzrow"><span class="t">' + (E.okDate(s.from) ? range(s) : t("Saved figure")) + '</span><span class="v num">' + amt(s.khums) + '</span><span class="w">' + t("Saved {0}", day(String(s.at).slice(0, 10))) + " · " + fml(s.formula) + " · " + t("rulings version {0}", ltr(esc(s.rulesVersion))) + '</span><span class="b">' + pill(s.status) + btn("snapview", "See details", "sbtn", idA(s.id)) + "</span></div>"; }).join("") + "</div></div>";
+    h += '<div class="card kzcard">' + N.basis() + '<table class="kztab"><tbody>' + reportRows(m).map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="num">' + esc(r[1]) + "</td></tr>"; }).join("") + '</tbody></table><div class="kzbtns">' + btn("print", "Print or save as PDF") + btn("csv", "Download for Excel") + '</div><div class="small" id="kzcsvmsg" role="status"></div></div>' + M.yearsCard();
+    if (k.snaps.length) h += '<div class="card kzcard"><h3>' + t("Saved calculations") + "</h3><div>" + k.snaps.slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).map(function (s) { return '<div class="kzrow"><span class="t">' + (E.okDate(s.from) ? range(s) : t("Saved figure")) + '</span><span class="v num">' + amt(s.khums) + '</span><span class="w">' + t("Saved {0}", day(String(s.at).slice(0, 10))) + " · " + fml(s.formula) + " · " + t("rulings version {0}", ltr(esc(String(s.rulesVersion).slice(0, 10)))) + '</span><span class="b">' + N.chip(s.marja) + pill(s.status) + btn("snapview", "See details", "sbtn", idA(s.id)) + "</span></div>"; }).join("") + "</div></div>";
     return h + "</section>";
   }
 
   function secRules() {
     var G = [["year", "Khums year"], ["income", "Income"], ["expenses", "Living costs"], ["assets", "Assets and business"], ["debts", "Debts and losses"], ["past", "Earlier years and late payment"], ["paying", "Who receives khums"], ["zakat", "Zakat"], ["fitra", "Zakat al-Fitra"], ["kaf", "Kaffarah"], ["fid", "Fidya"], ["radd", "Radd al-Mazalim"], ["nadhr", "Vows and oaths"], ["sadaqa", "Recommended charity"]];
-    return sec("rules", "Rulings used here", "احکام", "Short summaries in our own words, each linked to its page on sistani.org. This is information, not a fatwa. For your own case, ask the office or an authorised representative.") +
-      '<div class="card kzcard">' + G.map(function (g) { var l = R.LIST.filter(function (r) { return r.subject === g[0]; }); return details("r-" + g[0], t(g[1]) + " (" + dig(l.length) + ")", l.map(function (r) { return '<div class="kzrule">' + ruleHtml(r) + "</div>"; }).join("")); }).join("") + "</div>" +
-      '<div class="card kzcard">' + details("open", t("Questions still open ({0})", dig(R.OPEN.length)), R.OPEN.map(function (o) { var f = fa() && L.OPEN[o.id], q = { title: f ? f[0] : o.title, text: f ? f[1] : o.text, rule: o.rule }; return '<div class="kzrule"><b>' + esc(q.title) + "</b><div>" + esc(q.text) + "</div>" + (q.rule ? "<div>" + rules([q.rule]) + "</div>" : "") + "</div>"; }).join("")) + (fa() ? details("terms", t("Persian wording to check ({0})", dig(L.REVIEW.length)), "<ul>" + L.REVIEW.map(function (x) { return "<li><b>" + esc(x[0]) + "</b> (<bdi>" + esc(x[1]) + "</bdi>): " + esc(x[2]) + "</li>"; }).join("") + "</ul>") : "") + "</div></section>";
+    return sec("rules", "Rulings used here", "احکام", "Short summaries in our own words, each linked to its official source. This is information, not a fatwa. For your own case, ask the office or an authorised representative.") +
+      N.rulesTop() + (!R.LIST.length ? "" : '<div class="card kzcard">' + G.map(function (g) { var l = R.LIST.filter(function (r) { return r.subject === g[0]; }); return !l.length ? "" : details("r-" + g[0], t(g[1]) + " (" + dig(l.length) + ")", l.map(function (r) { return '<div class="kzrule">' + ruleHtml(r) + "</div>"; }).join("")); }).join("") + "</div>") +
+      (!R.OPEN.length ? "</section>" : '<div class="card kzcard">' + details("open", t("Questions still open ({0})", dig(R.OPEN.length)), R.OPEN.map(function (o) { var f = fa() && L.OPEN[o.id], q = { title: f ? f[0] : o.title, text: f ? f[1] : o.text, rule: o.rule }; return '<div class="kzrule"><b>' + esc(q.title) + "</b><div>" + esc(q.text) + "</div>" + (q.rule ? "<div>" + rules([q.rule]) + "</div>" : "") + "</div>"; }).join("")) + (fa() ? details("terms", t("Persian wording to check ({0})", dig(L.REVIEW.length)), "<ul>" + L.REVIEW.map(function (x) { return "<li><b>" + esc(x[0]) + "</b> (<bdi>" + esc(x[1]) + "</bdi>): " + esc(x[2]) + "</li>"; }).join("") + "</ul>") : "") + "</div></section>");
   }
 
   // Direction, language and the few texts that live in index.html.
@@ -293,8 +300,8 @@ window.HK_KZ = function (app) {
     var b = $("kzbody"); if (!b) return; applyLang();
     var ae = document.activeElement, fc = ae && b.contains(ae) && ae.dataset ? ae.dataset.cat : null, m = model();
     b.innerHTML = (syncOk ? "" : th('<div class="kznote bad" style="margin-bottom:4px">This tab is saved on this device only. The database needs a one-time update before it can sync: see “Create the tables” in the setup notes.</div>')) +
-      M.overview(now0(m)) + secYear(m) + secKhums(m) + secAssets(m) + M.prices() + secSpend(m) + secPast(m) + secZakat(m) + secFitra(m) + M.kaf() + M.fid() + M.radd() + M.nadhr() + M.sadaqa() + secPay() + secReport(m) + secRules();
-    M.auto();
+      N.sec() + M.overview(now0(m)) + secYear(m) + secKhums(m) + secAssets(m) + M.prices() + secSpend(m) + secPast(m) + secZakat(m) + secFitra(m) + M.kaf() + M.fid() + M.radd() + M.nadhr() + M.sadaqa() + secPay() + secReport(m) + secRules();
+    M.auto(); N.load();
     if (fc) { var s = [].find.call(b.querySelectorAll("select[data-cat]"), function (x) { return x.dataset.cat === fc; }); if (s) s.focus({ preventScroll: true }); }
   }
 
@@ -337,12 +344,11 @@ window.HK_KZ = function (app) {
     setup: function () {
       openForm({ title: "About you", d: JSON.parse(JSON.stringify(K().profile)), fields: function (d) {
         var w = d.job && d.job !== "none";
-        return [F("follows", "sel", "Do you follow Ayatollah al-Sistani?", { opts: YN }),
-          F("job", "sel", "Do you have work that covers your living costs?", { opts: [["work", "Yes, I'm employed"], ["own", "Yes, my own business or trade"], ["none", "No (student, homemaker, supported by others…)"]] }),
+        return [F("job", "sel", "Do you have work that covers your living costs?", { opts: [["work", "Yes, I'm employed"], ["own", "Yes, my own business or trade"], ["none", "No (student, homemaker, supported by others…)"]] }),
           w && F("knows", "sel", "Do you know your khums date?", { opts: [["have", "Yes, I already have one"], ["start", "No, but I know when I started working"], ["no", "No, I don't know either"]] }),
           w && d.knows === "have" && F("start", "date", "The first day of a khums year you have used", { hint: "Any past year works. Later years follow from it." }),
-          w && d.knows === "start" && F("start", "date", "First day you started working or trading", { hint: "Your khums year begins on this day, not on your first payday." }),
-          w && d.knows === "no" && note("Settle with the office or an authorised representative. The day you settle becomes your khums date, and you can enter it here afterwards.", "warn"),
+          w && d.knows === "start" && F("start", "date", "First day you started working or trading", C.id === J.SISTANI ? { hint: "Your khums year begins on this day, not on your first payday." } : {}),
+          w && d.knows === "no" && C.ok(["KH-YEAR-UNKNOWN"]) && note("Settle with the office or an authorised representative. The day you settle becomes your khums date, and you can enter it here afterwards.", "warn"),
           w && d.knows && d.knows !== "no" && F("cal", "sel", "Count years by", { opts: opts(CAL), none: "Gregorian (default)" }),
           F("paidBefore", "sel", "Have you paid khums before?", { opts: [["yes", "Yes, every year"], ["some", "Some years"], ["no", "No"]] }),
           F("has", "chks", "Which of these apply to you?", { opts: [["gift", "I received a gift or prize this year"], ["inherit", "I received an inheritance"], ["home", "I own a home or property"], ["stock", "I have business stock or tools"], ["coins", "I own gold or silver coins"], ["crops", "I grow wheat, barley, dates or grapes"], ["animals", "I own camels, cattle, sheep or goats"], ["joint", "I own something jointly"]] }),
@@ -352,6 +358,7 @@ window.HK_KZ = function (app) {
         if (!d.job) return "Answer the question about work.";
         if (d.job !== "none" && !d.knows) return "Tell us whether you know your khums date.";
         if (d.job !== "none" && d.knows !== "no") { if (!d.start) return "Enter the date."; if (d.start > app.today()) return "The date can't be in the future."; }
+        if (K().profile.follows) d.follows = K().profile.follows; // the old question, kept as it was answered
         K().profile = d; yearShift = 0;
       } });
     },
@@ -396,7 +403,7 @@ window.HK_KZ = function (app) {
       openForm({ title: esc(b.name || t("Debt")), raw: true, d: { kind: c.kind, used: c.used }, fields: function (d) { return [
         F("kind", "sel", "What was this debt for?", { opts: [["year", "Living or business costs of this same khums year"], ["lasting", "A home, car or similar need I still use"], ["no", "Something else, or an earlier year's costs"]] }),
         d.kind === "lasting" && F("used", "amt", "Already set off against khums in earlier years", { ph: "0.00 if none" }),
-        note("The cost must have come up after you started working. Without a job, the income must already have been yours when the cost came up.")]; }, save: function (d) { K().debts[id] = d; } });
+        C.ok(["KH-DEBT"]) && note("The cost must have come up after you started working. Without a job, the income must already have been yours when the cost came up.")]; }, save: function (d) { K().debts[id] = d; } });
     },
     extra: function () { var y = span(), e = K().years[y.key] || {};
       openForm({ title: "Other deductions", d: { replaced: e.replaced, loss: e.loss }, fields: function () { return [F("replaced", "amt", "Settled money you spent on living costs this year", { hint: "Not for lasting things you still use, like furniture." }), F("loss", "amt", "Business capital lost this year", { hint: "Only in the same line of business as the profit." })]; },
@@ -419,11 +426,11 @@ window.HK_KZ = function (app) {
         var k = d.kind, crop = E.CROPS.indexOf(k) >= 0, coin = k === "gold" || k === "silver", an = k === "camel" || k === "cow" || k === "sheep";
         var stock = E.num(assets(span()).filter(function (a) { return a.cat === "stock" && !a.cur; }).reduce(function (s, a) { return s + E.dec(a.value); }, 0n));
         return [F("kind", "sel", "What is it?", { raw: true, opts: Object.keys(KIND).map(function (x) { return [x, kind(x)]; }) }), k && F("name", "text", "Name", { ph: "Optional, e.g. North field" })].concat(
-          crop ? [F("kg", "num", "Total harvest, dried weight in kg", { hint: "Before taking off any costs or seed." }), F("harvest", "date", "Harvest date"), F("water", "sel", "How was it watered?", { opts: [["natural", "Rain, river, canal or ground moisture"], ["pumped", "Pump, bucket or similar"], ["both", "People would say both"]] }), F("owned", "sel", "Was it yours when the crop became ready?", { opts: YN }), F("tax", "num", "Kg taken by the government as tax in kind", { ph: "0 if none" }), F("price", "amt", "Price per kg", { ph: "Optional" })] :
+          crop ? [F("kg", "num", "Total harvest, dried weight in kg", { hint: "Before taking off any costs or seed." }), F("harvest", "date", "Harvest date"), F("water", "sel", "How was it watered?", { opts: [["natural", "Rain, river, canal or ground moisture"], ["pumped", "Pump, bucket or similar"], ["both", "People would say both"]] }), F("owned", "sel", "Was it yours when the crop became ready?", { opts: YN }), E.method("ZK-CROP-COST") === "deduct" ? F("costs", "num", "Growing costs, as kg of this crop", { hint: "Seed, water, labour and so on, divided by the price of a kg." }) : F("tax", "num", "Kg taken by the government as tax in kind", { ph: "0 if none" }), F("price", "amt", "Price per kg", { ph: "Optional" })] :
           coin ? [F("coin", "sel", "Is it minted coins?", { opts: [["yes", "Yes, coins"], ["no", "No, jewellery, bars or other"]] }), d.coin === "yes" && F("money", "sel", "Do people use these coins as everyday money?", { opts: YN, hint: "Collector and investment coins usually aren't." }), d.coin === "yes" && d.money === "yes" && F("grams", "num", "Total weight in grams"), d.coin === "yes" && d.money === "yes" && F("worn", "sel", "Are they worn as ornaments?", { opts: YN }), d.coin === "yes" && d.money === "yes" && F("year", "sel", "Did you hold at least the minimum for 11 full lunar months?", { opts: YN }), d.coin === "yes" && d.money === "yes" && F("owner", "sel", "Were you adult, sane and free to use them all that time?", { opts: YN }), d.coin === "yes" && d.money === "yes" && F("price", "amt", "Price per gram", { ph: "Optional" })] :
           an ? [F("count", "num", "How many do you own?", { hint: "Your share only. Count animals kept in different places together." }), F("graze", "sel", "How do they feed?", { opts: [["wild", "Natural pasture all year"], ["rented", "Unplanted pasture I bought or rented"], ["fed", "Fodder or planted crops for part of the year"]] }), d.graze !== "fed" && F("work", "sel", "Do they work?", { opts: [["no", "No"], ["light", "A little"], ["heavy", "A lot"]] }), d.graze !== "fed" && F("year", "sel", "Have you owned them for 11 full lunar months?", { opts: YN }), d.graze !== "fed" && F("owner", "sel", "Could you use them freely all year?", { opts: YN })] :
-          k === "trade" ? [note("Zakat on trade goods is an obligatory precaution, not a settled ruling."), F("value", "amt", "Today's value", { hint: stock > 0 ? t("Business stock on your assets list: {0}", amt(stock)) : "" }), F("cost", "amt", "What they cost you"), F("bought", "sel", "Did you buy them, or get them in an exchange?", { opts: YN }), F("intent", "sel", "Did you mean to sell them for profit all year?", { opts: YN }), F("year", "sel", "Have 12 full lunar months passed since you decided to trade in them?", { opts: YN }), F("held", "sel", "Could they be sold for at least their cost all year?", { opts: YN }), F("owner", "sel", "Were you adult, sane and free to use them all year?", { opts: YN }), F("gold", "amt", "Price of 1 gram of gold coin", { hint: M.guide("gold") }), F("silver", "amt", "Price of 1 gram of silver coin", { hint: M.guide("silver") })] : []);
-      }, save: function (d) { if (!d.kind) return "Choose what it is."; upsert("zakat", id, d); } }); },
+          k === "trade" ? [(R.get("ZK-TRADE") || {}).cls === "wajib" && note("Zakat on trade goods is an obligatory precaution, not a settled ruling."), F("value", "amt", "Today's value", { hint: stock > 0 ? t("Business stock on your assets list: {0}", amt(stock)) : "" }), F("cost", "amt", "What they cost you"), F("bought", "sel", "Did you buy them, or get them in an exchange?", { opts: YN }), F("intent", "sel", "Did you mean to sell them for profit all year?", { opts: YN }), F("year", "sel", "Have 12 full lunar months passed since you decided to trade in them?", { opts: YN }), F("held", "sel", "Could they be sold for at least their cost all year?", { opts: YN }), F("owner", "sel", "Were you adult, sane and free to use them all year?", { opts: YN }), F("gold", "amt", "Price of 1 gram of gold coin", { hint: M.guide("gold") }), F("silver", "amt", "Price of 1 gram of silver coin", { hint: M.guide("silver") })] : []);
+      }, save: function (d) { if (!d.kind) return "Choose what it is."; d.rv = R.VERSION; d.m = C.id; if (i && i.cp) d.cp = i.cp; upsert("zakat", id, d); } }); },
     fitra: function () { var f = K().fitra, p = K().profile;
       openForm({ title: "Zakat al-Fitra", d: Object.assign({ people: p.deps }, f), fields: function (d) { var no = d.poor === "yes"; return [
         F("poor", "sel", "Can you cover a year's living costs for yourself and those you support?", { opts: [["no", "Yes, from savings or work"], ["yes", "No"]] }),
@@ -434,7 +441,7 @@ window.HK_KZ = function (app) {
       var d0 = { for: (b && b.dataset.for) || "khums", ref: (b && b.dataset.ref) || "", date: app.today(), log: false, cat: sv || "" }, hit = function (d) { return M.payTargets(d.for, m).find(function (x) { return x.id === d.ref; }); };
       openForm({ title: "Record a payment", ok: "Record", d: d0, fields: function (d) { var kh = fy(d), to = M.payTargets(d.for, m), x = hit(d), duty = ["zakat", "kaf", "fid", "radd", "nadhr"].indexOf(d.for) >= 0, food = d.for === "kaf" || d.for === "fid"; return [
         F("for", "sel", "What was it for?", { opts: opts(FOR) }),
-        d.for === "khums" && note(m.y.loose ? t("For khums without a fixed year. Still to pay: {0}.", amt(m.left)) : t("For the khums year {0} to {1}. Still to pay: {2}.", day(m.y.from), day(m.y.to), amt(m.left))),
+        d.for === "khums" && note(!m.snap && m.res.withheld ? t("For the khums year {0} to {1}.", day(m.y.from), day(m.y.to)) : m.y.loose ? t("For khums without a fixed year. Still to pay: {0}.", amt(m.left)) : t("For the khums year {0} to {1}. Still to pay: {2}.", day(m.y.from), day(m.y.to), amt(m.left))),
         d.for === "past" && F("pastId", "sel", "Which year?", { raw: true, opts: k.past.filter(function (p) { return p.sure === "yes"; }).map(function (p) { return [p.id, p.label]; }), hint: "Only years with a known amount are listed." }),
         duty && F("ref", "sel", "Which one?", { raw: true, opts: to.map(function (x) { return [x.id, x.label]; }), hint: to.length ? "" : "Nothing is due here. Add it in its own section first." }),
         x && x.r.hold && note("This one shouldn't be given away yet. See what is still needed in its section.", "warn"),
@@ -442,9 +449,9 @@ window.HK_KZ = function (app) {
         x && x.r.unit && F("n", "num", M.DONE[x.r.unit]),
         !(x && x.r.unit === "days") && F("amt", "amt", food ? "What it cost" : "Amount", x && (x.r.unit || x.r.money == null) ? { ph: "Optional" } : {}), F("date", "date", "Date"), kh && F("share", "sel", "Which half?", { opts: opts(SHARE) }), !(x && x.r.unit === "days") && F("to", "text", d.for === "sadaqa" ? "Given to" : "Paid to", { ph: d.for === "sadaqa" ? "Optional" : kh ? "e.g. the office, or a representative's name" : "Optional" }),
         (x || d.for === "fitra") && F("full", "chk", "This completes it"),
-        food && x && x.r.unit !== "days" && note("Count it only once the food or clothes have reached the people."),
+        food && x && x.r.unit !== "days" && C.ok(["KF-MONEY"]) && note("Count it only once the food or clothes have reached the people."),
         kh && F("auth", "sel", "Did you have permission from the office or a representative?", { opts: YN }),
-        kh && d.share && d.share !== "sadat" && d.auth === "no" && note("The Imam's share needs permission. Speak to the office before counting this as paid.", "warn"),
+        kh && d.share && d.share !== "sadat" && d.auth === "no" && C.id === J.SISTANI && note("The Imam's share needs permission. Speak to the office before counting this as paid.", "warn"),
         F("note", "text", "Note", { ph: "Optional", max: 200 }), F("log", "chk", "Also log it as an expense in the Month tab"), d.log && F("cat", "sel", "Expense category", { raw: true, opts: app.cats().map(function (c) { return [c, c]; }) }), note("Once recorded, a payment can be cancelled but not changed.")]; },
         save: function (d) { var x = hit(d), n = Math.floor(+d.n || 0);
           if (!d.for) return "Say what it was for."; if (["zakat", "kaf", "fid", "radd", "nadhr"].indexOf(d.for) >= 0 && !x && (d.for !== "zakat" || M.payTargets("zakat", m).length)) return "Choose which one.";
@@ -453,6 +460,7 @@ window.HK_KZ = function (app) {
           if (!d.date) return "Enter the date."; if (d.date > app.today()) return "The date can't be in the future.";
           if (fy(d) && !d.share) return "Choose which half."; if (d.for === "past" && !d.pastId) return "Choose which year."; if (d.log && !d.cat) return "Choose an expense category.";
           var p = { id: app.gid(), at: new Date().toISOString(), for: d.for, amt: d.amt || 0, date: d.date };
+          if (d.for !== "sadaqa") { p.marja = N.payMarja(d, x, m); p.rv = x && x.held ? x.held.rv : R.VERSION; if (x) p.of = { money: x.r.money, units: x.r.units }; } // whose rulings, which version, and what was owed at the time
           if (d.for === "khums") p.year = m.y.key; if (d.for === "fitra") p.year = fitraYear(d.date); if (x) { p.ref = x.id; if (x.r.unit) p.unit = x.r.unit; } if (n) p.n = n;
           ["pastId", "share", "to", "auth", "note", "full"].forEach(function (x) { if (d[x]) p[x] = d[x]; });
           if (d.log) p.log = app.logTx(d.cat, d.amt, d.date, FOR[d.for]); k.pay.push(p);
@@ -460,18 +468,36 @@ window.HK_KZ = function (app) {
     void: function (id) { var p = find("pay", id); if (!p) return;
       openForm({ title: "Cancel this payment?", ok: "Cancel payment", d: {}, fields: function () { return [note(t(p.log ? "{0}, {1} on {2}. It stays in the history, marked as cancelled, and its expense is removed from the Month tab." : "{0}, {1} on {2}. It stays in the history, marked as cancelled.", esc(payFor(p)), amt(+p.amt), day(p.date))), F("note", "text", "Reason", { ph: "Optional", max: 200 })]; },
         save: function (d) { if (p.log) app.unlogTx(p.log); K().pay.push({ id: app.gid(), at: new Date().toISOString(), date: app.today(), voids: id, note: d.note || "" }); } }); },
-    rule: function (id) { var r = R.get(id); if (r) openForm({ title: "Ruling", fields: function () { return [{ t: "html", html: '<div class="kzrule">' + ruleHtml(r) + "</div>" }]; } }); },
+    rule: function (id, b) { var who = b && b.dataset.m, r = (who ? C.of(who).R : R).get(id) || (who && J.drafts(who).find(function (x) { return x.id === id; })); if (r) openForm({ title: "Ruling", fields: function () { return [{ t: "html", html: '<div class="kzrule">' + ruleHtml(r) + "</div>" }]; } }); },
     snapview: function (id) { var s = find("snaps", id); if (!s) return;
-      openForm({ title: "Saved calculation", fields: function () { return [{ t: "html", html: '<table class="kztab"><tbody>' + [["Year", E.okDate(s.from) ? range(s) : t("No fixed year")], ["Saved", day(String(s.at).slice(0, 10))], ["Income", amt(s.income)], ["Living costs", amt(s.living)], ["Deductions", amt(s.deducted)], ["Amount khums is due on", amt(s.base)], ["Khums", amt(s.khums)], ["Status", t((STATUS[s.status] || STATUS.conditional)[0])]].map(function (r) { return "<tr><td>" + t(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</tbody></table>" + (s.items || []).map(function (i) { return '<div class="kzrow"><span class="t">' + esc(i.name) + '</span><span class="v num">' + amt(i.base) + '</span><span class="w">' + esc(t(i.why)) + '</span><span class="b">' + rules(i.rules) + "</span></div>"; }).join("") }]; } }); }
+      openForm({ title: "Saved calculation", fields: function () { return [{ t: "html", html: '<table class="kztab"><tbody>' + [["Marja al-Taqlid", N.name(s.marja || J.SISTANI)], ["Year", E.okDate(s.from) ? range(s) : t("No fixed year")], ["Saved", day(String(s.at).slice(0, 10))], ["Income", amt(s.income)], ["Living costs", amt(s.living)], ["Deductions", amt(s.deducted)], ["Amount khums is due on", amt(s.base)], ["Khums", amt(s.khums)], ["Status", t((STATUS[s.status] || STATUS.conditional)[0])]].map(function (r) { return "<tr><td>" + t(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</tbody></table>" + (s.items || []).map(function (i) { return '<div class="kzrow"><span class="t">' + esc(i.name) + '</span><span class="v num">' + amt(i.base) + '</span><span class="w">' + esc(t(i.why)) + '</span><span class="b">' + rules(i.rules, s.marja || J.SISTANI) + "</span></div>"; }).join("") + (s.refs && s.refs.length ? details("srefs", "Rulings as they were when saved", s.refs.map(function (r) { return '<div class="kzrule"><b>' + esc(J.TOPICS[r.id] ? J.TOPICS[r.id][fa() ? "fa" : "en"] : r.id) + '</b><div class="small">' + t("Version {0}.", ltr(esc(String(r.v).slice(0, 10)))) + " " + esc(r.no) + ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener" style="color:inherit">' + t("Read the official text") + "</a></div></div>"; }).join("")) : "") }]; } }); }
   };
 
   /* ---------- the other obligations: ui-duties.js ---------- */
   // The figures for today's khums year, whichever year is on screen.
   function now0(m) { if (m.y.now) return m; var s = yearShift; yearShift = 0; var r = model(); yearShift = s; return r; }
   function setNetWorth(name, v, y) { var mo = nwMonth(y.to.slice(0, 7)), e = mo && app.G().nw[mo].a.find(function (x) { return x.n === name; }); if (!e) return false; e.v = v; app.save("goals"); return true; }
-  var M = window.HK_KZ_DUTIES({ app: app, t: t, th: th, amt: amt, dig: dig, ltr: ltr, day: day, K: K, F: F, note: note, btn: btn, tile: tile, sec: sec, pill: pill, rules: rules, idA: idA, YN: YN, opts: opts, STATUS: STATUS, fml: fml, details: details, isOpen: function (k) { return open.has(k); }, monthName: monthName, fitraYear: fitraYear,
-    find: find, upsert: upsert, remover: remover, openForm: openForm, save: save, render: render, done: function (x) { done(x); }, span: function () { return span(); }, assets: assets, setNetWorth: setNetWorth, zname: function (i) { return kind(i.kind) + (i.name ? " · " + i.name : ""); } });
-  Object.assign(FORMS, M.FORMS);
+  var M = window.HK_KZ_DUTIES({ app: app, fa: fa, t: t, th: th, amt: amt, dig: dig, ltr: ltr, day: day, K: K, F: F, note: note, btn: btn, tile: tile, sec: sec, pill: pill, rules: rules, idA: idA, YN: YN, opts: opts, STATUS: STATUS, fml: fml, details: details, isOpen: function (k) { return open.has(k); }, monthName: monthName, fitraYear: fitraYear,
+    find: find, upsert: upsert, remover: remover, openForm: openForm, save: save, render: render, done: function (x) { done(x); }, C: C, J: J, name: function (i) { return N.name(i); }, chip: function (i) { return N.chip(i); }, savedBy: function (i, k) { return N.savedBy(i, k); }, bar: function (i) { return N.bar(i); }, bare: function () { return N.bare(); }, suffix: function (i) { return N.suffix(i); }, span: function () { return span(); }, assets: assets, setNetWorth: setNetWorth, zname: function (i) { return kind(i.kind) + (i.name ? " · " + i.name : ""); } });
+  var N = window.HK_KZ_MARJA({ app: app, C: C, J: J, M: M, t: t, th: th, dig: dig, day: day, fa: fa, K: K, F: F, note: note, btn: btn, sec: sec, pill: pill, rules: rules, idA: idA, YN: YN, details: details, ruleHtml: ruleHtml, find: find, openForm: openForm, closeForm: closeForm, save: save, render: render, done: function (x) { done(x); }, keep: keep });
+  Object.assign(FORMS, M.FORMS, N.FORMS);
+  // Before the Marja changes: save the khums of every year that has payments but no saved figure, and this year's fitra if it was paid.
+  function keep(who) {
+    var k = K(), y0 = year(), old = yearShift, td = fitraYear(app.today()), by = {};
+    k.pay.forEach(function (p) { if (p.for === "khums" && E.paid(k.pay, function (x) { return x.id === p.id; }) > 0) by[p.year] = 1; });
+    k.snaps.forEach(function (s) { delete by[s.key]; });
+    Object.keys(by).forEach(function (key) { for (var n = 0; n <= (y0 ? y0.n - yearShift : 0); n++) { yearShift = -n; var m = model(); if (m.y.key === key) { if (!m.res.withheld && m.p.job) k.snaps.push(snapshot(m, true)); break; } } });
+    yearShift = old;
+    if ((!k.ffz[td] || k.ffz[td].off) && E.paid(k.pay, function (p) { return p.for === "fitra" && p.year === td; }) > 0) { var f = E.fitra(k.fitra); if (f.due) k.ffz[td] = { m: who, rv: R.VERSION, at: new Date().toISOString(), r: f, inp: JSON.parse(JSON.stringify(k.fitra)), prev: k.ffz[td] }; }
+  }
+  // Everything needed to read a figure later: whose rulings, which version, the answers, the result and the sources.
+  function snapshot(m, auto) {
+    var r = m.res, y = m.y, copy = function (x) { return JSON.parse(JSON.stringify(x)); }, used = r.rules.concat.apply(r.rules, (r.deductions || []).concat(r.items || []).map(function (d) { return d.rules; })).filter(function (x, n, a) { return a.indexOf(x) === n; }), Q = C.of(C.id, C.refs).R;
+    var s = { id: app.gid(), at: new Date().toISOString(), key: y.key, from: y.loose ? "" : y.from, to: y.loose ? "" : y.to, due: y.loose ? "" : y.due, method: r.method, income: m.flow.income, living: m.flow.l, deducted: r.deducted || 0, base: r.base, khums: r.khums, imam: r.imam, sadat: r.sadat, status: r.status, formula: r.formula, marja: C.id, rulesVersion: R.VERSION, rules: r.rules.concat.apply(r.rules, (r.deductions || []).map(function (d) { return d.rules; })),
+      rates: copy(K().rates), items: (r.items || []).map(function (i) { return { name: i.name, value: i.value, state: i.state, base: i.base, status: i.status, why: i.why, rules: i.rules }; }),
+      input: copy({ assets: m.assets, debts: m.debts, extra: m.extra, job: m.p.job || "", start: m.p.start || "", cal: m.p.cal || "" }), refs: used.map(function (i) { var x = Q.get(i); return { id: i, no: x.no, url: x.url, v: x.at || x.checked, by: x.marja && x.marja !== C.id ? x.marja : undefined }; }) };
+    if (auto) s.auto = true; return copy(s);
+  }
 
   /* ---------- actions ---------- */
   function done(msg) { save(); render(); if (msg) app.toast(t(msg)); }
@@ -482,29 +508,30 @@ window.HK_KZ = function (app) {
     print: function () { app.doPrint("khums"); },
     remind: function () { var y = year(); if (!y) return; app.T().tasks.push({ id: "kz-" + y.due, title: "Khums date: work out and pay khums", due: y.due, repeat: "", prio: "h", amt: 0, cat: "", log: false, note: "From Khums & Zakat", done: false, doneAt: "" }); app.save("todo"); render(); app.toast(t("Added to your To-Do list")); },
     nwadd: function () { var m = nwMonth(span().to.slice(0, 7)); if (!m) return; app.G().nw[m].a.forEach(function (x) { if (x.n && x.v > 0 && !K().assets.some(function (a) { return a.nw === x.n; })) K().assets.push({ id: app.gid(), nw: x.n }); }); done("Added. Answer the questions for each one."); },
-    snap: function () { var m = model(), r = m.res, y = m.y;
-      K().snaps.push({ id: app.gid(), at: new Date().toISOString(), key: y.key, from: y.loose ? "" : y.from, to: y.loose ? "" : y.to, due: y.loose ? "" : y.due, method: r.method, income: m.flow.income, living: m.flow.l, deducted: r.deducted || 0, base: r.base, khums: r.khums, imam: r.imam, sadat: r.sadat, status: r.status, formula: r.formula, rulesVersion: R.VERSION, rules: r.rules.concat.apply(r.rules, (r.deductions || []).map(function (d) { return d.rules; })),
-        rates: JSON.parse(JSON.stringify(K().rates)), items: (r.items || []).map(function (i) { return { name: i.name, value: i.value, state: i.state, base: i.base, status: i.status, why: i.why, rules: i.rules }; }) }); done("Calculation saved"); },
+    snap: function () { var m = model(); if (m.res.withheld) return; K().snaps.push(snapshot(m)); done("Calculation saved"); },
+    fitraagain: function () { var z = K().ffz[fitraYear(app.today())]; if (!z) return; z.off = new Date().toISOString(); done("Worked out again. The earlier figure is kept."); },
     csv: async function () { var m = model(), msg = $("kzcsvmsg"), q = function (v) { v = String(v == null ? "" : v).replace(/[\u2066\u2069]/g, ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-      var all = [[t("Khums & Zakat report"), m.y.from, m.y.to]].concat(reportRows(m), [[], ["Asset", "Value", "Result", "Amount that counts", "Status", "Reason", "Rulings", "Sources"].map(one)], m.full.items.map(function (i) { return [i.name, i.value, t(STATE[i.state][0]), i.base, t(STATUS[i.status][0]), t(i.why), i.rules.join(" "), i.rules.map(function (x) { return R.get(x).url; }).join(" ")]; }),
-        [[], ["Payment", "Date", "Amount", "Paid to", "Cancelled"].map(one)], K().pay.filter(function (p) { return !p.voids; }).map(function (p) { return [payFor(p), p.date, p.amt, p.to || "", K().pay.some(function (x) { return x.voids === p.id; }) ? t("Yes") : ""]; }), M.csvRows());
+      var all = [[t("Khums & Zakat report"), m.y.from, m.y.to]].concat(N.csvHead(), reportRows(m), [[], ["Asset", "Value", "Result", "Amount that counts", "Status", "Reason", "Rulings", "Sources"].map(one)], m.full.items.map(function (i) { return [i.name, i.value, t(STATE[i.state][0]), i.base, t(STATUS[i.status][0]), t(i.why), i.rules.join(" "), i.rules.map(function (x) { return R.get(x).url; }).join(" ")]; }),
+        [[], ["Payment", "Date", "Amount", "Paid to", "Cancelled", "Marja al-Taqlid"].map(one)], K().pay.filter(function (p) { return !p.voids; }).map(function (p) { return [payFor(p), p.date, p.amt, p.to || "", K().pay.some(function (x) { return x.voids === p.id; }) ? t("Yes") : "", p.for === "sadaqa" ? "" : N.name(p.marja || J.SISTANI)]; }),
+        [[], ["Saved calculation", "Year", "Khums", "Status", "Marja al-Taqlid", "Rulings version", "Rulings", "Sources"].map(one)], K().snaps.map(function (s) { return [String(s.at).slice(0, 10), s.from ? s.from + " – " + s.to : "", s.khums, t((STATUS[s.status] || STATUS.conditional)[0]), N.name(s.marja || J.SISTANI), s.rulesVersion || "", (s.rules || []).join(" "), (s.refs || []).map(function (r) { return r.url; }).filter(function (u, n, a) { return a.indexOf(u) === n; }).join(" ")]; }), M.csvRows());
       try { var d = await window.claude.use("downloads"); await d.save({ filename: "Khums and Zakat " + m.y.to + ".csv", data: new Blob(["\ufeff" + all.map(function (r) { return r.map(q).join(","); }).join("\r\n")], { type: "text/csv" }) }); msg.textContent = t("Saved. Open the file in Excel."); } catch (e) { msg.textContent = t("Couldn't save the file."); } }
   };
-  Object.assign(ACT, M.ACT);
+  Object.assign(ACT, M.ACT, N.ACT);
   $("v-khums").addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (!b) return; var a = b.dataset.act; if (ACT[a]) ACT[a](b.dataset.id, b); else if (FORMS[a]) FORMS[a](b.dataset.id, b); });
+  $("v-khums").addEventListener("input", function (e) { if (e.target.id === "kzrq") N.find(e.target.value); });
   $("v-khums").addEventListener("change", function (e) { var c = e.target.dataset.cat; if (c == null) return; K().cats[c] = e.target.value; save(); setTimeout(render, 0); });
   $("v-khums").addEventListener("toggle", function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { if (e.target.open) open.add(k); else open.delete(k); } }, true);
   var dlg = $("kzdlg"), fm = $("kzform");
   fm.addEventListener("input", function (e) { var el = e.target, k = el.dataset.k; if (!form || !k) return;
     if (el.type === "checkbox") { if (el.dataset.o) { form.d[k] = Object.assign({}, form.d[k]); if (el.checked) form.d[k][el.dataset.o] = 1; else delete form.d[k][el.dataset.o]; } else { form.d[k] = el.checked; drawForm(); } }
-    else { form.d[k] = el.value; if (el.tagName === "SELECT") drawForm(); } });
-  dlg.addEventListener("click", function (e) { if (!form) return; if (e.target === dlg) return closeForm(); var r = e.target.closest("[data-act=rule]"); if (r) return FORMS.rule(r.dataset.id); var b = e.target.closest("[data-f]"); if (!b) return;
+    else { form.d[k] = el.value; if (el.tagName === "SELECT") drawForm(); else if (form.live) form.live(form.d); } });
+  dlg.addEventListener("click", function (e) { if (!form) return; if (e.target === dlg) return closeForm(); var r = e.target.closest("[data-act]"); if (r) { var a = r.dataset.act; return ACT[a] ? ACT[a](r.dataset.id, r) : FORMS[a] && FORMS[a](r.dataset.id, r); } var b = e.target.closest("[data-f]"); if (!b) return;
     if (b.dataset.f === "close") return closeForm(); if (!form.sure) { form.sure = true; b.textContent = t("Really delete?"); return; } form.del(); closeForm(); done(); });
-  fm.addEventListener("submit", function (e) { e.preventDefault(); if (!form || !form.save) return; var r = readForm(), err = r.bad || form.save(r.d); if (err) { $("kzerr").textContent = t(err); return; } closeForm(); done(); });
+  fm.addEventListener("submit", function (e) { e.preventDefault(); if (!form || !form.save) return; var r = readForm(), err = r.bad || form.save(r.d); if (err) { $("kzerr").textContent = t(err); return; } var say = form.said; closeForm(); done(say); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && form) { e.stopImmediatePropagation(); closeForm(); } }, true);
   $("kprint").onclick = ACT.print;
 
   // A category renamed in the app keeps its setting here.
   function renameCat(from, to) { var c = K().cats; if (!(from in c)) return; c[to] = c[from]; delete c[from]; save(); }
-  return { t: t, isFa: fa, printed: function () { return day(app.today()); }, render: render, renameCat: renameCat, data: K, clean: clean, empty: empty, setSync: function (ok) { if (syncOk !== ok) { syncOk = ok; return true; } return false; } };
+  return { t: t, isFa: fa, printed: function () { return day(app.today()); }, render: render, renameCat: renameCat, data: K, clean: clean, empty: empty, basis: function () { return N.line(); },  setSync: function (ok) { if (syncOk !== ok) { syncOk = ok; return true; } return false; } };
 };
