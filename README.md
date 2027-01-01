@@ -23,10 +23,11 @@ Follow [SETUP.md](SETUP.md): create a Supabase project, run `supabase/schema.sql
   backed by Supabase. Each user's data is a handful of JSON documents (`settings`, `goals`, `todo`, `khums`, and one `m-YYYY-MM` per month)
   in the `documents` table. It also sends signed-out visitors to the sign-in page.
 - `public/login.html`, `public/login.js`: sign in, sign up, password reset and invite links.
-- `public/admin.html`, `public/admin.js`: the admin page.
+- `public/admin.html`, `public/admin.js`, `public/admin-marja.js`: the admin page.
 - `server/worker.mjs` (Cloudflare Worker, answers `/api/admin`) and the rest of `server/`: the server-side admin API. It uses the service-role key and checks that the caller is an admin.
 - `supabase/schema.sql`: the `documents` table and its Row Level Security policy.
 - `supabase/admin.sql`: the admin list and the audit log.
+- `supabase/marja.sql`: the directory of Maraji, their rulings with review and versions, and who works on them.
 - `public/lib/`: `html-to-image` and `pdf-lib` for the PDF summary.
 
 ## Hosting

@@ -1,13 +1,16 @@
 # Khums & Zakat tab
 
 Works out khums, zakat, zakat al-fitra, kaffarah, fidya, radd al-mazalim and vows, and records charity, from the data already in the app, following
-Ayatollah al-Sistani's published rulings only. It gives information, never a fatwa, and never moves money.
+the rulings of the Marja al-Taqlid the person chooses. Only Ayatollah al-Sistani's rulings calculate today: see "More than one Marja". It gives information, never a fatwa, and never moves money.
 
 ## Architecture
 
 | File | Job |
 | --- | --- |
-| `public/kz/rules.js` | Rules database: 109 short summaries with source links, and the open questions. Data only. |
+| `public/kz/marja.js` | Whose rulings are in force: directory, rule packs, coverage, search, comparison, and the context the page reads. |
+| `public/kz/marja-data.js` | The built-in directory and the draft rulings of other scholars. Data only. |
+| `public/kz/ui-marja.js` | The tab: choosing a Marja, coverage, comparing, following someone else on a precaution, ruling search. |
+| `public/kz/rules.js` | Ayatollah al-Sistani's rules: 109 short summaries with source links, and the open questions. Data only. |
 | `public/kz/engine.js` | Calculations. Pure functions with exact decimals (BigInt, 8 places). No page or storage access. |
 | `public/kz/duties.js` | Kaffarah, fidya, radd al-mazalim, vows, charity, partial payments and the overview totals. Pure functions. One function per duty, no shared formula. |
 | `public/kz/prices.js` | Market prices: sources, conversion, checks, history. The page passes in `fetch`. |
@@ -17,6 +20,7 @@ Ayatollah al-Sistani's published rulings only. It gives information, never a fat
 | `public/kz/ar.js` | Arabic title and one-line description of every ruling, in our own words. |
 | `public/kz/kz.css` | The few styles the shared ones in `index.html` don't cover. |
 | `test/khums-zakat-fa.test.mjs` | Checks that every ruling and engine result has a Persian text. |
+| `test/marja.test.mjs`, `test/marja-admin.test.mjs` | Several Maraji (made-up ones, marked synthetic), and the review workflow. |
 | `test/duties.test.mjs` | Kaffarah, fidya, radd al-mazalim, vows, payments, prices and rule changes. |
 | `test/khums-zakat.test.mjs` | The 18 cases from the brief, plus tables, calendars, payments and the rules database. |
 
@@ -35,6 +39,37 @@ Live prices are fetched by the browser. Only currency and metal codes are sent, 
 | Charity | Month | The weekly Sadaqa and the gifts the person ticks are counted. Nothing is copied. |
 | Payments | Month | Can be logged as an expense. Cancelling the payment removes that expense. |
 
+## More than one Marja
+
+- **One source of truth.** `KZ_MARJA.context()` reads `khums.marja` and hands out `E` (engine), `D` (duties) and `R` (rulings) of that Marja. No module chooses for itself.
+- **Packs.** Each Marja has his own pack. Topics share an id (`KH-INCOME`), rulings never do. Al-Sistani's pack is `rules.js`. Every other pack holds only what was reviewed and published in the admin page.
+- **No fallback.** The engine checks every ruling a result used (`guard` in `engine.js`). If one isn't in the pack, or has no calculation method, the amount is withheld with the message to consult the Marja's office. One missing ruling withholds the whole khums total.
+- **Methods.** `method: "std"` means the reviewer confirmed that the ruling follows the same steps as the calculator. `deduct` takes growing costs off a harvest first. A ruling that works differently stays "shown only" until the method is coded and tested. Each number (`params`) travels with its ruling.
+- **No Marja chosen.** Nothing is worked out. People who used the tab before are asked once to confirm al-Sistani or choose someone else.
+- **Deceased scholars.** They can be chosen only by someone who followed them before they died, with a note that a living Marja decides the conditions. The app never says who is most learned.
+- **Changing Marja.** Before the change, the app saves the khums of each year with payments and no saved figure, and freezes every item already paid towards (`fz`). "Work it out again" adds a copy (`cp`) under the new Marja, and earlier payments count towards it. Nothing is overwritten.
+- **Following someone else on an obligatory precaution.** Recorded per topic in `refer`. His ruling is used only if it is verified. Otherwise the figure keeps to the person's own Marja's precaution, and the page says so.
+- **Coverage.** Fully supported and verified: every main topic is published and checked by a reviewer. Partially supported: some are. Pending: only drafts. Not currently supported: nothing.
+
+### Review
+
+`supabase/marja.sql` adds `maraji`, `marja_rulings`, `marja_roles` and `marja_requests`. Draft, review, approved, published, then superseded or disabled. The database itself refuses
+a published ruling without a named reviewer who is not its author, and refuses to change an approved version. The built-in summaries can be brought in as drafts, so a scholar can check al-Sistani's too.
+
+### Sources read so far (2026-12-28 to 2027-01-01)
+
+| Scholar | Source | Drafts |
+| --- | --- | --- |
+| Sobhani | Resaleh Tawdih al-Masa'il, 11th printing, on tohid.ir | 41 |
+| Bashir al-Najafi | Questions and answers on alnajafy.com | 3 |
+| Khamenei (died 28 February 2026) | One answer on leader.ir | 1 |
+| Makarem Shirazi, Javadi Amoli | makarem.ir and javadi.esra.ir didn't answer from our environment | 0 |
+
+### Not built
+
+- The AI assistant. `searchRulings(id, query)` already returns only one Marja's rulings, which is what it would need.
+- Arabic as a full page language. Names and ruling summaries have Arabic, and the page is in English and Persian.
+
 ## Stored data
 
 One JSON document per person, key `khums`, in the existing `documents` table under the same Row Level Security.
@@ -43,6 +78,10 @@ One JSON document per person, key `khums`, in the existing `documents` table und
 | Field | Holds |
 | --- | --- |
 | `profile` | Answers about you: marja, work, khums year start, calendar, what applies |
+| `marja` | The Marja: `id`, `at`. Or `unsure: 1` |
+| `mlog[]` | Each change of Marja: `from`, `to`, `at` |
+| `refer[]` | Points where the person follows someone else: `rule`, `to`, `from` (their Marja then), `at`, `off` |
+| `ffz` | Per Eid year: the fitra result kept when the Marja changed |
 | `split` | Income on or after the khums date, for a month the year changes in: `{"2026-01": 5000}` |
 | `cats` | Categories set to living cost or not, where you changed the default |
 | `debts` | Per debt id: `kind` (`year`, `lasting`, `no`) and what was set off before |
@@ -52,14 +91,14 @@ One JSON document per person, key `khums`, in the existing `documents` table und
 | `zakat[]` | One crop, coin holding, herd or stock of trade goods |
 | `fitra` | People, guests, food, price per kilo |
 | `past[]` | `label`, `sure`, `amt`. An uncertain year has no amount |
-| `pay[]` | `for`, `ref` (the item it pays), `amt`, `n` (people, garments, days or portions), `full`, `date`, `year`, `share`, `to`, `auth`, `log`; a cancellation is a new entry with `voids` |
-| `kaf[]`, `fid[]`, `radd[]`, `nadhr[]` | One item each, with the answers its rules need. `rv` is the rules version when it was saved |
+| `pay[]` | `for`, `ref` (the item it pays), `amt`, `n` (people, garments, days or portions), `full`, `date`, `year`, `share`, `to`, `auth`, `log`, `marja` and `rv` (whose rulings, which version), `of` (what was owed then); a cancellation is a new entry with `voids` |
+| `kaf[]`, `fid[]`, `radd[]`, `nadhr[]` | One item each, with the answers its rules need. `rv` is the rules version when it was saved and `m` the Marja. `fz` is a kept result, `cp` the item this one replaces |
 | `watch` | Main currency code and what to follow: `gold`, `silver`, `fx`, `crypto`, `auto` |
 | `vals[]` | A price: `kind`, `price`, `cur`, `unit`, `src`, `url`, `at`, `auto`, `past`, `q` (`live`, `seen`, `est`), `orig` (before conversion) |
 | `giv` | Month entries counted as charity (1) or left out (0) |
 | `seen` | Last rules version the person has been told about |
 | `lang` | `fa` for Persian. Missing means English |
-| `snaps[]` | A frozen calculation: figures, items, formula, rates and rules version |
+| `snaps[]` | A frozen calculation: figures, items, answers, formula, rates, Marja, rules version and the sources used. Without `marja` it is al-Sistani's |
 
 Payments are append-only in the app. The database doesn't enforce it.
 

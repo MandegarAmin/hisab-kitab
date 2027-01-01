@@ -1,4 +1,5 @@
 /* Khums & Zakat tab. Everything else comes from the shared styles in index.html (cards, sections, sheets, buttons). */
+#kz-marja,[data-to="kz-marja"]{--sc:#155e75;--ico:"❖"}
 #kz-over,[data-to="kz-over"]{--sc:#0f766e;--ico:"▦"}
 #kz-prices,[data-to="kz-prices"]{--sc:#b45309;--ico:"↗"}
 #kz-kaf,[data-to="kz-kaf"]{--sc:#be123c;--ico:"◍"}
@@ -23,6 +24,9 @@
 #v-khums .res b{overflow-wrap:anywhere;line-height:1.25}
 .kzcard h3{margin:0;font-size:16px}
 .kzbig{font-size:clamp(30px,7vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.kzname{font-size:19px;font-weight:700;line-height:1.3}
+.kzbasis{padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px;display:grid;gap:4px}
+.kzbtns a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .kzhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
 .kznote{padding:10px 12px;border-radius:12px;background:var(--bg);font-size:14px}
 .kznote.warn{background:var(--warnb);color:var(--warn)}

@@ -3,12 +3,14 @@
 //   confirmed    what you entered meets the conditions of the ruling
 //   conditional  depends on facts the app can't check, on a precaution, or on missing details
 //   consult      needs the religious authority or an authorised representative
+//   unverified   a ruling this result needs has not been verified for the selected Marja: no amount is given (`withheld`)
+// The engine is made once for each Marja: make(pack) in marja.js. On its own it uses rules.js, which is Ayatollah al-Sistani's.
 // Money uses whole-number decimals (BigInt, 8 places), never floating point.
 (function (root, make) {
   if (typeof module === "object" && module.exports) module.exports = make(require("./rules.js"));
   else root.KZ_ENGINE = make(root.KZ_RULES);
-})(typeof self !== "undefined" ? self : this, function (RULES) {
-  var PARAMS = RULES.PARAMS, FIFTH = BigInt(PARAMS.khums.part), FORTIETH = BigInt(PARAMS.zakatPart); // every number a ruling sets comes from rules.js
+})(typeof self !== "undefined" ? self : this, function make(RULES) {
+  var PARAMS = RULES.PARAMS, FIFTH = BigInt(PARAMS.khums.part), FORTIETH = BigInt(PARAMS.zakatPart), PART = PARAMS.khums.part === 5 ? "20%" : "1/" + PARAMS.khums.part; // every number a ruling sets comes from rules.js
   /* ---------- exact decimals ---------- */
   var ONE = 100000000n;
   function dec(x) {
@@ -79,13 +81,26 @@
     };
   }
 
+  /* ---------- only verified rulings ---------- */
+  // A result stands only if every ruling behind it is verified for this Marja. Otherwise the amount is withheld:
+  // another scholar's ruling is never used in its place. `uses` adds rulings whose numbers were used but not shown.
+  var UNVERIFIED = "This ruling has not yet been verified for your selected Marja al-Taqlid. Please consult the official office of your Marja.", NOMARJA = "Choose your Marja al-Taqlid first. Nothing is worked out until then.";
+  function missing(ids) { var seen = {}; return RULES.permits ? (ids || []).filter(function (i) { return !seen[i] && (seen[i] = 1) && !RULES.permits(i); }) : []; }
+  function guard(r, zero, uses) {
+    var miss = missing((r.rules || []).concat(uses || [])), refs = RULES.refs || {}, via = (r.rules || []).concat(uses || []).filter(function (i, n, a) { return refs[i] && a.indexOf(i) === n; });
+    if (miss.length) return Object.assign(r, zero, { withheld: true, missing: miss, status: "unverified", why: RULES.marja ? UNVERIFIED : NOMARJA, needs: [], formula: "", rules: r.rules.filter(function (i) { return miss.indexOf(i) < 0; }) });
+    if (via.length) { r.via = via.map(function (i) { return { id: i, to: refs[i] }; }); if (r.status === "confirmed") r.status = "conditional"; r.why += " One point here uses another jurist's ruling, as you chose."; }
+    return r;
+  }
+  function method(id) { return RULES.method ? RULES.method(id) : "std"; }
+
   /* ---------- khums: one item ---------- */
   // state: liable | prior (from unsettled earlier years) | exempt | later | clarify
   function assessAsset(a, o) {
     var r = assess(a, o);
     // A value that is only the person's own estimate never gives a confirmed figure.
     if (a.val && a.val.q === "est" && r.status === "confirmed" && r.state === "liable") { r.status = "conditional"; r.why += " The value is your own estimate, not a market price."; }
-    return r;
+    return guard(r, { state: "unverified", base: 0, _b: 0n });
   }
   function assess(a, o) {
     o = o || {};
@@ -233,19 +248,25 @@
       else take("Settled money spent on living costs", dec(p.replaced), "KH-REPLACE", "Taken out of this year's income.");
     }
     if (dec(p.loss) > 0n) take("Business loss this year", dec(p.loss), "KH-LOSS", "Capital lost in the same line of business this year.");
+    ded.forEach(function (d) { guard(d, { used: 0 }); });
     var base = left + prior, khums = cents(base / FIFTH), s = split(khums);
     var open = of("clarify").length + ded.filter(function (d) { return d.open; }).length;
     var status = items.concat(ded).some(function (i) { return i.status === "consult"; }) ? "consult"
       : (open || of("later").length || p.follows === false || !p.job || (p.job !== "none" && !ok(p.start)) || items.concat(ded).some(function (i) { return i.status === "conditional"; })) ? "conditional" : "confirmed";
-    return { method: "assets", items: items, deductions: ded, notes: notes, pool: num(pool), prior: num(prior), deducted: num(pool - left), base: num(base), khums: s.total, imam: s.imam, sadat: s.sadat,
-      khumsPrior: num(cents(prior / FIFTH)), open: open, status: status, formula: "(" + num(pool) + " − " + num(pool - left) + (prior > 0n ? " + " + num(prior) + " from earlier years" : "") + ") × 20%", rules: ["KH-INCOME", "KH-LIVING", "KH-SPLIT"] };
+    return total({ method: "assets", items: items, deductions: ded, notes: notes, pool: num(pool), prior: num(prior), deducted: num(pool - left), base: num(base), khums: s.total, imam: s.imam, sadat: s.sadat,
+      khumsPrior: num(cents(prior / FIFTH)), open: open, status: status, why: "", formula: "(" + num(pool) + " − " + num(pool - left) + (prior > 0n ? " + " + num(prior) + " from earlier years" : "") + ") × " + PART, rules: ["KH-INCOME", "KH-LIVING", "KH-SPLIT"] }, items.concat(ded));
+  }
+  // No total while any part of it is unverified: leaving that part out would look like nothing is owed on it.
+  function total(r, parts) {
+    var ids = (parts || []).reduce(function (a, p) { return a.concat(p.missing || []); }, []);
+    return guard(r, { base: 0, khums: 0, imam: 0, sadat: 0, khumsPrior: 0 }, ids);
   }
 
   // From income and spending only. Always an estimate: it can't see what the money turned into.
   function khumsEstimate(p) {
     var inc = max0(dec(p.income) - max0(dec(p.notLiable))), liv = max0(dec(p.living)), base = cents(max0(inc - liv)), s = split(cents(base / FIFTH));
-    return { method: "estimate", income: num(dec(p.income)), notLiable: num(max0(dec(p.notLiable))), living: num(liv), other: num(dec(p.other || 0)), base: num(base), khums: s.total, imam: s.imam, sadat: s.sadat, status: "conditional",
-      formula: "(" + num(dec(p.income)) + (dec(p.notLiable) > 0n ? " − " + num(dec(p.notLiable)) : "") + " − " + num(liv) + ") × 20%", rules: ["KH-INCOME", "KH-LIVING", "KH-EXCESS", "KH-SPLIT"] };
+    return total({ method: "estimate", income: num(dec(p.income)), notLiable: num(max0(dec(p.notLiable))), living: num(liv), other: num(dec(p.other || 0)), base: num(base), khums: s.total, imam: s.imam, sadat: s.sadat, status: "conditional", why: "",
+      formula: "(" + num(dec(p.income)) + (dec(p.notLiable) > 0n ? " − " + num(dec(p.notLiable)) : "") + " − " + num(liv) + ") × " + PART, rules: ["KH-INCOME", "KH-LIVING", "KH-EXCESS", "KH-SPLIT"] });
   }
 
   /* ---------- zakat ---------- */
@@ -258,12 +279,12 @@
     var need = unanswered([[dec(c.kg) > 0n, "Enter the dried weight."], [c.water, "How was it watered?"], [c.owned, "Did you own it when the crop became ready?"]]), R = ["ZK-CROP-NISAB"];
     if (need.length) return wait(need, R);
     if (c.owned === "no") return z({ rules: R, why: "It wasn't yours when zakat became due, so nothing is due from you." });
-    var kg = dec(c.kg);
+    var kg = dec(c.kg), net1 = method("ZK-CROP-COST") === "deduct"; if (net1) { R.push("ZK-CROP-COST"); kg = max0(kg - max0(dec(c.costs))); }
     if (kg < dec(CROP_MIN)) return z({ rules: R, status: kg > dec(PARAMS.crops.near) ? "conditional" : "confirmed", why: "Below the minimum of about " + CROP_MIN + " kg dried weight." });
-    var rate = PARAMS.crops.rates[c.water], net = max0(kg - max0(dec(c.tax)));
+    var rate = PARAMS.crops.rates[c.water], net = net1 ? kg : max0(kg - max0(dec(c.tax)));
     var due = mul(net, dec(rate[0]));
     return z({ due: true, kg: num(due), money: dec(c.price) > 0n ? num(cents(mul(due, dec(c.price)))) : null, status: "conditional", give: num(due) + " kg", formula: num(net) + " kg × " + rate[1], rules: R.concat(["ZK-CROP-RATE", "ZK-CROP-COST"]),
-      why: "It reaches the minimum. Growing costs are not taken off: that part is an obligatory precaution." });
+      why: net1 ? "It reaches the minimum after growing costs are taken off." : "It reaches the minimum. Growing costs are not taken off: that part is an obligatory precaution." });
   }
 
   var METAL = {}; Object.keys(PARAMS.metal).forEach(function (k) { var m = PARAMS.metal[k]; METAL[k] = { first: BigInt(m.first), step: BigInt(m.step), label: m.label }; });
@@ -278,7 +299,7 @@
     var mg = dec(c.grams) / 100000n;
     if (mg < M.first) return z({ rules: R, why: "Below the minimum of " + M.label + "." });
     var count = M.first + ((mg - M.first) / M.step) * M.step, due = divR(count, FORTIETH), g = Number(count) / 1000, dg = Number(due) / 1000;
-    return z({ due: true, grams: dg, money: dec(c.price) > 0n ? num(cents(mul(dec(dg), dec(c.price)))) : null, status: "conditional", give: dg + " g of " + c.metal + " coin", formula: g + " g × 1/40", rules: R,
+    return z({ due: true, grams: dg, money: dec(c.price) > 0n ? num(cents(mul(dec(dg), dec(c.price)))) : null, status: "conditional", give: dg + " g of " + c.metal + " coin", formula: g + " g × 1/" + FORTIETH, rules: R,
       why: (c.worn === "yes" ? "Coins worn as ornaments count as an obligatory precaution. " : "") + "The official source says gold and silver aren't used as money today, so check with the office that these coins qualify." });
   }
 
@@ -294,7 +315,7 @@
     var m = g == null ? s : s == null ? g : min(g, s), v = dec(t.value);
     if (v < m) return z({ rules: R, status: g == null || s == null ? "conditional" : "confirmed", why: "Below the minimum of " + num(m) + "." + (g == null || s == null ? " Enter both gold and silver prices to be sure: reaching either one is enough." : "") });
     var due = cents(divR(v, FORTIETH));
-    return z({ due: true, money: num(due), status: "conditional", give: "", formula: num(v) + " × 1/40", rules: R, why: "All conditions are met. Zakat on trade goods is an obligatory precaution, not a settled ruling." });
+    return z({ due: true, money: num(due), status: "conditional", give: "", formula: num(v) + " × 1/" + FORTIETH, rules: R, why: "All conditions are met. Zakat on trade goods is an obligatory precaution, not a settled ruling." });
   }
 
   function combos(n, a, b) { // groups of a and b that leave the fewest uncounted animals (never more than 9)
@@ -363,6 +384,7 @@
   function minusN(a, b) { return num(max0(dec(a) - dec(b))); }
   function plusN() { return num(sum([].slice.call(arguments).map(dec))); }
 
-  return { dec: dec, num: num, mul: mul, div: div, minusN: minusN, plusN: plusN, converter: converter, okDate: ok, addDays: addDays, parts: parts, anniversary: anniversary, yearOf: yearOf, yearNo: yearNo,
-    assessAsset: assessAsset, khumsFromAssets: khumsFromAssets, khumsEstimate: khumsEstimate, zakatItem: zakatItem, livestockDue: livestockDue, fitra: fitra, pastTotals: pastTotals, paid: paid, CROPS: CROPS };
+  var NIL = { due: false, withheld: true, open: true, give: "", money: null, kg: 0, grams: 0, options: null };
+  return { make: make, UNVERIFIED: UNVERIFIED, NOMARJA: NOMARJA, guard: guard, missing: missing, method: method, dec: dec, num: num, mul: mul, div: div, minusN: minusN, plusN: plusN, converter: converter, okDate: ok, addDays: addDays, parts: parts, anniversary: anniversary, yearOf: yearOf, yearNo: yearNo,
+    assessAsset: assessAsset, khumsFromAssets: khumsFromAssets, khumsEstimate: khumsEstimate, zakatItem: function (i) { return guard(zakatItem(i), NIL, i.kind === "trade" ? ["ZK-GOLD", "ZK-SILVER", "ZK-COIN"] : []); }, livestockDue: livestockDue, fitra: function (f) { return guard(fitra(f), NIL); }, pastTotals: pastTotals, paid: paid, CROPS: CROPS };
 });

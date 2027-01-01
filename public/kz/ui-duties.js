@@ -2,7 +2,7 @@
 // ui.js calls this once and passes its helpers in `u`. Figures come from duties.js and prices.js, rulings from rules.js.
 window.HK_KZ_DUTIES = function (u) {
   "use strict";
-  var E = window.KZ_ENGINE, R = window.KZ_RULES, D = window.KZ_DUTIES, P = window.KZ_PRICES;
+  var C = u.C, J = u.J, E = C.E, R = C.R, D = C.D, P = window.KZ_PRICES; // always the selected Marja's, see marja.js
   var app = u.app, S = app.S, esc = app.esc, t = u.t, th = u.th, amt = u.amt, dig = u.dig, ltr = u.ltr, day = u.day, K = u.K, F = u.F, note = u.note, btn = u.btn, tile = u.tile, sec = u.sec, pill = u.pill, rules = u.rules, idA = u.idA, YN = u.YN, opts = u.opts;
   var busy = false, tried = 0, failed = [], giftYear = null;
   var nowIso = function () { return new Date().toISOString(); };
@@ -18,25 +18,41 @@ window.HK_KZ_DUTIES = function (u) {
   var OWN = { known: "Yes, I know who it is", few: "It's one of a few people", unknown: "No" };
   var VOW = { vow: "Vow (nadhr)", oath: "Oath (qasam)", covenant: "Covenant ('ahd)" };
   var WHAT = { money: "Give money", fast: "Fast", prayer: "Pray", other: "Something else" };
-  var LISTS = { kaf: [KAF, D.kaffarah], fid: [FID, D.fidya], radd: [OWN, D.radd], nadhr: [VOW, D.vow] };
+  var LISTS = { kaf: [KAF, function (i) { return D.kaffarah(i); }], fid: [FID, function (i) { return D.fidya(i); }], radd: [OWN, function (i) { return D.radd(i); }], nadhr: [VOW, function (i) { return D.vow(i); }] };
   var UNIT = { people: ["{0} person still to feed", "{0} people still to feed"], garments: ["{0} garment still to give", "{0} garments still to give"], days: ["{0} day of fasting left", "{0} days of fasting left"], portions: ["{0} portion of food left", "{0} portions of food left"] };
   var DONE = { people: "How many people did you feed?", garments: "How many garments did you give?", days: "How many days did you fast?", portions: "How many portions did you give?" };
   function unitLeft(r, n) { var x = UNIT[r.unit]; return x ? t(x[n === 1 ? 0 : 1], dig(n)) : ""; }
   function title(list, i) { return i.name || (list === "radd" ? t("Money or property owed") : typeName(list, i) || t("Item")); }
   function pays(kind, test) { var k = K().pay, ok = {}; k.forEach(function (p) { if (!p.voids && p.for === kind && (!test || test(p))) ok[p.id] = 1; }); return k.filter(function (p) { return ok[p.id] || ok[p.voids]; }); }
-  function item(list, i) { var r = LISTS[list][1](i); return { i: i, r: r, p: D.progress(r, pays(list, function (p) { return p.ref === i.id; })) }; }
+  /* ---------- when the Marja changes ---------- */
+  // Something already paid towards keeps the result it had: i.fz = {m: Marja, rv: version, at, r: result}. "Work it out again" adds a
+  // copy (cp = the first one's id) under the current Marja. The first stays as a record, and its payments count for the copy.
+  var newer = function (list, i) { return K()[list].some(function (x) { return x.cp === i.id; }); };
+  function chain(list, i) { var o = {}, l = K()[list]; while (i && !o[i.id]) { o[i.id] = 1; var up = i.cp; i = up && l.find(function (x) { return x.id === up; }); } return o; }
+  // Zakat on coins, animals and goods comes round each year, so it only keeps its old result for the year that was paid.
+  function zpays(i) { var crop = E.CROPS.indexOf(i.kind) >= 0, from = E.addDays(app.today(), -353), ids = chain("zakat", i); return pays("zakat", function (p) { return ids[p.ref] && (crop || p.date >= from); }); }
+  function held(list, i) { return i.fz && (list !== "zakat" || newer(list, i) || zpays(i).length) ? i.fz : null; }
+  function freeze(who) {
+    var at = nowIso(), set = function (i, r) { if (r.due && !r.withheld) i.fz = { m: who, rv: R.VERSION, at: at, r: JSON.parse(JSON.stringify(r)), refs: r.rules.map(function (x) { var q = R.get(x); return { id: x, no: q.no, url: q.url, v: q.at || q.checked }; }) }; };
+    Object.keys(LISTS).forEach(function (l) { K()[l].forEach(function (i) { if (!i.fz && pays(l, function (p) { return p.ref === i.id; }).some(function (p) { return !p.voids; })) set(i, LISTS[l][1](i)); }); });
+    K().zakat.forEach(function (i) { if (!held("zakat", i) && zpays(i).some(function (p) { return !p.voids; })) set(i, E.zakatItem(i)); });
+  }
+  function again(list, i) { return !newer(list, i) && C.module(list) ? btn("again", "Work it out again with my current Marja", "sbtn", idA(i.id) + ' data-list="' + list + '"') : ""; }
+  function item(list, i) { var z = held(list, i), r = z ? z.r : LISTS[list][1](i), ids = chain(list, i); return { i: i, r: r, held: z, old: newer(list, i), p: D.progress(r, carried(i, r, pays(list, function (p) { return ids[p.ref]; }))) }; }
+  // A count made under the earlier result only carries over when it counts the same thing (people fed can't become days fasted).
+  function carried(i, r, l) { return l.map(function (p) { if (p.ref === i.id || !p.n || p.unit === r.unit) return p; p = Object.assign({}, p); delete p.n; return p; }); }
   function items(list) { return K()[list].map(function (i) { return item(list, i); }); }
   // Zakat comes round every lunar year, so a payment counts for one item for one lunar year. A harvest is paid once.
-  function zakatItem(z) { var crop = E.CROPS.indexOf(z.item.kind) >= 0, from = E.addDays(app.today(), -353); return { i: z.item, r: z.res, p: D.progress(z.res, pays("zakat", function (p) { return p.ref === z.item.id && (crop || p.date >= from); })) }; }
+  function zakatItem(z) { return { i: z.item, r: z.res, old: newer("zakat", z.item), p: D.progress(z.res, zpays(z.item)) }; }
 
   /* ---------- the overview ---------- */
-  var RANK = { confirmed: 0, conditional: 1, consult: 2 };
+  var RANK = { confirmed: 0, conditional: 1, consult: 2, unverified: 3 };
   function worst(l) { return l.reduce(function (a, s) { return RANK[s] > RANK[a] ? s : a; }, "confirmed"); }
   function ledger(m0) {
     var k = K(), td = app.today(), rows = [];
-    function row(id, name, law) { var o = { id: id, name: name, law: law, now: 0, later: 0, unpriced: 0, ask: 0, paid: E.paid(k.pay, function (p) { return p.for === id || (id === "khums" && p.for === "past"); }), st: [], say: [] }; rows.push(o); return o; }
+    function row(id, name, law) { var o = { id: id, name: name, law: law, now: 0, later: 0, unpriced: 0, ask: 0, wh: 0, paid: E.paid(k.pay, function (p) { return p.for === id || (id === "khums" && p.for === "past"); }), st: [], say: [], nv: law === "due" && !C.module(id) }; if (o.nv) o.st.push("unverified"); rows.push(o); return o; }
     function put(o, x) {
-      if (x.r.open) { o.ask++; o.st.push(x.r.status); } if (!x.r.due || x.p.done) return; o.st.push(x.r.status);
+      if (x.old) return; if (x.r.withheld) o.wh++; if (x.r.open) { o.ask++; o.st.push(x.r.status); } if (!x.r.due || x.p.done) return; o.st.push(x.r.status);
       if (x.p.moneyLeft == null) { o.unpriced++; if (x.p.unitsLeft && !x.r.open) o.say.push(unitLeft(x.r, x.p.unitsLeft)); } else { if (x.r.hold) o.later = E.plusN(o.later, x.p.moneyLeft); else o.now = E.plusN(o.now, x.p.moneyLeft); if (x.p.unitsLeft) o.say.push(unitLeft(x.r, x.p.unitsLeft)); }
       if (x.r.hold) o.say.push(t("Part of this can't be paid yet: see the details."));
     }
@@ -44,6 +60,7 @@ window.HK_KZ_DUTIES = function (u) {
     k.snaps.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).forEach(function (s) { last[s.key] = s; });
     Object.keys(last).forEach(function (key) { var s = last[key], left = E.minusN(s.khums, E.paid(k.pay, function (p) { return p.for === "khums" && p.year === key; })); if (!(left > 0)) return; kh.st.push(s.status); if (!s.due || s.due <= td) kh.now = E.plusN(kh.now, left); else kh.later = E.plusN(kh.later, left); });
     if (m0.p.job && !last[m0.y.key] && m0.left > 0) { kh.st.push(m0.res.status); if (m0.y.loose) kh.now = E.plusN(kh.now, m0.left); else { kh.later = E.plusN(kh.later, m0.left); kh.say.push(t("This year's khums so far, due on {0}.", day(m0.y.due))); } }
+    if (m0.res.withheld && !last[m0.y.key] && !kh.nv) { kh.ask++; kh.st.push("unverified"); }
     if (!m0.p.job && m0.left > 0) { kh.ask++; kh.st.push("conditional"); } // the khums section asks its first questions before it shows a figure
     kh.now = E.plusN(kh.now, m0.pastLeft); if (m0.pastLeft > 0) kh.st.push("conditional");
     if (m0.past.uncertain) { kh.ask += m0.past.uncertain; kh.st.push("consult"); }
@@ -57,22 +74,22 @@ window.HK_KZ_DUTIES = function (u) {
   // Saved figures whose rulings changed after they were saved.
   function stale() {
     var k = K(), last = {}, out = []; k.snaps.slice().sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).forEach(function (s) { last[s.key] = s; });
-    Object.keys(last).forEach(function (key) { var s = last[key], ids = (s.rules || ["KH-INCOME", "KH-LIVING", "KH-SPLIT", "KH-DEBT"]).concat.apply(s.rules || ["KH-INCOME", "KH-LIVING", "KH-SPLIT", "KH-DEBT"], (s.items || []).map(function (i) { return i.rules || []; }));
+    Object.keys(last).forEach(function (key) { if ((last[key].marja || J.SISTANI) !== C.id) return; var s = last[key], ids = (s.rules || ["KH-INCOME", "KH-LIVING", "KH-SPLIT", "KH-DEBT"]).concat.apply(s.rules || ["KH-INCOME", "KH-LIVING", "KH-SPLIT", "KH-DEBT"], (s.items || []).map(function (i) { return i.rules || []; }));
       if (R.affected(s.rulesVersion, ids).length) out.push(t("Khums saved on {0}", day(String(s.at).slice(0, 10)))); });
-    Object.keys(LISTS).forEach(function (l) { k[l].forEach(function (i) { if (i.rv && R.affected(i.rv, LISTS[l][1](i).rules).length) out.push(title(l, i)); }); });
+    Object.keys(LISTS).forEach(function (l) { k[l].forEach(function (i) { if (i.rv && !i.fz && (i.m || J.SISTANI) === C.id && R.affected(i.rv, LISTS[l][1](i).rules).length) out.push(title(l, i)); }); });
     return out;
   }
   function changeNote() {
-    var k = K(), since = k.seen || k.snaps.map(function (s) { return String(s.rulesVersion || ""); }).sort()[0]; if (!since) return "";
+    var k = K(), since = !C.id ? "" : k.seen || k.snaps.map(function (s) { return String(s.rulesVersion || ""); }).sort()[0]; if (!since) return "";
     var ch = R.changes(since), old = stale(); if (!ch.length && !old.length) return "";
-    return '<div class="kznote' + (old.length ? " warn" : "") + '"><b>' + t("The rulings in this app were updated.") + "</b>" + (ch.length ? "<ul>" + ch.map(function (h) { return "<li>" + esc(t(h.text)) + "</li>"; }).join("") + "</ul>" : "") +
+    return '<div class="kznote' + (old.length ? " warn" : "") + '"><b>' + t("The rulings in this app were updated.") + "</b>" + (ch.length ? "<ul>" + ch.map(function (h) { return "<li>" + esc(h.topic ? t(h.text, J.TOPICS[h.topic][u.fa() ? "fa" : "en"]) : t(h.text)) + "</li>"; }).join("") + "</ul>" : "") +
       "<div>" + (old.length ? t("These may have changed. Check them and save again: {0}.", esc(old.join(t(", ")))) : t("None of your saved figures are affected.")) + "</div>" + (ch.length ? '<div class="kzbtns" style="margin-top:8px">' + btn("seen", "Got it", "btn") + "</div>" : "") + "</div>";
   }
   function secOverview(m0) {
     var l = ledger(m0), h = sec("over", "All my obligations", "همهٔ تکالیف مالی", "Each one is separate, with its own rules. The order here is not an order of importance or payment."), s = l.sum;
-    h += '<div class="card kzcard">' + changeNote() + '<div class="res">' + tile("Owed now, where the amount is known", amt(s.now), 1) + tile("Not due or on hold", amt(s.later)) + tile("Paid, all time", amt(s.paid)) + tile("Without an amount in money", s.unpriced) + "</div><div>" + l.rows.map(function (r) {
+    h += '<div class="card kzcard">' + (C.id ? "" : u.bare()) + changeNote() + '<div class="res">' + tile("Owed now, where the amount is known", amt(s.now), 1) + tile("Not due or on hold", amt(s.later)) + tile("Paid, all time", amt(s.paid)) + tile("Without an amount in money", s.unpriced) + "</div><div>" + l.rows.map(function (r) {
       var used = r.now || r.later || r.unpriced || r.ask || r.paid, gift = r.law === "gift";
-      return '<div class="kzrow"><span class="t">' + t(r.name) + '</span><span class="v num">' + (gift ? amt(r.paid) : r.now ? amt(r.now) : r.unpriced ? t("Not in money") : amt(0)) + '</span><span class="w">' + (gift ? t("Given this year. This is never owed.") : !used ? t("Nothing entered or owed.") : join([r.later ? t("Not due or on hold: {0}.", amt(r.later)) : "", r.say.map(function (x) { return /[.۔:]$/.test(x) ? x : x + "."; }).join(" "), r.ask ? t(r.ask === 1 ? "{0} item needs an answer." : "{0} items need an answer.", dig(r.ask)) : "", r.paid ? t("Paid so far: {0}.", amt(r.paid)) : ""])) + '</span><span class="b"><span class="pill ' + (gift ? "p-none" : "p-ok") + '">' + t(gift ? "Recommended" : "Obligatory") + "</span>" + (!gift && r.st.length ? pill(worst(r.st)) : "") + '<button type="button" class="sbtn" data-act="nav" data-to="kz-' + ({ sadaqa: "sadaqa" }[r.id] || r.id) + '">' + t("Open") + "</button></span></div>"; }).join("") + "</div>" +
+      return '<div class="kzrow"><span class="t">' + t(r.name) + '</span><span class="v num">' + (gift ? amt(r.paid) : r.now ? amt(r.now) : r.nv ? "–" : r.unpriced ? t("Not in money") : amt(0)) + '</span><span class="w">' + (gift ? t("Given this year. This is never owed.") : r.nv && !r.now && !r.later ? t(C.id ? "Not worked out: no verified ruling for your Marja yet." : "Not worked out: choose your Marja first.") + (r.paid ? " " + t("Paid so far: {0}.", amt(r.paid)) : "") : !used ? t("Nothing entered or owed.") : join([r.later ? t("Not due or on hold: {0}.", amt(r.later)) : "", r.say.map(function (x) { return /[.۔:]$/.test(x) ? x : x + "."; }).join(" "), r.ask ? t(r.ask === 1 ? "{0} item needs an answer." : "{0} items need an answer.", dig(r.ask)) : "", r.paid ? t("Paid so far: {0}.", amt(r.paid)) : ""])) + '</span><span class="b"><span class="pill ' + (gift ? "p-none" : "p-ok") + '">' + t(gift ? "Recommended" : "Obligatory") + "</span>" + (!gift && r.st.length && C.id ? pill(worst(r.st)) : "") + '<button type="button" class="sbtn" data-act="nav" data-to="kz-' + ({ sadaqa: "sadaqa" }[r.id] || r.id) + '">' + t("Open") + "</button></span></div>"; }).join("") + "</div>" +
       th('<div class="small">The total leaves out charity, and anything that has no price yet or still needs an answer. Some amounts rest on an obligatory precaution: each one says so.</div>') + "</div>";
     return h + "</section>";
   }
@@ -96,7 +113,7 @@ window.HK_KZ_DUTIES = function (u) {
     else h += "<div>" + gs.map(function (g) { var v = g.last, old = P.ageDays(v, nowIso()), key = v.id;
       return '<div class="kzrow"><span class="t">' + vname(v) + '</span><span class="v num">' + price(v) + '</span><span class="w">' + stamp(v) + (v.src ? " · " + source(v) : "") + (v.orig ? " · " + t("from {0}", ltr(esc(v.orig.cur + " " + Number(v.orig.price).toLocaleString("en-US") + (v.orig.unit === "oz" ? " / oz" : "")))) + (v.orig.cur !== v.cur ? " × " + ltr(esc(String(v.orig.rate))) : "") : "") + (old > 30 ? ' <b style="color:var(--ink)">' + t("{0} days old.", dig(old)) + "</b>" : "") + "</span>" +
         '<span class="b">' + qpill(v) + btn("useprice", v.kind === "fx" ? "Use as my exchange rate" : "Use for an asset", "sbtn", idA(v.id)) + (v.auto ? "" : btn("price", "Edit", "sbtn", idA(v.id))) + "</span>" + (g.all.length > 1 ? '<span class="w">' + u.details("ph-" + (v.kind + "-" + (v.code || v.name || "")).replace(/[^\w-]/g, "_"), t("Price history ({0})", dig(g.all.length)), '<table class="kztab nw"><tbody>' + g.all.slice(0, 60).map(function (x) { return "<tr><td>" + stamp(x) + ' <span class="small">' + t(x.past && x.q === "live" ? "Past market price" : P.QUALITY[x.q]) + (x.src ? " · " + esc(x.src) : "") + '</span></td><td class="num">' + price(x) + "</td></tr>"; }).join("") + "</tbody></table>") + "</span>" : "") + "</div>"; }).join("") + "</div>";
-    h += u.details("basis", "Which value does the ruling use?", '<div class="small">' + t("Today's market price isn't always the right one. It depends on where the money came from and what the thing is for.") + "</div>" + Object.keys(R.BASIS).map(function (x) { var b = R.BASIS[x]; return '<div class="kzrule"><b>' + t(b[0]) + "</b><div>" + t(b[1]) + "</div><div>" + rules(b[2]) + "</div></div>"; }).join(""));
+    if (Object.keys(R.BASIS).length && C.id) h += u.details("basis", "Which value does the ruling use?", '<div class="small">' + t("Today's market price isn't always the right one. It depends on where the money came from and what the thing is for.") + "</div>" + Object.keys(R.BASIS).map(function (x) { var b = R.BASIS[x]; return '<div class="kzrule"><b>' + t(b[0]) + "</b><div>" + t(b[1]) + "</div><div>" + rules(b[2]) + "</div></div>"; }).join(""));
     return h + th('<div class="small">Live prices come from free public services. They only receive currency and metal codes, never your amounts. They are a guide, so check important figures with a dealer or your bank.</div>') + "</div></section>";
   }
   async function getPrices(quiet) {
@@ -109,12 +126,13 @@ window.HK_KZ_DUTIES = function (u) {
 
   /* ---------- kaffarah, fidya, radd al-mazalim, vows ---------- */
   function dutyRows(list, extra) {
-    return "<div>" + items(list).map(function (x) { var i = x.i, r = x.r, p = x.p, left = r.due && !p.done;
-      var v = r.due ? (p.done ? t("Done") : p.moneyLeft != null ? amt(p.moneyLeft) : t("Owed")) : r.breach ? t("Broken") : r.open ? "–" : r.later ? t("Not yet") : t("Nothing owed");
-      return '<div class="kzrow"><span class="t">' + esc(title(list, i)) + '</span><span class="v num">' + v + '</span><span class="w">' + join([i.name && list !== "radd" ? typeName(list, i) + "." : "", r.give && r.due ? '<b style="color:var(--ink)">' + t("Owed: {0}.", esc(t(r.give))) + "</b>" : "", esc(t(r.why)), r.formula ? '<span class="num">' + u.fml(r.formula) + ".</span>" : "", r.needs.length ? '<b style="color:var(--ink)">' + esc(r.needs.map(function (n) { return t(n); }).join(" ")) + "</b>" : "", left && p.unitsLeft && p.n ? unitLeft(r, p.unitsLeft) + "." : "", p.paid ? t("Paid so far: {0}.", amt(p.paid)) : "", i.by ? t("By {0}.", day(i.by)) : ""]) +
-        (i.note ? "<br>" + esc(i.note) : "") + '</span><span class="b">' + pill(r.status) + (r.hold && left ? '<span class="pill p-bad">' + t("Don't give it yet") + "</span>" : "") + btn(list, r.open && r.status !== "consult" ? "Answer" : "Edit", "sbtn", idA(i.id)) + (left && !r.hold ? btn("pay", "Record", "sbtn", ' data-for="' + list + '" data-ref="' + esc(i.id) + '"') : "") + (extra ? extra(x) : "") + rules(r.rules) + "</span></div>"; }).join("") + "</div>";
+    return "<div>" + items(list).map(function (x) { var i = x.i, r = x.r, p = x.p, left = r.due && !p.done && !x.old;
+      var v = x.old ? t("Replaced") : r.due ? (p.done ? t("Done") : p.moneyLeft != null ? amt(p.moneyLeft) : t("Owed")) : r.breach ? t("Broken") : r.open ? "–" : r.later ? t("Not yet") : t("Nothing owed");
+      return '<div class="kzrow"><span class="t">' + esc(title(list, i)) + '</span><span class="v num">' + v + '</span><span class="w">' + join([i.name && list !== "radd" ? typeName(list, i) + "." : "", r.give && r.due ? '<b style="color:var(--ink)">' + t("Owed: {0}.", esc(t(r.give))) + "</b>" : "", esc(t(r.why)), r.formula ? '<span class="num">' + u.fml(r.formula) + ".</span>" : "", r.needs.length ? '<b style="color:var(--ink)">' + esc(r.needs.map(function (n) { return t(n); }).join(" ")) + "</b>" : "", x.old ? t("Worked out again below. Kept as a record.") : "", left && p.unitsLeft && p.n ? unitLeft(r, p.unitsLeft) + "." : "", p.paid ? t("Paid so far: {0}.", amt(p.paid)) : "", i.by ? t("By {0}.", day(i.by)) : ""]) +
+        (i.note ? "<br>" + esc(i.note) : "") + '</span><span class="b">' + pill(r.status) + (r.hold && left ? '<span class="pill p-bad">' + t("Don't give it yet") + "</span>" : "") + (x.held ? u.savedBy(x.held.m) + again(list, i) : btn(list, r.open && r.status !== "consult" && !r.withheld ? "Answer" : "Edit", "sbtn", idA(i.id))) + (left && !r.hold ? btn("pay", "Record", "sbtn", ' data-for="' + list + '" data-ref="' + esc(i.id) + '"') : "") + (extra && !x.old ? extra(x) : "") + rules(r.rules, x.held && x.held.m) + "</span></div>"; }).join("") + "</div>";
   }
-  function secDuty(list, id, en, pers, desc, none, foot, ids, extra) { return sec(id, en, pers, desc, btn(list, "+ Add", "btn pri")) + '<div class="card kzcard">' + (K()[list].length ? dutyRows(list, extra) : '<div class="small">' + t(none) + "</div>") + (foot ? '<div class="small">' + t(foot) + "</div>" : "") + "<div>" + rules(ids) + "</div></div></section>"; }
+  function secDuty(list, id, en, pers, desc, none, foot, ids, extra) { var on = C.module(list), h = sec(id, en, pers, desc, on ? btn(list, "+ Add", "btn pri") : ""); if (!on) { h += u.bar(list); if (!K()[list].length) return h + "</section>"; } if (C.id !== J.SISTANI) foot = ""; // the note below the list is al-Sistani's
+    return h + '<div class="card kzcard">' + (K()[list].length ? dutyRows(list, extra) : '<div class="small">' + t(none) + "</div>") + (foot ? '<div class="small">' + t(foot) + "</div>" : "") + "<div>" + rules(ids) + "</div></div></section>"; }
   function secKaf() { return secDuty("kaf", "kaf", "Kaffarah", "کفّاره", "For a fast broken on purpose, or a broken oath, vow or covenant.", "Nothing here.", "The amount in money is only what the food or clothes would cost. Money handed over doesn't count by itself: food or clothes must reach the person.", ["KF-FOOD", "KF-MONEY", "KF-WHO", "KF-TIME", "KF-UNABLE", "KF-MOURN"]); }
   function secFid() { return secDuty("fid", "fid", "Fidya", "فدیه", "Food for days of Ramadan you couldn't fast, or didn't make up in time.", "Nothing here.", "One mudd of food (about 750 g) for each day, handed over to a poor person. It doesn't grow if you are late.", ["FD-FOOD", "FD-ONCE", "KF-MONEY", "KF-WHO"]); }
   function secRadd() { return secDuty("radd", "radd", "Radd al-Mazalim", "ردّ مظالم", "Money or property that belongs to someone else: taken, damaged or never returned.", "Nothing here.", "If you know the owner, it goes back to them. Giving it to the poor needs permission from the office or an authorised representative first.", ["RM-WHAT", "RM-ABSENT", "RM-UNKNOWN", "RM-MIXED", "RM-WHO"]); }
@@ -138,7 +156,7 @@ window.HK_KZ_DUTIES = function (u) {
   }
 
   /* ---------- report ---------- */
-  function reportRows(m0) { return ledger(m0).rows.filter(function (r) { return ["kaf", "fid", "radd", "nadhr", "sadaqa"].indexOf(r.id) >= 0; }).map(function (r) { return r.law === "gift" ? [t("Recommended charity given in {0}", dig(app.today().slice(0, 4))), amt(r.paid)] : [t("{0}: still to pay", t(r.name)), r.now || !r.unpriced ? amt(r.now) + (r.unpriced ? " " + t("and {0} without a price", dig(r.unpriced)) : "") : t("{0} without a price", dig(r.unpriced))]; }); }
+  function reportRows(m0) { var nv = t("Not verified for your Marja"); return ledger(m0).rows.filter(function (r) { return ["kaf", "fid", "radd", "nadhr", "sadaqa"].indexOf(r.id) >= 0; }).map(function (r) { return r.law === "gift" ? [t("Recommended charity given in {0}", dig(app.today().slice(0, 4))), amt(r.paid)] : [t("{0}: still to pay", t(r.name)), r.nv && !r.now ? nv : r.now || !r.unpriced ? amt(r.now) + (r.unpriced ? " " + t("and {0} without a price", dig(r.unpriced)) : "") + (r.wh ? " " + t("and {0} not verified", dig(r.wh)) : "") : t("{0} without a price", dig(r.unpriced))]; }); }
   function paidByYear() {
     var names = [["khums", "Khums"], ["zakat", "Zakat"], ["fitra", "Zakat al-Fitra"], ["kaf", "Kaffarah"], ["fid", "Fidya"], ["radd", "Radd al-Mazalim"], ["nadhr", "Vows and oaths"], ["sadaqa", "Recommended charity"]], ys = {}, gone = {}; K().pay.forEach(function (p) { if (p.voids) gone[p.voids] = 1; });
     K().pay.filter(function (p) { return !p.voids && !gone[p.id] && p.for !== "sadaqa"; }).concat(gifts().map(function (g) { return { for: "sadaqa", date: g.date, amt: g.amt }; })).forEach(function (p) { var y = String(p.date).slice(0, 4), k = p.for === "past" ? "khums" : p.for; ys[y] = ys[y] || {}; ys[y][k] = E.plusN(ys[y][k] || 0, p.amt || 0); });
@@ -146,14 +164,14 @@ window.HK_KZ_DUTIES = function (u) {
   }
   function yearsCard() { var l = paidByYear(); return l.length ? '<div class="card kzcard"><h3>' + t("Paid in each calendar year") + "</h3>" + l.map(function (y, n) { return '<details data-k="py' + y.year + '"' + (n === 0 || u.isOpen("py" + y.year) ? " open" : "") + "><summary>" + dig(y.year) + '</summary><table class="kztab"><tbody>' + y.rows.map(function (r) { return "<tr><td>" + r[0] + '</td><td class="num">' + r[1] + "</td></tr>"; }).join("") + "</tbody></table></details>"; }).join("") + "</div>" : ""; }
   function csvRows() {
-    var o = [[], ["Obligation", "Type", "Result", "Still to pay", "Still to do", "Status", "Reason", "Rulings", "Sources"].map(function (x) { return t(x); })];
-    Object.keys(LISTS).forEach(function (l) { items(l).forEach(function (x) { o.push([title(l, x.i), typeName(l, x.i), x.p.done ? t("Done") : x.r.due ? t("Owed") : t("Nothing owed"), x.p.moneyLeft == null ? "" : x.p.moneyLeft, x.p.unitsLeft == null ? "" : unitLeft(x.r, x.p.unitsLeft), t(u.STATUS[x.r.status][0]), t(x.r.why), x.r.rules.join(" "), x.r.rules.map(function (i) { return R.get(i).url; }).join(" ")]); }); });
+    var o = [[], ["Obligation", "Type", "Result", "Still to pay", "Still to do", "Status", "Reason", "Rulings", "Sources", "Marja al-Taqlid", "Rulings version"].map(function (x) { return t(x); })];
+    Object.keys(LISTS).forEach(function (l) { items(l).forEach(function (x) { var who = x.held ? x.held.m : C.id, Q = C.of(who).R; o.push([title(l, x.i), typeName(l, x.i), x.old ? t("Replaced") : x.r.withheld ? t("Not verified for your Marja") : x.p.done ? t("Done") : x.r.due ? t("Owed") : t("Nothing owed"), x.old || x.p.moneyLeft == null ? "" : x.p.moneyLeft, x.old || x.p.unitsLeft == null ? "" : unitLeft(x.r, x.p.unitsLeft), t(u.STATUS[x.r.status][0]), t(x.r.why), x.r.rules.join(" "), x.r.rules.map(function (i) { return (Q.get(i) || {}).url || ""; }).join(" "), u.name(who), x.held ? x.held.rv : Q.VERSION]); }); });
     return o.concat([[], ["Price", "Date", "Amount", "Currency", "Source", "Status"].map(function (x) { return t(x); })], P.newest(K().vals).map(function (v) { return [v.name || (v.unit === "g" ? t("{0}, 1 gram pure", t(KINDS[v.kind])) : v.code), v.at, v.price, v.cur || "", v.src || "", t(v.past && v.q === "live" ? "Past market price" : P.QUALITY[v.q])]; }));
   }
 
   /* ---------- forms ---------- */
   var has = function (list, id) { return K().pay.some(function (p) { return p.ref === id; }) ? null : u.remover(list, id); };
-  function save(list, id, d) { d.rv = R.VERSION; var o = id && u.find(list, id); if (o && o.from) d.from = o.from; u.upsert(list, id, d); }
+  function save(list, id, d) { d.rv = R.VERSION; d.m = C.id; var o = id && u.find(list, id); if (o && o.from) d.from = o.from; if (o && o.cp) d.cp = o.cp; u.upsert(list, id, d); }
   var perKg = function (d) { return F("price", "amt", "Price of 1 kg of the food where you live", { ph: "Optional" }); };
   var when = function (d) { var s = app.localDay(new Date(d)); return s; };
   var FORMS = {
@@ -163,11 +181,11 @@ window.HK_KZ_DUTIES = function (u) {
           d.kind === "grave" && note("Speak to the office. The app doesn't work these out.", "warn"),
           ram && F("act", "sel", "How was the fast broken?", { opts: [["main", "Eating, drinking, intercourse, masturbation, or staying in janabah until dawn"], ["blood", "Staying without ghusl after menstruation or childbirth bleeding until dawn"], ["other", "Vomiting on purpose, or a false statement about God, the Prophet or the Imams"], ["excuse", "I had a valid excuse, or was forced"]] }),
           ram && d.act && d.act !== "excuse" && d.act !== "other" && F("knew", "sel", "Did you know it breaks the fast?", { opts: [["knew", "Yes"], ["doubt", "I suspected it, but didn't check"], ["sure", "No, I was sure it didn't"]] }),
-          k && !k.consult && !none && F("n", "num", ram || d.kind === "qada" ? "How many days?" : "How many times?", ram ? { hint: "Several acts on one day count once." } : d.kind === "vow" || d.kind === "oath" || d.kind === "covenant" ? { hint: "If you promised it as one single commitment, the first break ends it, so enter 1." } : {}),
+          k && !k.consult && !none && F("n", "num", ram || d.kind === "qada" ? "How many days?" : "How many times?", ram ? (C.ok(["KF-ONEDAY"]) ? { hint: "Several acts on one day count once." } : {}) : C.id === J.SISTANI && d.kind === "vow" || d.kind === "oath" || d.kind === "covenant" ? { hint: "If you promised it as one single commitment, the first break ends it, so enter 1." } : {}),
           ram && !none && d.act === "main" && F("haram", "sel", "Was it broken with something forbidden in itself?", { opts: YN }),
           ram && !none && d.act === "main" && F("forced", "num", "Days a husband forced his fasting wife into intercourse", { ph: "0" }),
           k && !k.consult && !none && F("way", "sel", "What can you do?", { opts: [k.feed && ["feed", t("Feed {0} poor people", dig(k.feed))], k.clothe && ["clothe", t("Clothe {0} poor people", dig(k.clothe))], k.fast && ["fast", t("Fast two months in a row")], ["none", t(k.free ? "I can't do either" : k.clothe ? "I can't do either of these" : "I can't do this")]].filter(Boolean), raw: true, hint: k.then ? "Fasting is only allowed if you can't do this." : "" }),
-          k && d.way === "none" && k.then && F("three", "sel", "Can you fast three days instead?", { opts: YN }), k && d.way === "none" && k.rest === "eighteen" && F("eighteen", "sel", "Can you fast eighteen days instead?", { opts: YN }),
+          k && d.way === "none" && k.then && F("three", "sel", k.then === 3 ? "Can you fast three days instead?" : t("Can you fast {0} days instead?", dig(k.then)), { opts: YN }), k && d.way === "none" && k.rest === "eighteen" && F("eighteen", "sel", "Can you fast eighteen days instead?", { opts: YN }),
           k && !none && d.way === "feed" && perKg(d), k && !none && d.way === "clothe" && F("each", "amt", "Price of one garment", { ph: "Optional" }),
           F("name", "text", "Name", { ph: "Optional, e.g. Ramadan 2024" }), F("note", "text", "Note", { ph: "Optional", max: 200 })]; },
         save: function (d) { if (!d.kind) return "Choose what happened."; if (pre.from) d.from = pre.from; save("kaf", id, d); } }); },
@@ -223,7 +241,7 @@ window.HK_KZ_DUTIES = function (u) {
       if (v.kind === "fx") { if (!home) { app.toast(t("This price isn't in your main currency.")); return; }
         K().rates = K().rates.filter(function (r) { return !(r.code === v.code && r.date === String(v.at).slice(0, 10)); }); K().rates.push({ id: app.gid(), code: v.code, rate: String(v.price), date: String(v.at).slice(0, 10), source: v.src || t(P.QUALITY[v.q]) }); u.done("Exchange rate saved"); return; }
       var metal = v.kind === "gold" || v.kind === "silver", y = u.span(), as = u.assets(y);
-      u.openForm({ title: "Use for an asset", d: metal ? { pure: "1" } : {}, fields: function (d) { var a = as.find(function (x) { return x.id === d.asset; }), b = a && P.basis(a), tot = total(d);
+      u.openForm({ title: "Use for an asset", d: metal ? { pure: "1" } : {}, fields: function (d) { var a = as.find(function (x) { return x.id === d.asset; }), b = a && C.id === J.SISTANI && P.basis(a), tot = total(d);
         return [note(t("{0}: {1}. {2}.", vname(v), price(v), t(P.QUALITY[v.q]))), F("asset", "sel", "Which asset?", { raw: true, opts: as.map(function (x) { return [x.id, x.name || t("Unnamed")]; }), hint: as.length ? "" : "Add it under My assets first." }),
           v.unit !== "all" && F("qty", "num", metal ? "Weight in grams" : "How many?"), metal && F("pure", "sel", "Purity", { raw: true, opts: [["1", t("Pure (24 karat)")], ["0.9167", t("{0} karat", dig(22))], ["0.875", t("{0} karat", dig(21))], ["0.75", t("{0} karat", dig(18))], ["0.5833", t("{0} karat", dig(14))], ["0.925", t("Sterling silver (925)")]] }),
           b && note("<b>" + t(b.title) + ".</b> " + t(b.text), b.key === "date" || b.key === "rise" || b.key === "share" ? "" : "warn"), b && ["date", "rise", "share"].indexOf(b.key) >= 0 && !y.loose && String(v.at).slice(0, 10) !== y.due && note(t("The ruling asks for the value on your khums date, {0}. This price is from {1}, so update it then.", day(y.due), day(String(v.at).slice(0, 10)))),
@@ -234,15 +252,16 @@ window.HK_KZ_DUTIES = function (u) {
       function total(d) { return v.unit === "all" ? E.num(E.dec(v.price)) : E.num(E.mul(E.mul(E.dec(v.price), E.dec(d.qty || 0)), E.dec(metal ? d.pure || 0 : 1))); } }
   };
   var ACT = {
+    again: function (id, b) { var l = b.dataset.list, i = u.find(l, id); if (!i || !i.fz || newer(l, i)) return; var c = JSON.parse(JSON.stringify(i)); delete c.fz; c.id = app.gid(); c.cp = i.id; c.m = C.id; c.rv = R.VERSION; K()[l].push(c); u.done("Worked out again. The earlier figure is kept."); },
     fetch: function () { getPrices(false); }, seen: function () { K().seen = R.VERSION; u.save(); u.render(); },
     gprev: function () { giftYear = String(+(giftYear || app.today().slice(0, 4)) - 1); u.render(); }, gnext: function () { var n = String(+(giftYear || app.today().slice(0, 4)) + 1); if (n <= app.today().slice(0, 4)) giftYear = n; u.render(); },
     gift: function (id) { var g = monthGifts().find(function (x) { return x.id === id; }); if (!g) return; K().giv[id] = g.on ? 0 : 1; u.save(); u.render(); },
     vowtask: function (id) { var i = u.find("nadhr", id); if (!i) return; app.T().tasks.push({ id: "kz-v-" + id, title: i.name, due: i.by, repeat: "", prio: "h", amt: 0, cat: "", log: false, note: "From Khums & Zakat", done: false, doneAt: "" }); app.save("todo"); u.render(); app.toast(t("Added to your To-Do list")); }
   };
   // For the payment form: what a payment of this kind can be linked to, and what it counts.
-  function payTargets(kind, m) { return kind === "zakat" ? m.zakat.filter(function (z) { return z.res.due; }).map(function (z) { var x = zakatItem(z); return { id: z.item.id, label: u.zname(z.item), r: x.r, p: x.p }; }) : LISTS[kind] ? items(kind).filter(function (x) { return x.r.due; }).map(function (x) { return { id: x.i.id, label: title(kind, x.i), r: x.r, p: x.p }; }) : []; }
+  function payTargets(kind, m) { return kind === "zakat" ? m.zakat.filter(function (z) { return z.res.due && !newer("zakat", z.item); }).map(function (z) { var x = zakatItem(z); return { id: z.item.id, label: u.zname(z.item), r: x.r, p: x.p, held: z.held }; }) : LISTS[kind] ? items(kind).filter(function (x) { return x.r.due && !x.old; }).map(function (x) { return { id: x.i.id, label: title(kind, x.i), r: x.r, p: x.p, held: x.held }; }) : []; }
   function valNote(a) { return a.val ? t("{0} on {1}{2}.", t(a.val.past && a.val.q === "live" ? "Past market price" : P.QUALITY[a.val.q]), day(String(a.val.at).slice(0, 10)), a.val.src ? t(", ") + esc(a.val.src) : "") + " " : ""; }
   function refName(p) { var l = LISTS[p.for] && u.find(p.for, p.ref); if (l) return title(p.for, l); var z = p.for === "zakat" && u.find("zakat", p.ref); return z ? u.zname(z) : ""; }
   function countText(p, unit) { return p.n && unit ? t({ people: "{0} fed", garments: "{0} garments", days: "{0} days fasted", portions: "{0} portions" }[unit], dig(p.n)) : p.full ? t("Complete") : ""; }
-  return { overview: secOverview, prices: secPrices, kaf: secKaf, fid: secFid, radd: secRadd, nadhr: secNadhr, sadaqa: secSadaqa, FORMS: FORMS, ACT: ACT, reportRows: reportRows, yearsCard: yearsCard, csvRows: csvRows, payTargets: payTargets, DONE: DONE, unitLeft: unitLeft, guide: guide, valNote: valNote, refName: refName, countText: countText, auto: auto };
+  return { overview: secOverview, prices: secPrices, kaf: secKaf, fid: secFid, radd: secRadd, nadhr: secNadhr, sadaqa: secSadaqa, FORMS: FORMS, ACT: ACT, reportRows: reportRows, yearsCard: yearsCard, csvRows: csvRows, payTargets: payTargets, DONE: DONE, unitLeft: unitLeft, guide: guide, valNote: valNote, refName: refName, held: held, freeze: freeze, again: again, newer: newer, countText: countText, auto: auto };
 };

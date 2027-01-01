@@ -71,6 +71,14 @@ Admin actions run in a server-side Cloudflare Worker that uses the Supabase
 Sign in to the app: an **Admin** button appears in the top bar.
 Admins cannot delete, disable or demote their own account, so there is always at least one admin.
 
+### Maraji and rulings
+
+1. In Supabase **SQL Editor**, run [`supabase/marja.sql`](supabase/marja.sql). It only adds new tables. The top of the file says how to undo it.
+2. On the Admin page, under **Maraji and rulings**, give someone qualified the **Reviewer** role, with their name and qualification.
+3. Choose a Marja and press **Bring in the app's summaries for review**. The reviewer compares each one with the official source and approves it. Then an admin publishes it.
+
+Nobody can approve a ruling they wrote or edited. Someone who only has a role here opens `/admin.html` and sees just this part.
+
 ## 7. Hosting (Cloudflare Workers)
 
 In Cloudflare, open **Workers & Pages → Create application** and import this GitHub repo:
