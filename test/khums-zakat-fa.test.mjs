@@ -76,6 +76,7 @@ test("what is particular to each Marja is in Persian too", () => {
       all({ src: ["income", "gift"], cat: ["bank", "rentdep", "crypto"], need: yn, hard: ["", "yes", "part", "no"], big: ["yes", "no"], cost: ["", 60, 200], excess: ["", 20] }).forEach((x) => a({ ...x, use, part: 40, collect: "yes", only: "yes", used: "no", date: "2026-02-01" })); a({ src: "income", use, infl: 5 });
       all({ src: ["exempt"], ex: ["", "mahr", "khul", "blood"], std: ["", "ok", "over"], excess: ["", 10], cost: ["", 50] }).forEach((x) => a({ ...x, use }));
       for (const heir of ["close", "expected", "unexpected"]) a({ src: "inherit", owed: "no", heir, use, cost: 50, infl: 10 });
+      for (const mix of ["living", "tool", "little", "unsure"]) for (const wage of yn) a({ src: "income", use, mix, wage });
       for (const src of ["loan", "oldcash", "oldinc", "oldneed", "unsure", "paid"]) a({ src, use, cost: 50, loan: 10, repaid: 5, used: "yes", std: "ok" });
     }
     const k = C.E.khumsFromAssets({ assets: [], job: "work", start: "2026-01-01", cal: "gregorian", replaced: 1, loss: 1, debts: all({ kind: ["year", "lasting", "no", ""], after: yn }).map((d) => ({ name: "x", bal: 10, ...d })) }); k.notes.forEach((n) => see({ why: n.text })); k.deductions.forEach(see);

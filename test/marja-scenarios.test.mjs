@@ -71,6 +71,15 @@ test("Sadiq al-Shirazi: what differs from the others", () => {
   for (const x of [cov, old, trip, ...khums(id, [kept]).items]) assert.ok(!/[A-Za-z]{3}/.test(FA.t(x.why)), FA.t(x.why));
 });
 
+test("Sadiq al-Shirazi: work tools, mixed use, money owed and khul' from his own books", () => {
+  const one = (a) => { const r = khums("sadiqshirazi", [{ value: 1000, src: "income", ...a }]); assert.ok(!/[A-Za-z]{3}/.test(FA.t(r.items[0].why)), FA.t(r.items[0].why)); return r; };
+  assert.equal(one({ use: "work", cat: "tools", hard: "yes" }).khums, 200); // Jami 278, 287: needed or not
+  assert.equal(one({ use: "mixed", mix: "living" }).khums, 0); assert.equal(one({ use: "mixed", mix: "tool" }).khums, 200); assert.equal(one({ use: "mixed", mix: "unsure" }).khums, 200); // Bayan 514; 1954
+  assert.equal(one({ use: "lent", wage: "no" }).items[0].state, "later"); assert.equal(one({ use: "lent", wage: "yes" }).khums, 200); // Jami 268, 275
+  assert.equal(one({ src: "exempt", ex: "khul", use: "save", cat: "bank" }).khums, 200); // Bayan 449
+  assert.equal(M.coverage("sadiqshirazi").modules[0].status, "full");
+});
+
 test("Sadiq al-Shirazi: what the book adds on kaffarah and unjust gains", () => {
   const D = require("../public/kz/duties.js").make(ctx("sadiqshirazi").E, ctx("sadiqshirazi").R), day = { kind: "ramadan", n: 1, act: "main", knew: "knew", way: "feed" };
   assert.equal(D.kaffarah(day).units, 60); assert.equal(D.kaffarah({ ...day, forced: 1 }).units, 120); // 1825
