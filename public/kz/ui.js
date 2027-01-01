@@ -369,7 +369,7 @@ window.HK_KZ = function (app) {
       var a = id ? find("assets", id) : null; if (id && !a) return; var job = K().profile.job;
       openForm({ title: a ? "Edit asset" : "Add an asset", d: Object.assign({}, a), del: remover("assets", id), fields: function (d) {
         var inc = d.src === "income" || (d.src === "gift" && ["no", "standing"].indexOf(E.opt("KH-INCIDENTAL", "gift")) < 0 && d.big !== "no") || (d.src === "inherit" && d.heir === "unexpected" && E.opt("KH-INHERIT", "far") !== "no") || (d.src === "exempt" && !E.own && (E.opt("KH-EXEMPT", d.ex) === "yes" || (E.opt("KH-EXEMPT", d.ex) === "over" && d.std === "over"))), asks = d.src && ["oldneed", "oldinc", "unsure"].indexOf(d.src) < 0 && !(d.src === "inherit" && (d.owed === "yes" || !d.heir));
-        var cap = E.own ? "" : d.use === "work" || d.use === "trade" ? (d.use === "work" && E.opt("KH-TOOLS", "cap")) || E.opt("KH-CAPITAL", "cap") || "" : "", onSale = E.opt("KH-GAIN-TRADE", "when") === "sale", over = d.src === "exempt" && E.opt("KH-EXEMPT", d.ex) === "over";
+        var cap = E.own ? "" : d.use === "work" || d.use === "trade" ? (d.use === "work" && E.opt("KH-TOOLS", "cap")) || E.opt("KH-CAPITAL", "cap") || "" : "", onSale = E.opt("KH-GAIN-TRADE", "when") === "sale", over = d.src === "exempt" && E.opt("KH-EXEMPT", d.ex) === "over", sunna = d.src === "exempt" && E.opt("KH-EXEMPT", d.ex) === "sunna";
         var settled = !inc && (d.src === "paid" || d.src === "exempt" || d.src === "gift" || (d.src === "inherit" && d.heir)), pers = d.use === "personal" && (inc || d.src === "loan"), exemptLoan = d.use === "personal" && d.used === "yes" && d.std === "ok";
         var useKeys = inc ? Object.keys(USE) : d.src === "loan" ? ["personal", "trade", "work", "invest"] : ["save", "personal", "trade", "work", "invest"];
         var curs = curOpts();
@@ -384,6 +384,8 @@ window.HK_KZ = function (app) {
           d.src === "exempt" && !E.own && F("ex", "sel", "Which one is it?", { opts: [["mahr", "Mahr"], ["khul", "A khul' payment"], ["blood", "Blood money"]] }),
           over && F("std", "sel", "Does it fit your normal standing?", { opts: [["ok", "Yes, it's normal for someone in my position"], ["over", "No, it's more than that"]] }),
           over && d.std === "over" && F("excess", "amt", "How much of it is above your normal standing?"),
+          sunna && F("std", "sel", "Is it more than mahr al-sunna (500 dirhams of silver)?", { hint: "Ask his office what that comes to today.", opts: [["ok", "No"], ["over", "Yes"]] }),
+          sunna && d.std === "over" && F("excess", "amt", "How much of it is above mahr al-sunna?"),
           asks && F("use", "sel", "What is it for?", { opts: opts(USE, useKeys) }),
           pers && F("used", "sel", "Did you need it and use it this khums year?", { opts: [["yes", "Yes"], ["ready", "Needed and kept ready, but not used"], ["no", "No"]] }),
           pers && d.used === "yes" && F("std", "sel", "Does it fit your normal standard of living?", { opts: [["ok", "Yes, it's normal for someone in my position"], ["over", "No, it's more than that"]] }),

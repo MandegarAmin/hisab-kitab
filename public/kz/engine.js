@@ -270,6 +270,12 @@
           if (ex === "no") return settled(EXN + " isn't liable.");
           if (ex === "yes") return income("confirmed");
           if (ex === "over") { if (!a.std) return clarify("Is it more than suits your standing?"); if (a.std === "ok") return settled(EXN + " isn't liable as far as it suits your standing.", "conditional"); if (!(dec(a.excess) > 0n)) return clarify("Enter how much of it is above your normal standing."); v = min(v, conv(a.excess, a.cur)); a = Object.assign({}, a, { use: "save", need: "no" }); return income("conditional"); }
+          if (ex === "sunna") { // liable above the Prophet's mahr, as an obligatory precaution
+            if (!a.std) return clarify("Is it more than mahr al-sunna (500 dirhams of silver)?");
+            if (a.std === "ok") return settled("Mahr isn't liable up to mahr al-sunna.", "conditional");
+            if (!(dec(a.excess) > 0n)) return clarify("Enter how much of it is above mahr al-sunna.");
+            v = min(v, conv(a.excess, a.cur)); a = Object.assign({}, a, { use: "save", cat: "", need: "no" }); return income("conditional", true);
+          }
           return gap("KH-EXEMPT");
         }
         return settled("Mahr, a khul' payment or blood money is not liable.");

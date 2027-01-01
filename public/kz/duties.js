@@ -22,15 +22,15 @@
     var rules = d.rules.slice(), cautious = [];
     if (d.consult) return res({ open: true, status: "consult", rules: rules, needs: ["Speak to the office."], why: "These have heavier kaffarahs of their own and may involve blood money. The app doesn't work them out." });
     if (i.kind === "ramadan" && E.soft && E.soft("KF-FAST") && (["excuse", "other", "blood"].indexOf(i.act) >= 0 || i.knew === "sure" || i.knew === "doubt")) return gap("KF-FAST", rules);
-    if (i.kind === "ramadan" && !OWN && whole(i.forced) && E.opt("KF-ONEDAY", "forced") !== "yes") return gap("KF-ONEDAY", rules);
+    if (i.kind === "ramadan" && !OWN && whole(i.forced) && ["yes", "rec"].indexOf(E.opt("KF-ONEDAY", "forced")) < 0) return gap("KF-ONEDAY", rules);
     if (i.kind === "ramadan") {
       var of = function (k) { return !OWN && E.opt("KF-FAST", k); };
       if (!OWN && ((i.act === "other" && !of("other")) || (i.act === "blood" && !of("blood")) || (i.act && i.act !== "excuse" && i.knew === "sure" && !of("sure")) || (i.knew === "doubt" && !of("doubt")))) return gap("KF-FAST", rules);
       if (of("other") === "split" && i.act === "other") return res({ open: true, status: "consult", rules: ["KF-FAST"], needs: ["Ask his office about a false statement."], why: "For vomiting on purpose, only the day is made up. For a false statement about God, the Prophet or the Imams, kaffarah is owed by obligatory precaution." });
       if (i.act === "excuse") return res({ rules: ["KF-FAST"], why: "No kaffarah, because you had a valid excuse or no choice. Check under fidya whether food is owed for the days." });
       if (i.act === "other" && of("other") === "prec") cautious.push("For this, kaffarah may be an obligatory precaution.");
-      else if (i.act === "other" && !OWN) return res({ rules: ["KF-FAST"], why: "No kaffarah is owed for this, only making up the day." });
-      else if (i.act === "other") return res({ rules: ["KF-FAST"], why: "No kaffarah is owed for this, only making up the day. Paying it anyway is a recommended precaution." });
+      else if (i.act === "other" && !OWN && of("other") !== "yes") return res({ rules: ["KF-FAST"], why: "No kaffarah is owed for this, only making up the day." });
+      else if (i.act === "other" && OWN) return res({ rules: ["KF-FAST"], why: "No kaffarah is owed for this, only making up the day. Paying it anyway is a recommended precaution." });
       if (of("sure") === "fault" && i.knew === "sure") return res({ open: true, status: "consult", rules: ["KF-FAST"], needs: ["Settle whether you could have learned the ruling."], why: "If you could have learned the ruling, kaffarah is owed: choose that you suspected it. If you couldn't, only the day is made up." });
       if (i.knew === "sure") return res({ rules: ["KF-FAST"], why: "No kaffarah, because you were sure it didn't break the fast. The day still has to be made up." });
       if (i.act === "blood" && OWN) cautious.push("For staying without ghusl until dawn, this is an obligatory precaution.");
@@ -40,12 +40,12 @@
     if (i.kind === "ramadan") q.push([i.act, "How was the fast broken?"], [i.knew, "Did you know it breaks the fast?"]);
     q.push([i.way, "Choose what you can do."]);
     var need = missing(q); if (need.length) return wait(need, rules);
-    var count = n; if (i.kind === "ramadan" && whole(i.forced)) { count += Math.min(n, whole(i.forced)); if (OWN) cautious.push("The extra one for forcing a fasting wife is an obligatory precaution."); rules.push("KF-ONEDAY"); }
+    var count = n; if (i.kind === "ramadan" && whole(i.forced) && E.opt("KF-ONEDAY", "forced") === "rec") { rules.push("KF-ONEDAY"); cautious.push("A second one for forcing a fasting wife is a recommended precaution and isn't counted here."); } else if (i.kind === "ramadan" && whole(i.forced)) { count += Math.min(n, whole(i.forced)); if (OWN) cautious.push("The extra one for forcing a fasting wife is an obligatory precaution."); rules.push("KF-ONEDAY"); }
     var base = { due: true, rules: rules, count: count };
     function end(o) {
       var r = Object.assign(res(base), o);
       if (cautious.length) { r.status = "conditional"; r.why += " " + cautious.join(" "); }
-      if (i.haram === "yes" && i.kind === "ramadan") { if (OWN) r.why += " Because it was broken with something forbidden, doing both the fasting and the feeding is a recommended precaution."; else { r.why += E.opt("KF-RAMADAN", "haram") === "all" ? " Because it was broken with something forbidden, both the fasting and the feeding are owed, by obligatory precaution." : " Because it was broken with something forbidden, more may be owed. Ask his office."; r.status = "conditional"; } }
+      if (i.haram === "yes" && i.kind === "ramadan") { if (OWN || E.opt("KF-RAMADAN", "haram") === "rec") r.why += " Because it was broken with something forbidden, doing both the fasting and the feeding is a recommended precaution."; else { r.why += E.opt("KF-RAMADAN", "haram") === "all" ? " Because it was broken with something forbidden, both the fasting and the feeding are owed, by obligatory precaution." : " Because it was broken with something forbidden, more may be owed. Ask his office."; r.status = "conditional"; } }
       return r;
     }
     if (i.way === "feed" && d.feed) { var p = count * d.feed, kg = times(p, MUDD); rules.push("KF-FOOD", "KF-MONEY", "KF-WHO");
@@ -97,6 +97,7 @@
       if (i.only === "no" && i.kind === "nurse" && E.opt(RULE, "other") === "must") return res({ open: true, status: "consult", rules: rules, needs: ["Ask the office about these days."], why: "When someone else can nurse the child, she has to hand the child over and fast." });
       if (i.only === "no" && i.kind === "nurse" && (OWN || E.opt(RULE, "other") === "prec")) return res({ open: true, status: "consult", rules: rules, needs: ["Ask the office about these days."], why: "When the child could be fed another way, leaving the fast isn't allowed, by obligatory precaution." });
       var self = E.opt(RULE, "self");
+      if (self === "no") return owe("One mudd of food (" + GRAMS + ") for each day. If fasting would only harm you and not the child, only the days are made up and no food is owed.", "conditional", true);
       if (self) return owe("One mudd of food (" + GRAMS + ") for each day. " + (self === "rec" ? "If fasting would only harm you and not the child, the food is a recommended precaution." : "If fasting would only harm you and not the child, the food is an obligatory precaution."), "conditional", true);
       if (E.opt(RULE, "again") === "yes") return owe("One mudd of food (" + GRAMS + ") for each day. If this went on until the next Ramadan, the days don't have to be made up, but another mudd is given for each, by obligatory precaution.", "conditional", true);
       return owe("One mudd of food (" + GRAMS + ") for each day.", "confirmed", true);
@@ -109,10 +110,11 @@
     if (i.kind === "other" && E.opt(RULE, "qada") === "no") return owe("The excuse lasted until the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day.");
     if (i.kind === "other" && E.opt(RULE, "food") === "rec") return none("No food is owed, only making up the days. Giving one mudd for each is a recommended precaution.", { makeUp: n });
     if (i.kind === "other") return owe("The food is an obligatory precaution.", "conditional", true);
-    if (!OWN && (i.late === "unaware" || (i.late === "new" && E.opt(RULE, "late") !== "prec"))) return gap(RULE, rules);
+    if (!OWN && (i.late === "unaware" || (i.late === "new" && ["prec", "yes"].indexOf(E.opt(RULE, "late")) < 0))) return gap(RULE, rules);
     if (!OWN && i.late === "noexcuse") return owe("They weren't made up before the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day. Fasts broken without an excuse also need kaffarah.", "conditional", true);
     if (i.late === "unaware") return none("No food is owed, because you didn't know they had to be made up and weren't at fault. The fasts must still be made up.", { status: "conditional", makeUp: n });
     if (i.late === "noexcuse") return owe("The food for the delay is an obligatory precaution. Fasts broken without an excuse also need kaffarah.", "conditional", true);
+    if (i.late === "new" && E.opt(RULE, "late") === "yes") return owe("They weren't made up before the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day.", "confirmed", true);
     if (i.late === "new") return owe("A new excuse came before you made them up, so the food is an obligatory precaution.", "conditional", true);
     return owe("You could have made them up before the next Ramadan, so one mudd of food (" + GRAMS + ") is owed for each day, once.", "confirmed", true);
   }
@@ -127,11 +129,12 @@
       if (!i.sure) return wait(["Do you know the amount?"], ["RM-WHAT"]);
       if (!has) return wait([i.sure === "yes" ? "Enter the amount." : "Enter the least you are sure of."], ["RM-WHAT", "RM-MIXED"]);
       if (!OWN && i.reach === "yes" && i.sure === "no" && !E.opt("RM-MIXED", "known")) return gap("RM-MIXED", ["RM-WHAT"]);
-      if (i.reach === "yes") return res({ due: true, money: amount, to: "owner", status: i.sure === "yes" ? "confirmed" : "conditional", rules: i.sure === "yes" ? ["RM-WHAT"] : ["RM-WHAT", "RM-MIXED"], why: i.sure === "yes" ? "Return it to the owner or their heirs. Giving it to charity instead doesn't count." : !OWN && E.opt("RM-MIXED", "known") === "sure" ? "Agree on the amount with the owner. If you can't, give what you are sure of." : !OWN && E.opt("RM-MIXED", "known") === "half" ? "Agree on the amount with the owner. If you can't, give what you are sure of and half of what is in doubt. If the mixing was your fault, give the larger amount." : "Agree on the amount with the owner. If you can't, give at least what you are sure of, and more if the mixing was your fault, by obligatory precaution." });
+      if (i.reach === "yes") return res({ due: true, money: amount, to: "owner", status: i.sure === "yes" ? "confirmed" : "conditional", rules: i.sure === "yes" ? ["RM-WHAT"] : ["RM-WHAT", "RM-MIXED"], why: i.sure === "yes" ? "Return it to the owner or their heirs. Giving it to charity instead doesn't count." : !OWN && E.opt("RM-MIXED", "known") === "sure" ? "Agree on the amount with the owner. If you can't, give what you are sure of." : !OWN && E.opt("RM-MIXED", "known") === "agree" ? "Agree on the amount with the owner." : !OWN && E.opt("RM-MIXED", "known") === "half" ? "Agree on the amount with the owner. If you can't, give what you are sure of and half of what is in doubt. If the mixing was your fault, give the larger amount." : "Agree on the amount with the owner. If you can't, give at least what you are sure of, and more if the mixing was your fault, by obligatory precaution." });
     }
     var few = E.opt("RM-MIXED", "few"), perm = i.owner === "unknown" && i.thing !== "yes" && E.opt("RM-UNKNOWN", "perm") === "prec"; // perm: the permission is itself a precaution
-    if (i.owner === "few" && !OWN && few !== "split" && few !== "lots") return gap("RM-UNKNOWN", ["RM-UNKNOWN"]);
+    if (i.owner === "few" && !OWN && few !== "split" && few !== "divide" && few !== "lots") return gap("RM-UNKNOWN", ["RM-UNKNOWN"]);
     if (i.owner === "few" && !OWN && few === "split") return res({ open: true, due: has, money: has ? amount : null, hold: true, status: "consult", rules: ["RM-UNKNOWN", "RM-MIXED"], needs: ["Settle it with each of them."], why: "It belongs to one of a few people. Get the agreement of all of them. If they don't agree and none of this was your fault, divide it equally between them." });
+    if (i.owner === "few" && !OWN && few === "divide") return res({ open: true, due: has, money: has ? amount : null, hold: true, status: "consult", rules: ["RM-UNKNOWN", "RM-MIXED"], needs: ["Settle it with each of them."], why: "It belongs to one of a few people. Divide it between them. If it can't be divided, draw lots." });
     if (i.owner === "few") return res({ open: true, due: has, money: has ? amount : null, hold: true, status: "consult", rules: ["RM-UNKNOWN", "RM-MIXED"], needs: ["Ask the office how to settle it between them."], why: "It belongs to one of a few people. Get the agreement of all of them, by obligatory precaution. If that isn't possible, lots are drawn." });
     if (i.owner === "unknown" && i.sure === "no") {
       if (i.mixed !== "yes") return i.mixed ? res({ open: true, status: "consult", rules: ["RM-UNKNOWN"], needs: ["Settle the amount with the office."], why: "You don't know the amount or the owner. The app won't guess it." }) : wait(["Is it mixed into your own money, with no idea if it is more or less than a fifth?"], ["RM-MIXED"]);
@@ -143,7 +146,7 @@
     var rl = [i.thing === "yes" ? "RM-FOUND" : i.owner === "known" ? "RM-ABSENT" : "RM-UNKNOWN", "RM-WHAT", "RM-WHO"];
     if (!i.hope) return wait(["Is there still real hope of finding the owner?"], rl);
     if (i.hope === "yes") return res({ due: true, hold: true, money: amount, status: "conditional", rules: rl, why: !OWN ? "Keep looking. Don't give it away while there is real hope of finding the owner." : "Keep looking, and write the debt in your will. Don't give it away while there is real hope of finding the owner." });
-    if (i.perm !== "yes") return res({ due: true, hold: true, money: amount, status: "consult", rules: rl, needs: ["Get permission from the office or an authorised representative."], why: !OWN && !perm ? "It goes to the poor on the owner's behalf, but only with a qualified jurist's permission." : "It goes to eligible poor people on the owner's behalf, but permission is needed first, by obligatory precaution." });
+    if (i.perm !== "yes" && (OWN || E.opt(rl[0], "perm") !== "no")) return res({ due: true, hold: true, money: amount, status: "consult", rules: rl, needs: ["Get permission from the office or an authorised representative."], why: !OWN && !perm ? "It goes to the poor on the owner's behalf, but only with a qualified jurist's permission." : "It goes to eligible poor people on the owner's behalf, but permission is needed first, by obligatory precaution." });
     return res({ due: true, money: amount, to: "poor", status: "conditional", rules: rl, why: !OWN && !perm ? "Give it to the poor on the owner's behalf." : "Give it to eligible poor people on the owner's behalf. If the owner appears later and doesn't accept it, you owe them, by obligatory precaution." });
   }
 

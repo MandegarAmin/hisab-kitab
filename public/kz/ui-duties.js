@@ -206,7 +206,7 @@ window.HK_KZ_DUTIES = function (u) {
           un && d.sure === "no" && F("mixed", "sel", "Is it mixed into your own money, with no idea if it is more or less than a fifth?", { opts: YN }), un && d.sure === "no" && d.mixed === "yes" && F("total", "amt", "The whole mixed amount"),
           d.owner && !(un && d.sure === "no") && F("amt", "amt", d.sure === "no" ? "The least you are sure of" : "Amount or value"),
           un && d.sure === "yes" && F("thing", "sel", "Do you still have the thing itself?", { opts: YN }),
-          away && !(un && d.sure === "no") && F("hope", "sel", "Is there still real hope of finding the owner?", { opts: YN }), away && !(un && d.sure === "no") && d.hope === "no" && F("perm", "sel", "Do you have permission from the office or a representative to give it away?", { opts: YN }),
+          away && !(un && d.sure === "no") && F("hope", "sel", "Is there still real hope of finding the owner?", { opts: YN }), away && !(un && d.sure === "no") && d.hope === "no" && (E.own || E.opt(un ? (d.thing === "yes" ? "RM-FOUND" : "RM-UNKNOWN") : "RM-ABSENT", "perm") !== "no") && F("perm", "sel", "Do you have permission from the office or a representative to give it away?", { opts: YN }),
           F("note", "text", "Note", { ph: "Optional", max: 300 })]; },
         save: function (d) { if (!d.name) return "Say what it is."; if (!d.owner) return "Say whether you know the owner."; save("radd", id, d); } }); },
     nadhr: function (id) { var i = id ? u.find("nadhr", id) : null;

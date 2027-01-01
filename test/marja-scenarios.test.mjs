@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const M = require("../public/kz/marja.js"), FA = require("../public/kz/fa.js");
 const NO = "no ruling found", log = [];
-const KHUMS = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "khamenei", "haeri", "mazaheri", "sobhani", "sadiqshirazi", "modarresi", "hujjat", "alavi", "mohaqiq"];
+const KHUMS = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "khamenei", "haeri", "mazaheri", "sobhani", "sadiqshirazi", "modarresi", "hujjat", "alavi", "mohaqiq", "javadi"];
 const ZAKAT = ["sistani", "hakim", "fayyad", "vahid", "najafi", "yaqoobi", "noori", "makarem", "safi", "shubairi", "sobhani", "sadiqshirazi", "alavi", "mohaqiq"];
 const FITRA = { sistani: 3, hakim: 3.48, fayyad: 3, vahid: 3, najafi: 3, yaqoobi: 3, noori: 3, makarem: 3, safi: 3, khamenei: 3, sobhani: 3, hujjat: 3, javadi: 3, sadiqshirazi: 3, alavi: 3, mohaqiq: 3 };
 const ctx = (id) => M.context(() => ({ marja: { id }, refer: [] }));
@@ -30,7 +30,7 @@ each("Employee with nothing left", KHUMS, { _: 0 }, (id) => khums(id, []), "KH-L
 each("Bank savings account of 1,000", KHUMS, { _: 200 }, (id) => khums(id, [{ ...bank, cat: "deposit" }]), "KH-INCOME");
 each("Savings of 1,000, khums already paid on 600", KHUMS, { _: 80 }, (id) => khums(id, [{ ...bank, settled: 600 }]), "KH-INCOME");
 each("Business stock bought for 1,000, now worth 1,500", KHUMS, (id) => (LESS.includes(id) ? 200 : 300), (id) => khums(id, [{ value: 1500, cost: 1000, src: "income", use: "trade", cat: "stock", hard: "no" }]), "KH-GAIN-TRADE");
-each("Shop tools worth 1,000 the person can't live without", KHUMS, { sistani: 0, fayyad: 0, noori: 0, makarem: 0, shubairi: 0, khamenei: 0, haeri: 0, modarresi: 0, alavi: 0, mohaqiq: 0, _: 200 }, (id) => khums(id, [{ value: 1000, src: "income", use: "work", cat: "tools", hard: "yes" }]), "KH-CAPITAL");
+each("Shop tools worth 1,000 the person can't live without", KHUMS, { sistani: 0, fayyad: 0, noori: 0, makarem: 0, shubairi: 0, khamenei: 0, haeri: 0, modarresi: 0, alavi: 0, mohaqiq: 0, javadi: 0, _: 200 }, (id) => khums(id, [{ value: 1000, src: "income", use: "work", cat: "tools", hard: "yes" }]), "KH-CAPITAL");
 each("Valuable gift of 500 left at the year's end", KHUMS, { noori: 0, khamenei: 0, mazaheri: 0, alavi: 0, hujjat: NO, _: 100 }, (id) => khums(id, [{ value: 500, src: "gift", use: "save", cat: "bank", big: "yes", need: "no" }]), "KH-INCIDENTAL");
 each("Inheritance of 1,000 from a parent", KHUMS, { hujjat: NO, _: 0 }, (id) => khums(id, [{ value: 1000, src: "inherit", owed: "no", heir: "close", use: "save", cat: "bank" }]), "KH-INHERIT");
 each("Unexpected inheritance of 1,000 from a distant relative", KHUMS, { noori: 0, khamenei: 0, mazaheri: 0, alavi: 0, hujjat: NO, haeri: NO, modarresi: NO, _: 200 }, (id) => khums(id, [{ value: 1000, src: "inherit", owed: "no", heir: "unexpected", use: "save", cat: "bank", need: "no" }]), "KH-INHERIT");
@@ -125,8 +125,48 @@ test("Mohaqiq Kabuli: what his book says", () => {
 
 test("without his ruling on the halves only the whole amount is given", () => { const k = khums("shubairi", [bank]); assert.equal(k.khums, 200); assert.equal(k.imam, null); assert.equal(k.sadat, null); assert.equal(k.notes.length, 1); });
 
-test("scholars whose sources couldn't be read calculate nothing and say so", () => {
-  assert.ok(khums("javadi", [bank]).withheld); assert.ok(ctx("javadi").E.zakatItem(coin).withheld); assert.ok(M.none("javadi")[1]);
+test("where a scholar's zakat or fitra wasn't found, nothing is calculated", () => {
+  for (const id of ["javadi", "haeri", "khamenei"]) assert.ok(ctx(id).E.zakatItem(coin).withheld, id);
+  assert.ok(ctx("haeri").E.fitra({ people: 1, poor: "no", food: "rice" }).withheld);
+});
+
+test("Javadi Amoli: what his book says", () => {
+  const id = "javadi", D = require("../public/kz/duties.js").make(ctx(id).E, ctx(id).R), seen = [];
+  const see = (r) => { seen.push(r); return r; }, item = (a) => see(khums(id, [{ value: 1000, src: "income", ...a }]).items[0]);
+  const mahr = { src: "exempt", ex: "mahr", use: "save", cat: "bank" };
+  assert.equal(item({ ...mahr }).state, "clarify"); assert.equal(item({ ...mahr, std: "ok" }).state, "exempt"); // 575
+  const over = item({ ...mahr, std: "over", excess: 400 }); assert.equal(over.base, 400); assert.equal(over.status, "conditional"); assert.match(over.why, /precaution/);
+  for (const ex of ["khul", "blood"]) assert.equal(item({ src: "exempt", ex, use: "save", cat: "bank" }).state, "unverified"); // not in the book
+  assert.equal(item({ use: "mixed", mix: "living" }).state, "unverified");
+  assert.equal(khums(id, [{ ...bank, need: "yes" }]).khums, 0); // pp. 292-293: saved for a home or dowry
+  assert.equal(khums(id, [{ value: 1500, cost: 1000, src: "inherit", owed: "no", heir: "close", use: "invest", cat: "property" }]).khums, 100); // 586: only the rise
+  assert.equal(item({ src: "gift", big: "no", use: "save", cat: "bank" }).state, "exempt"); // 633
+  assert.equal(item({ use: "lent" }).state, "later"); assert.equal(item({ use: "lent", cat: "rentdep", need: "yes" }).state, "exempt"); // pp. 291, 295
+  assert.equal(khums(id, [bank], { loss: 400 }).khums, 120); // 623
+  assert.equal(see(D.radd({ owner: "unknown", sure: "no", mixed: "yes", total: 100 })).money, 20); // 534
+  assert.match(see(D.radd({ owner: "few", sure: "yes", amt: 100 })).why, /Divide/); // 538
+  assert.match(see(D.radd({ owner: "known", reach: "yes", sure: "no", amt: 100 })).why, /Agree/); // 536
+  assert.equal(see(D.radd({ owner: "unknown", sure: "yes", thing: "no", amt: 100, hope: "no" })).status, "consult"); // 661: needs permission
+  for (const r of seen) for (const x of [r.why, ...(r.needs || [])]) assert.ok(!/[A-Za-z]{3}/.test(FA.t(x)), FA.t(x));
+});
+
+test("al-Fayyad: what his Persian book adds", () => {
+  const id = "fayyad", D = require("../public/kz/duties.js").make(ctx(id).E, ctx(id).R), seen = [];
+  const see = (r) => { seen.push(r); return r; }, item = (a) => see(khums(id, [{ value: 1000, src: "income", ...a }]).items[0]);
+  assert.equal(item({ use: "lent", collect: "yes" }).state, "liable"); assert.equal(item({ use: "lent", collect: "no" }).state, "later"); // 1277
+  assert.equal(khums(id, [{ value: 1000, src: "loan", use: "invest", cat: "property", loan: 1000, repaid: 400 }]).khums, 80); // 1256
+  const day = { kind: "ramadan", n: 1, act: "main", knew: "knew", way: "feed" };
+  for (const more of [{}, { act: "other" }, { act: "blood" }, { knew: "doubt" }, { forced: 1 }]) assert.equal(see(D.kaffarah({ ...day, ...more })).units, 60); // pp. 250-251, 1035
+  assert.equal(D.kaffarah({ ...day, act: "other" }).status, D.kaffarah(day).status); assert.ok(!see(D.kaffarah({ ...day, knew: "sure" })).units);
+  assert.match(see(D.kaffarah({ ...day, haram: "yes" })).why, /recommended/); // 1034
+  assert.equal(see(D.kaffarah({ kind: "vow", n: 1, way: "feed" })).units, 10); assert.equal(see(D.kaffarah({ kind: "covenant", n: 1, way: "feed" })).units, 60); assert.equal(see(D.kaffarah({ kind: "oath", n: 1, way: "none", three: "yes" })).units, 3); // 2825
+  const trip = see(D.fidya({ kind: "other", n: 3, passed: "yes" })); assert.ok(!trip.units); assert.equal(trip.makeUp, 3); // 1077
+  assert.equal(see(D.fidya({ kind: "delay", n: 3, passed: "yes", late: "new" })).units, 3); // 1078
+  assert.ok(!see(D.fidya({ kind: "old", n: 3, hard: "cant" })).units); assert.ok(!see(D.fidya({ kind: "nurse", n: 3, harm: "yes", only: "no" })).units); assert.equal(see(D.fidya({ kind: "preg", n: 3, harm: "yes", near: "yes" })).units, 3); // p. 258, 1066
+  assert.equal(see(D.radd({ owner: "unknown", sure: "no", mixed: "yes", total: 100 })).money, 20); // 1229
+  const gave = see(D.radd({ owner: "unknown", sure: "yes", thing: "no", amt: 100, hope: "no" })); assert.equal(gave.money, 100); assert.ok(!gave.hold); // 1229: permission is only recommended
+  assert.equal(see(D.vow({ kind: "vow", said: "god", self: "yes", merit: "yes", able: "later", what: "fast", days: 3 })).units, 3); // 2833
+  for (const r of seen) for (const x of [r.why, ...(r.needs || [])]) assert.ok(!/[A-Za-z]{3}/.test(FA.t(x)), FA.t(x));
 });
 
 test("save the table", { skip: !process.env.REPORT }, () => writeFileSync(process.env.REPORT, JSON.stringify(log)));
