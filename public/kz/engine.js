@@ -136,6 +136,12 @@
         var inf = opt("KH-GAIN-TRADE", "infl") === "out" ? min(g, max0(conv(a.infl || 0, a.cur) || 0n)) : 0n;
         return out(g > inf ? "liable" : "exempt", g - inf, "conditional", "The original value is settled, but it is held for trade, so the rise in value counts." + (opt("KH-GAIN-TRADE", "infl") === "out" ? " The part that is only inflation isn't counted." : ""), num(v) + " − " + num(c) + (inf > 0n ? " − " + num(inf) : ""));
       }
+      // For some, a rise in the value of anything that isn't a living cost is liable, also when it isn't held for trade.
+      if (opt("KH-GAIN-KEEP", "rise") === "yes" && ["invest", "work"].indexOf(a.use) >= 0) {
+        rules.push("KH-GAIN-KEEP"); if (!(dec(a.cost) > 0n)) return clarify("Enter its value when it was last settled (or when you got it).", "It isn't a living cost, so a rise in value is liable.");
+        var k0 = conv(a.cost, a.cur), kg = max0(v - k0);
+        return kg ? out("liable", kg, "conditional", "The original value isn't liable, but the rise in value is, because it isn't a living cost.", num(v) + " − " + num(k0)) : out("exempt", 0n, status || "confirmed", why + " It hasn't risen in value.");
+      }
       if (a.use !== "personal" && a.use !== "save") rules.push("KH-GAIN-KEEP");
       return out("exempt", 0n, status || "confirmed", why);
     }
@@ -224,6 +230,7 @@
           return clarify("Is building bit by bit the only way you could own a home, and normal for people like you?");
         case "lent":
           if (a.cat === "rentdep") { rules.push("KH-DEPOSIT");
+            if (opt("KH-DEPOSIT", "dep") === "all") return owe(v, "conditional", "A rent deposit counts, even if you couldn't rent the home without it. It can be paid in instalments if paying at once isn't possible.");
             if (opt("KH-DEPOSIT", "dep") === "need") { if (!a.need) return clarify("Is this deposit the only way you can rent your home?"); if (a.need === "yes") return out("exempt", 0n, "conditional", "A rent deposit isn't liable while you couldn't rent a home without it."); } }
           rules.push("KH-RECEIVABLE"); if (opt("KH-RECEIVABLE", "when") === "received") return out("later", 0n, "conditional", "Money owed to you counts when you receive it, not before.");
           if (a.collect === "yes") return owe(v, status, "Income owed to you that you can collect on request counts.");
@@ -259,7 +266,7 @@
         if (a.heir === "expected") return settled("Ordinary inheritance that you could expect is not liable.", "conditional");
         if (a.heir === "unexpected") { var far = opt("KH-INHERIT", "far"); if (far === "no") return settled("Inheritance isn't liable, whoever it comes from."); if (far === "?") return gap("KH-INHERIT"); return income("conditional", far !== "yes"); }
         return clarify("Who did you inherit it from?");
-      case "oldneed": rules.push("KH-PAST"); return out("exempt", 0n, "conditional", "Needed, bought and used in the same year you earned the money, so it is exempt.");
+      case "oldneed": rules.push("KH-PAST"); if (opt("KH-PAST", "need") === "settle") { need.push("Settle this with the office."); return out("clarify", 0n, "consult", "His ruling is to settle things you needed and used with a qualified jurist, because khums wasn't paid in those years."); } return out("exempt", 0n, "conditional", "Needed, bought and used in the same year you earned the money, so it is exempt.");
       case "oldinc": rules.push("KH-PAST"); var b1 = partPaid(v); return out(b1 > 0n ? "prior" : "exempt", b1, "conditional", "Bought from an earlier year's income and not a need, so it counts at today's price.", minus(v));
       case "oldcash":
         rules.push("KH-PAST");
