@@ -7,27 +7,35 @@
 //   no        ruling (mas'ala) number in the source      ed   which book: J = Persian comprehensive edition, E = English Islamic Laws
 //   cls       fatwa   = stated as a ruling without a precaution marker
 //             wajib   = the source marks it as obligatory precaution (ihtiyat wajib)
+//             rec     = the whole entry is a recommended precaution          mustahabb = recommended, never owed
 //             mixed   = a ruling with one part marked as obligatory precaution (that part is in `prec`)
 //   cond/exc  conditions and exceptions           prec   exactly which part is a precaution
+//   rec       a part the source marks as recommended precaution (ihtiyat mustahabb)
+//   calc      how the calculator uses it. The numbers themselves are in PARAMS and DUTIES below, never in the engines
 //   review    "machine" until a knowledgeable person has compared the entry with the source, then "human"
 (function (root, make) {
   if (typeof module === "object" && module.exports) module.exports = make();
   else root.KZ_RULES = make();
 })(typeof self !== "undefined" ? self : this, function () {
   var P = "https://www.sistani.org/persian/book/26576/", E = "https://www.sistani.org/english/book/48/";
+  var P3 = "https://www.sistani.org/persian/book/26577/", QA = "https://www.sistani.org/persian/qa/";
   var CHECKED = "2026-12-22";
   var EDITIONS = {
     J: { en: "Tawdih al-Masa'il Jami', vol. 2 (1403 SH edition)", fa: "توضیح المسائل جامع، جلد ۲ (چاپ ۱۴۰۳)", published: "1403 SH" },
+    J3: { en: "Tawdih al-Masa'il Jami', vol. 3 (1403 SH edition)", fa: "توضیح المسائل جامع، جلد ۳ (چاپ ۱۴۰۳)", published: "1403 SH" },
+    Q: { en: "Questions and answers on sistani.org", fa: "پرسش و پاسخ در sistani.org", published: "" },
     E: { en: "Islamic Laws (English edition on sistani.org)", fa: "", published: "" }
   };
   var CLASSES = {
     fatwa: { en: "Ruling", fa: "فتوا" },
     wajib: { en: "Obligatory precaution", fa: "احتیاط واجب" },
+    rec: { en: "Recommended precaution", fa: "احتیاط مستحب" },
+    mustahabb: { en: "Recommended", fa: "مستحب" },
     mixed: { en: "Ruling, part is obligatory precaution", fa: "فتوا، همراه با احتیاط واجب" }
   };
   function r(id, subject, ed, no, page, cls, fa, en, plain, more) {
-    var o = { id: id, subject: subject, ed: ed, no: no, url: (ed === "J" ? P : E) + page + "/", cls: cls, fa: fa, en: en, plain: plain,
-      cond: [], exc: [], prec: "", published: EDITIONS[ed].published, checked: CHECKED, review: "machine" };
+    var o = { id: id, subject: subject, ed: ed, no: no, url: { J: P, J3: P3, Q: QA, E: E }[ed] + page + "/", cls: cls, fa: fa, en: en, plain: plain,
+      cond: [], exc: [], prec: "", rec: "", calc: "", published: EDITIONS[ed].published, checked: CHECKED, review: "machine" };
     for (var k in more || {}) o[k] = more[k];
     return o;
   }
@@ -64,7 +72,7 @@
 
     /* ---------------- khums: living costs ---------------- */
     r("KH-LIVING", "expenses", "J", "598", 6160, "fatwa", "مؤونه سال (مؤونه زندگی شخصی و خانوادگی)", "Yearly living costs (mu'nah)",
-      "Money spent during the year on you and your family is exempt: food, home, furniture, clothes, car, gifts, charity, travel, weddings, medical care, and paying off living debts.",
+      "Money spent during the year on you and your family is exempt: food, home, furniture, clothes, car, gifts, charity, travel, weddings, medical care, fulfilling vows, kaffarah, and paying off living debts.",
       { cond: ["Paid from this year's income", "In line with your normal standard of living (sha'n)", "Not wasteful or spent on something forbidden", "Needed during the year", "Food used up, belongings used, and bills paid before the year ends"] }),
     r("KH-EXCESS", "expenses", "J", "599", 6161, "mixed", "مصرف مال در مسیر حرام یا بیشتر از شأن", "Forbidden, wasteful or above-standard spending",
       "Khums is due on money spent on something forbidden or wasteful, and on the part of unusual spending that goes beyond your normal standard, even if it was charity.",
@@ -209,7 +217,182 @@
     r("FT-SAYYID", "fitra", "E", "2018", 2328, "fatwa", "فطریۀ غیر سیّد به سیّد", "Sayyids",
       "Someone who isn't a sayyid can't give their fitra to a sayyid."),
     r("FT-MOVE", "fitra", "E", "2044", 2330, "wajib", "انتقال زکات فطره", "Keep it local",
-      "Don't send it elsewhere if someone eligible lives near you.", { prec: "The whole ruling" })
+      "Don't send it elsewhere if someone eligible lives near you.", { prec: "The whole ruling" }),
+
+    /* ---------------- kaffarah ---------------- */
+    r("KF-FAST", "kaf", "J", "156–159", 5766, "mixed", "مواردی که قضا و کفّارۀ روزه واجب است", "When a broken fast needs kaffarah",
+      "You owe kaffarah, as well as making up the day, if you broke a Ramadan fast on purpose by eating, drinking, intercourse, masturbation, or staying in janabah until dawn. Not knowing that kaffarah applies doesn't cancel it.",
+      { cond: ["Done on purpose and by your own choice"], exc: ["You were forced or had no choice", "You were sure, without any doubt, that it doesn't break the fast"],
+        prec: "Staying without ghusl after menstruation or childbirth bleeding until dawn. Also when you neglected to learn the ruling and suspected that the act breaks the fast", rec: "Pay it also for vomiting on purpose, or for a false statement about God, the Prophet or the Imams" }),
+    r("KF-RAMADAN", "kaf", "J", "165–170", 5770, "mixed", "کفّارۀ افطار عمدی در ماه مبارک رمضان", "Breaking a Ramadan fast on purpose",
+      "For each day, either fast two months in a row or give sixty poor people one mudd (about 750 g) of food each. The third choice, freeing a slave, isn't possible today. If you can do neither, give a mudd to as many poor people as you can, and if you can't do that, ask God's forgiveness.",
+      { prec: "If you become able later, complete it", rec: "If the fast was broken with something forbidden, do all that is possible of the three, not just one" }),
+    r("KF-ONEDAY", "kaf", "J", "172–178", 5770, "mixed", "کفّارۀ افطار عمدی در ماه مبارک رمضان", "Several acts on one day, and a spouse who was forced",
+      "One day needs one kaffarah, however many times the fast was broken. If husband and wife both agreed, each pays one. A wife who was forced owes none.",
+      { prec: "A husband who forces his fasting wife into intercourse pays a second kaffarah for that" }),
+    r("KF-LATEQADA", "kaf", "J", "1094–1095", 7366, "fatwa", "کفّاره‌های ترتیبی", "Breaking a Ramadan make-up fast after noon",
+      "Feed ten poor people. Only if you can't, fast three days. If you can't do that either, ask God's forgiveness.", { rec: "Fast the three days in a row" }),
+    r("KF-COVENANT", "kaf", "J", "1098–1099", 7367, "fatwa", "کفّاره‌های تخییری", "Breaking a covenant, or i'tikaf",
+      "For breaking a valid covenant with God, or ending an obligatory i'tikaf by intercourse: fast two months in a row or feed sixty poor people. The choice is yours."),
+    r("KF-OATH", "kaf", "J", "1100–1101", 7368, "fatwa", "کفّاره‌های مرکّب از تخییری و ترتیبی", "Breaking an oath or a vow",
+      "Feed ten poor people or clothe them. Only if you can't do either, fast three days in a row. If you can't do that, ask God's forgiveness."),
+    r("KF-DISAVOW", "kaf", "J", "1103", 7369, "fatwa", "کفّاره‌های معیّنه", "Swearing by disowning God or the religion",
+      "Swearing this way is forbidden. Someone who does and then breaks it feeds ten poor people, or asks God's forgiveness if unable."),
+    r("KF-GRAVE", "kaf", "J", "1105–1106", 7370, "mixed", "کفّاره‌های جمع", "Killing, abortion and zihar",
+      "Killing, deliberate abortion and zihar have heavier kaffarahs of their own, and may also involve blood money. The app doesn't work them out. Speak to the office.", { prec: "The kaffarah for abortion before the soul has entered the fetus" }),
+    r("KF-UNABLE", "kaf", "J", "1122–1128", 7375, "mixed", "ناتوانی از انجام تمام یا بعضی از موارد کفّاره", "When you aren't able",
+      "You are unable to fast if it would harm you or be extremely hard. You are unable to feed or clothe if you have nothing beyond your own and your family's needs and your debts. You needn't wait to become able, unless the obstacle will soon pass. If you can do nothing for a covenant or i'tikaf, fast eighteen days, and if you can't, ask God's forgiveness.",
+      { prec: "For accidental killing, fast eighteen days and also ask forgiveness", rec: "Fast the eighteen days in a row" }),
+    r("KF-FOOD", "kaf", "J", "1129–1134", 7376, "mixed", "کیفیّت اطعام فقرا جهت کفّاره", "How to feed the poor",
+      "Give each person one mudd (about 750 g) of food to keep, such as bread, rice, wheat, dates or pulses, or feed them until they are full. You can't give more to fewer people: sixty means sixty different people.",
+      { prec: "For an oath or vow, food you hand over should be wheat or wheat flour. When children and adults eat together, two children count as one", rec: "Give each person two mudd" }),
+    r("KF-CLOTHES", "kaf", "J", "1139–1142", 7377, "mixed", "مسائل مربوط به اعطای لباس به فقرا بابت کفّاره", "Clothing the poor",
+      "Give each person one proper garment to keep, such as a shirt or trousers. Used clothes are fine if they aren't worn out. Shoes, socks and hats don't count.",
+      { prec: "A garment for a baby of a month or two, or a pure silk one for a man, isn't enough", rec: "Give each person two garments" }),
+    r("KF-MONEY", "kaf", "J", "1143–1146", 7378, "mixed", "اعطای پول کفّاره به فقرا و وکیل گرفتن برای آن", "Giving money instead of food",
+      "Handing over money doesn't count. You may give the money to the person, or to someone you trust, to buy the food for you, and your duty ends only once that has really been done.",
+      { prec: "If you aren't confident that it was done, don't rely on the agent's word alone. An agent who acts for several people must intend each payment for a particular one of them" }),
+    r("KF-WHO", "kaf", "J", "1147–1152", 8054, "mixed", "شرایط مستحقّین کفّاره", "Who can receive kaffarah",
+      "A poor Muslim you don't have to support yourself. Parents, children and a permanent wife can't receive it from you. Other relatives can. It mustn't be spent on sin.",
+      { prec: "The person should be a Twelver Shia, and not someone who abandons prayer, drinks alcohol or sins openly", rec: "Give it to someone who isn't a sayyid, if you aren't one" }),
+    r("KF-TIME", "kaf", "J", "1153–1157", 7379, "mixed", "مسائل متفرّقه کفّارات", "When to pay, and paying for someone else",
+      "You may pay later as long as you aren't neglecting it. Nobody can do a living person's fasts for them. After a death the heirs only have to pay it if the will says so, from a third of the estate.",
+      { prec: "A payment someone makes for you without your permission doesn't count", rec: "Pay as soon as you can" }),
+    r("KF-MOURN", "kaf", "J", "1114–1116", 7372, "rec", "کفّارات متفرّقه", "Recommended kaffarahs",
+      "For a few other acts, such as some extreme forms of mourning, kaffarah is a recommended precaution only. The app doesn't count these as owed.", { rec: "The whole ruling" }),
+
+    /* ---------------- fidya ---------------- */
+    r("FD-ILLNESS", "fid", "J", "185–190", 5771, "fatwa", "فدیۀ سالانه", "Illness that lasts until the next Ramadan",
+      "If the same illness keeps you from making up the days until the next Ramadan, you don't make them up. You give a poor person one mudd (about 750 g) of food for each day. If it lasts for years, only the last Ramadan is made up.",
+      { cond: ["Paying before the time for making up has passed doesn't count"] }),
+    r("FD-OTHER", "fid", "E", "1672–1673", 2294, "mixed", "ادامۀ عذر غیر بیماری تا ماه رمضان بعد", "Another excuse that lasts until the next Ramadan",
+      "If the reason was something other than illness, such as travel, or a mix of the two, you still make up the days.", { prec: "Also giving one mudd of food for each day" }),
+    r("FD-DELAY", "fid", "J", "193–198", 5772, "mixed", "کفّارۀ تأخیر", "Not making up the days before the next Ramadan",
+      "If you could have made up the days and left it on purpose until the next Ramadan, you make them up and give a poor person one mudd (about 750 g) of food for each day. Not knowing about this payment doesn't cancel it.",
+      { exc: ["You didn't know you had to make them up, and weren't at fault for not knowing"], prec: "When the fast was missed without any excuse, and when you meant to make it up but a new excuse came first" }),
+    r("FD-ONCE", "fid", "J", "207–209", 5778, "fatwa", "احکام دیگر کفّاره روزه", "It doesn't grow with the years",
+      "However many years you delay, you owe one mudd for each day, once. You can give the food for several days to one poor person. You needn't pay at once, but don't neglect it."),
+    r("FD-OLD", "fid", "J", "199–202", 5774, "fatwa", "گروه اوّل از موارد فدیۀ روزانه", "Old age",
+      "If fasting is extremely hard because of old age, you don't have to fast. You give one mudd of food for each day. If you can't fast at all, nothing is owed.", { rec: "Make up the days if you become able after Ramadan" }),
+    r("FD-THIRST", "fid", "J", "203", 5775, "fatwa", "گروه دوّم از موارد فدیۀ روزانه", "An illness that causes severe thirst",
+      "If the illness makes fasting extremely hard, you give one mudd of food for each day and don't make the days up. If you can't bear the thirst at all, nothing is owed."),
+    r("FD-PREG", "fid", "J", "204", 5776, "fatwa", "گروه سوم از موارد فدیۀ روزانه", "Close to giving birth",
+      "A woman close to giving birth, when fasting would harm her or the baby, doesn't fast. She gives one mudd of food for each day and makes the days up later."),
+    r("FD-NURSE", "fid", "J", "205–206", 5777, "mixed", "گروه چهارم از موارد فدیۀ روزانه", "Breastfeeding",
+      "A nursing woman with little milk, when fasting would harm her or the child, doesn't fast. She gives one mudd of food for each day and makes the days up later.",
+      { exc: ["Days missed for menstruation or travel need making up but no fidya"], prec: "She may leave the fast only if there is no other way to feed the child, such as formula or another nurse" }),
+    r("FD-FOOD", "fid", "J", "1104", 7369, "fatwa", "کفّاره‌های معیّنه", "It must be food the person keeps",
+      "Hand over one mudd (about 750 g) of food for each day so that it belongs to the poor person. Serving them a meal isn't enough."),
+
+    /* ---------------- radd al-mazalim ---------------- */
+    r("RM-WHAT", "radd", "Q", "Questions 1–2", "0927", "mixed", "ردّ مظالم", "What radd al-mazalim is",
+      "Property you took or damaged unjustly and never paid back. If you know the owner, return it to them. If you don't, or have lost hope of finding them, it goes to a needy, devout person as charity.",
+      { prec: "Get permission from the religious authority before giving it away" }),
+    r("RM-ABSENT", "radd", "J3", "925–926", 7005, "mixed", "کیفیّت ادای بدهی به طلبکاری که در دسترس نیست", "The owner is known but can't be reached",
+      "While there is real hope of finding them or their heirs, keep looking and write the debt in your will. Once you have lost hope, pay it to eligible poor people as radd al-mazalim.",
+      { prec: "Pay with the permission of the religious authority or a representative" }),
+    r("RM-UNKNOWN", "radd", "J3", "929–930", 7007, "mixed", "نامعلوم بودن طلبکار", "You don't know who the owner is",
+      "If a search could find them, you must search. If it is one of a few people, settle with all of them, or draw lots if that isn't possible. If it could be anyone and you have lost hope, give the amount to eligible poor people on the owner's behalf without delay.",
+      { prec: "Getting the agreement of everyone in a small group, and the permission of the religious authority or a representative before giving it to the poor" }),
+    r("RM-FOUND", "radd", "J3", "1456–1460", 7632, "mixed", "حکم مال مجهول المالک", "You still have something whose owner is unknown",
+      "Look for the owner until you lose hope. Then give the thing itself, or its value, to a poor person on the owner's behalf.",
+      { prec: "Permission of the religious authority for giving it, selling it or valuing it. If the owner appears later and doesn't accept what you did, you owe them" }),
+    r("RM-MIXED", "radd", "E", "1830–1835", 2309, "mixed", "مال حلال مخلوط به حرام", "Lawful and unlawful money mixed together",
+      "If you know neither the amount nor the owner, and can't tell if it is more or less than a fifth, paying one fifth makes the rest lawful. If you know the amount but not the owner, give that amount as charity on their behalf. If you know the owner but not the amount, agree on it, or give at least what you are sure of.",
+      { prec: "The fifth goes to someone who can receive both khums and radd al-mazalim. Giving a known amount as charity needs the permission of a fully qualified jurist. If the mixing was your fault, give more than the amount you think likely" }),
+    r("RM-WHO", "radd", "J3", "931–939", 7008, "mixed", "شرایط مستحقین ردّ مظالم", "Who can receive it",
+      "A poor Twelver Shia you don't have to support yourself. It can't go to mosques, shrines, organisations or ceremonies, and you can't keep it even if you are poor.",
+      { prec: "Not to someone who abandons prayer, drinks alcohol or sins openly", rec: "Give it to someone who isn't a sayyid, if you aren't one" }),
+
+    /* ---------------- vows, oaths, covenants ---------------- */
+    r("ND-FORM", "nadhr", "J", "1183–1187", 7389, "mixed", "کیفیّت محقّق شدن نذر", "How a vow is made",
+      "A vow must be said aloud, in any language, and must be for God by name, such as “For God, I must fast one day”. An intention in the heart, or a vow in the name of the Prophet's family alone, isn't a vow. You can't make one for someone else.",
+      { prec: "Wordings such as “O God, I must…” or “I vowed to God that…”" }),
+    r("ND-PERSON", "nadhr", "J", "1191", 7391, "fatwa", "شرایط نذر کننده", "Who can make a vow",
+      "An adult of sound mind who means it and isn't forced. A vow made in anger without really meaning it doesn't count."),
+    r("ND-ABLE", "nadhr", "J", "1192–1193", 7392, "mixed", "قدرت عمل به نذر بدون مشقّت زیاد و ضرر قابل توجّه", "It must be possible",
+      "A vow you can't carry out, or only with extreme hardship or real harm, isn't valid. If that happens later, the vow ends.",
+      { prec: "For vowed fasts you became unable to do: one mudd of food for each day to a poor person, or two mudd to someone who fasts for you" }),
+    r("ND-MERIT", "nadhr", "J", "1195–1202", 7393, "fatwa", "رجحان داشتن مورد نذر", "It must be something good",
+      "You can vow to do something recommended or required, or to avoid something forbidden or disliked. An ordinary act counts only if you meant a good religious purpose by it. If a parent forbids it, it loses its merit and the vow ends."),
+    r("ND-CONSENT", "nadhr", "J", "1203–1204", 7394, "mixed", "اجازۀ شوهر در مورد نذر همسر", "A wife's vow",
+      "A wife's vow that conflicts with her husband's marital rights isn't valid without his agreement. Vows of charity, hajj, zakat, kindness to parents and keeping family ties don't need it.",
+      { prec: "Other vows about her own property also need his agreement" }),
+    r("ND-FULFIL", "nadhr", "J", "1205–1213", 7395, "mixed", "احکام وفای به نذر و تخلّف از عمل به آن", "Keeping a vow",
+      "Do it exactly as you said, including the day. If you gave no amount, the least that counts is enough. Breaking it on purpose needs kaffarah, the same as for an oath. A vowed fast that was missed is also made up.",
+      { prec: "Making up a vowed prayer whose time has passed" }),
+    r("ND-MONEY", "nadhr", "J", "1214–1222", 7395, "fatwa", "احکام وفای به نذر و تخلّف از عمل به آن", "Money that was vowed",
+      "It goes only where you vowed it. Money for a shrine with no stated use goes to its upkeep, or else to visitors in need. Someone named in the vow may refuse it, which ends the vow.",
+      { rec: "If you die before paying, adult heirs give it from their own share" }),
+    r("ND-DOUBT", "nadhr", "J", "1223–1229", 7396, "fatwa", "احکام شک در نذر", "You don't remember the details",
+      "If you forgot the amount, the smallest you are sure of is enough. If you know the amount but not how much you have done, do the part you doubt.", { rec: "Give the larger amount" }),
+    r("ND-OATH", "nadhr", "J", "1173–1180", 7387, "fatwa", "احکام وفای به قسم و تخلّف از عمل به آن", "Keeping an oath",
+      "Do it as you swore. Breaking it on purpose needs kaffarah. Forgetting, a mistake, being forced or having no choice doesn't, but what is left of the oath still stands."),
+    r("ND-OATHCOND", "nadhr", "E", "2688–2691", 8233, "mixed", "شرایط قسم", "A valid oath",
+      "You were an adult of sound mind, free and meant it. You said it aloud by the name of God. It was possible, and not wrong or discouraged. A father can end his child's oath and a husband his wife's.", { prec: "An oath that was only written by someone able to speak" }),
+    r("ND-COVENANT", "nadhr", "J", "1230–1235", 7397, "fatwa", "احکام عهد", "A covenant with God",
+      "A covenant is a promise made aloud to God. The conditions are like those of an oath. Breaking it on purpose needs the larger kaffarah: two months of fasting or feeding sixty poor people."),
+
+    /* ---------------- recommended charity ---------------- */
+    r("SQ-GOOD", "sadaqa", "J3", "1319", 7587, "mustahabb", "استحباب صدقه در اول روز و شب", "Giving charity",
+      "Charity is recommended, especially early in the day and early in the night. It is never a debt."),
+    r("SQ-WHO", "sadaqa", "J3", "1331–1335", 7595, "mixed", "شرایط صدقه دهنده و صدقه گیرنده", "Who can give and receive charity",
+      "Recommended charity can go to someone who isn't poor, though a poor person is better. Anyone may give it to a sayyid.",
+      { prec: "A small amount given to ward off harm, when it would humiliate a sayyid who receives it from someone who isn't one" }),
+    r("SQ-KEEP", "sadaqa", "J3", "1327", 7591, "wajib", "حقّ فسخ در صدقه", "Taking charity back", "Don't reserve a right to take charity back, and don't use one if you did.", { prec: "The whole ruling" }),
+    r("SQ-CHARITY", "sadaqa", "J3", "1336–1337", 7596, "fatwa", "کیفیّت تصرّف مؤسّسات خیریّه در مبالغ دریافتی", "Giving through a charity",
+      "A charity may use donations for its own running costs only if the donors meant to allow that. When it passes on kaffarah, khums, zakat or radd al-mazalim, the rules for each of those still apply.")
+
+  ];
+  LIST.forEach(function (x) { if (/^(KF|FD|RM|ND|SQ)-/.test(x.id)) x.checked = "2027-01-01"; });
+
+  // How the calculator uses a ruling, in words. The values are in PARAMS and DUTIES.
+  var CALC = {
+    "KH-INCOME": "amount that counts × 20%", "KH-SPLIT": "khums ÷ 2 for each half", "ZK-CROP-NISAB": "due from 847 kg of dried crop", "ZK-CROP-RATE": "weight × 10%, 5% or 7.5%",
+    "ZK-GOLD": "69.12 g, then every 13.824 g: weight × 1/40", "ZK-SILVER": "483.84 g, then every 96.768 g: weight × 1/40", "ZK-TRADE": "value × 1/40", "FT-FOOD": "people × 3 kg",
+    "KF-RAMADAN": "days × 60 people × 0.75 kg, or two months of fasting for each day", "KF-LATEQADA": "days × 10 people × 0.75 kg, otherwise 3 days of fasting for each", "KF-COVENANT": "times × 60 people × 0.75 kg, or two months of fasting for each",
+    "KF-OATH": "times × 10 people × 0.75 kg or 10 garments, otherwise 3 days of fasting for each", "KF-DISAVOW": "times × 10 people × 0.75 kg",
+    "FD-FOOD": "days × 0.75 kg", "FD-ONCE": "days × 0.75 kg, once, whatever the number of years", "ND-ABLE": "days × 0.75 kg, for fasts only", "RM-MIXED": "mixed amount × 20%"
+  };
+  LIST.forEach(function (x) { x.calc = CALC[x.id] || ""; });
+
+  // Every number the engines use. To follow a changed ruling, change it here, add a line to HISTORY and raise VERSION.
+  var PARAMS = {
+    khums: { part: 5 }, // one fifth
+    crops: { min: 847, near: 830, rates: { natural: ["0.1", "10%"], pumped: ["0.05", "5%"], both: ["0.075", "7.5%"] } },
+    // milligrams: 1 common mithqal = 24 nukhud x 0.192 g = 4.608 g
+    metal: { gold: { first: 69120, step: 13824, label: "69.12 g (15 mithqals)" }, silver: { first: 483840, step: 96768, label: "483.84 g (105 mithqals)" } },
+    zakatPart: 40, // one fortieth, for coins and trade goods
+    fitraKg: 3, mudd: "0.75" // kg
+  };
+  // What each kaffarah asks for. feed / clothe = number of people, fast = days, free = the choice between them is yours,
+  // then = days of fasting only if nothing before it is possible, rest = what is left when nothing is possible.
+  var DUTIES = {
+    kaf: {
+      ramadan: { feed: 60, fast: 60, free: true, rest: "some", rules: ["KF-RAMADAN", "KF-FAST"] },
+      qada: { feed: 10, then: 3, rest: "pray", rules: ["KF-LATEQADA"] },
+      vow: { feed: 10, clothe: 10, then: 3, rest: "pray", wheat: true, rules: ["KF-OATH", "ND-FULFIL"] },
+      oath: { feed: 10, clothe: 10, then: 3, rest: "pray", wheat: true, rules: ["KF-OATH", "ND-OATH"] },
+      covenant: { feed: 60, fast: 60, free: true, rest: "eighteen", rules: ["KF-COVENANT", "ND-COVENANT"] },
+      itikaf: { feed: 60, fast: 60, free: true, rest: "eighteen", rules: ["KF-COVENANT"] },
+      disavow: { feed: 10, rest: "pray", rules: ["KF-DISAVOW"] },
+      grave: { consult: true, rules: ["KF-GRAVE"] }
+    }
+  };
+  // Which value a ruling asks for. This is not always today's market price.
+  var BASIS = {
+    date: ["Value on your khums date", "Savings, unused things, stock and investments from this year's income count at what they are worth on your khums date, not at what you paid.", ["KH-UNUSED", "KH-SHARES"]],
+    rise: ["Only the rise since khums was settled", "For something already settled and held for trade, the price you could sell at on your khums date, less its value when it was last settled.", ["KH-GAIN-TRADE", "KH-INFLATION"]],
+    sale: ["No yearly valuation", "Something already settled that you aren't trading isn't revalued each year. If you bought it, the gain is income in the year you sell.", ["KH-GAIN-KEEP", "KH-PRESERVE"]],
+    paid: ["The price you paid", "Bought by card, transfer or credit with money that already owed khums: what you paid counts, not what it is worth now.", ["KH-PAST"]],
+    share: ["The share you have repaid", "Bought on credit and not a need: today's value, multiplied by the share repaid from income.", ["KH-DEBT-ASSET"]],
+    none: ["No valuation needed", "Something you need, use and can normally afford is exempt whatever it is worth.", ["KH-LIVING"]]
+  };
+  // What changed, newest first. kind: new = added, text = clearer wording only, ruling = the ruling or a number changed (saved figures may be out of date).
+  var HISTORY = [
+    { v: "2027-01-01", ids: LIST.filter(function (x) { return /^(KF|FD|RM|ND|SQ)-/.test(x.id); }).map(function (x) { return x.id; }), kind: "new", text: "Added the rulings on kaffarah, fidya, radd al-mazalim, vows and charity." },
+    { v: "2027-01-01", ids: ["KH-LIVING"], kind: "text", text: "The summary now also names fulfilling vows and kaffarah, as the source does." },
+    { v: "2026-12-22", ids: [], kind: "new", text: "First version." }
   ];
   // Questions the sources we read don't settle, or where we had to choose a reading. Shown in the app and in docs/khums-zakat.md.
   var OPEN = [
@@ -226,9 +409,19 @@
     ["Q11", "Goodwill, pensions, insurance, livestock farming, gardens and apartments under construction", "The official book has separate rulings on each. They are not in the calculator yet.", "KH-CAPITAL"],
     ["Q12", "The same animals or goods under both khums and zakat", "The order matters (ruling 583). The app shows the two separately and doesn't combine them.", "ZK-YEAR"],
     ["Q13", "Fresh dates and other special crop cases", "Rulings differ by type of date, two harvests a year and several farms. The app handles one dried harvest at a time.", "ZK-CROP-NISAB"],
-    ["Q14", "Mines, treasure, diving, mixed unlawful wealth and similar khums", "These are other kinds of khums with their own rules. They are not included.", "KH-INCOME"],
-    ["Q15", "Every summary in the app", "Entries were written from machine-made summaries of the official pages. A knowledgeable person should compare each one with the source.", ""]
+    ["Q14", "Mines, treasure, diving and similar khums", "These are other kinds of khums with their own rules. They are not included.", "KH-INCOME"],
+    ["Q15", "Every summary in the app", "Entries were written from machine-made summaries of the official pages. A knowledgeable person should compare each one with the source.", ""],
+    ["Q16", "New excuse after neglecting make-up fasts", "The Persian book states the food payment as a ruling, and the English edition marks it as obligatory precaution. We show it as conditional.", "FD-DELAY"],
+    ["Q17", "Fidya and radd al-mazalim as living costs", "The list of living costs names charity, vows and kaffarah, but not fidya or radd al-mazalim. We leave those two out of living costs, which gives the higher khums.", "KH-LIVING"],
+    ["Q18", "Mixed money when you have a rough idea of the amount", "The one-fifth rule is for when you can't tell if the unlawful part is more or less than a fifth. If you know it is more, or less, but not how much, the app doesn't calculate it.", "RM-MIXED"],
+    ["Q19", "Counting two months of fasting", "Two lunar months can be 58 to 60 days, and there are rules on days in a row that the app doesn't check. You tell it when the fasting is complete.", "KF-RAMADAN"],
+    ["Q20", "Market price of pure metal and the price of coins", "Live prices are for pure metal. Coins usually cost more. The app shows the metal price as a guide only and never fills in the coin price.", "ZK-TRADE-NISAB"]
   ].map(function (q) { return { id: q[0], title: q[1], text: q[2], rule: q[3] }; });
   var BY = {}; LIST.forEach(function (x) { BY[x.id] = x; });
-  return { VERSION: "2026-12-22", LIST: LIST, OPEN: OPEN, CLASSES: CLASSES, EDITIONS: EDITIONS, get: function (id) { return BY[id] || null; } };
+  var VERSION = HISTORY[0].v;
+  // Changes after version `since`, and which of them touch the rulings in `ids` in a way that can change a figure.
+  function changes(since, log) { return (log || HISTORY).filter(function (h) { return h.v > String(since || ""); }); }
+  function affected(since, ids, log) { return changes(since, log).filter(function (h) { return h.kind === "ruling" && h.ids.some(function (i) { return (ids || []).indexOf(i) >= 0; }); }); }
+  function history(id, log) { return (log || HISTORY).filter(function (h) { return h.ids.indexOf(id) >= 0; }); }
+  return { VERSION: VERSION, LIST: LIST, OPEN: OPEN, CLASSES: CLASSES, EDITIONS: EDITIONS, PARAMS: PARAMS, DUTIES: DUTIES, BASIS: BASIS, HISTORY: HISTORY, changes: changes, affected: affected, history: history, get: function (id) { return BY[id] || null; } };
 });

@@ -1,4 +1,11 @@
 /* Khums & Zakat tab. Everything else comes from the shared styles in index.html (cards, sections, sheets, buttons). */
+#kz-over,[data-to="kz-over"]{--sc:#0f766e;--ico:"▦"}
+#kz-prices,[data-to="kz-prices"]{--sc:#b45309;--ico:"↗"}
+#kz-kaf,[data-to="kz-kaf"]{--sc:#be123c;--ico:"◍"}
+#kz-fid,[data-to="kz-fid"]{--sc:#0e7490;--ico:"◒"}
+#kz-radd,[data-to="kz-radd"]{--sc:#7c3aed;--ico:"⇄"}
+#kz-nadhr,[data-to="kz-nadhr"]{--sc:#1d4ed8;--ico:"✦"}
+#kz-sadaqa,[data-to="kz-sadaqa"]{--sc:#15803d;--ico:"♥"}
 #kz-year,[data-to="kz-year"]{--sc:#0284c7;--ico:"◷"}
 #kz-khums,[data-to="kz-khums"]{--sc:#0d9488;--ico:"⅕"}
 #kz-assets,[data-to="kz-assets"]{--sc:#ff4f00;--ico:"◈"}
@@ -69,3 +76,8 @@
 .dpanel[dir=rtl] .dlist button{text-align:right}
 #kzform[dir=rtl] input[dir=ltr]{text-align:right}
 @media(max-width:360px){#v-khums .mtools{gap:6px;flex-wrap:nowrap}#v-khums .mtools>.small{display:none}#v-khums .mtools .btn{padding:0 10px;font-size:14px;gap:6px}}
+
+.kznote ul{margin:6px 0;padding-inline-start:20px}
+.kzrow .w .kztab .small{font-weight:400}
+.exporting #v-khums .kzrow .w .btn{display:none}
+.kztab.nw td.num{white-space:nowrap}
