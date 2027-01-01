@@ -1,5 +1,6 @@
 -- Hisab-Kitab: the directory of Maraji and their rulings. Run this once in the Supabase SQL Editor, after admin.sql.
--- Safe to run again. It only adds new tables and functions: nothing that exists is changed, and no user data is touched.
+-- Safe to run again, and needed again if you ran it before 2 January 2027: a ruling then needed a reviewer before it could be
+-- published. Now it needs a source that can be checked, and a review is optional. No user data is touched.
 --
 -- The app works without these tables. It then uses only the rulings built into it.
 --
@@ -36,7 +37,7 @@ create table if not exists public.maraji (
 );
 
 -- ---------- rulings: one row for each version ----------
--- draft -> review -> approved -> published -> superseded (a newer version took over) or disabled.
+-- draft -> (review -> approved, optional) -> published -> superseded (a newer version took over) or disabled.
 create table if not exists public.marja_rulings (
   id bigint generated always as identity primary key,
   marja text not null check (marja ~ '^[a-z0-9-]{2,40}$'),
@@ -73,16 +74,21 @@ create table if not exists public.marja_rulings (
   reviewed_at timestamptz,
   published_by uuid,
   published_at timestamptz,
-  unique (marja, rule, version),
-  -- Nothing reaches people without a qualified reviewer, who can't be the person who wrote or last edited it.
-  check (state not in ('approved', 'published', 'superseded', 'disabled')
-    or (reviewed_at is not null and reviewed_by is not null and reviewer_name <> ''
-        and reviewed_by is distinct from created_by and reviewed_by is distinct from edited_by))
+  unique (marja, rule, version)
 );
+-- Nothing reaches people without a source: the page, the ruling number or place in it, and the day it was read.
+-- A review is optional. If there is one, it can't be by the person who wrote or last edited the version.
+alter table public.marja_rulings drop constraint if exists marja_rulings_check; -- the earlier rule, which required a reviewer
+alter table public.marja_rulings drop constraint if exists marja_rulings_sourced;
+alter table public.marja_rulings add constraint marja_rulings_sourced check (state in ('draft', 'review')
+  or (url <> '' and ruling_no <> '' and summary_en <> '' and verified_on is not null)) not valid;
+alter table public.marja_rulings drop constraint if exists marja_rulings_reviewer;
+alter table public.marja_rulings add constraint marja_rulings_reviewer check (reviewed_at is null
+  or (reviewed_by is not null and reviewer_name <> '' and reviewed_by is distinct from created_by and reviewed_by is distinct from edited_by)) not valid;
 create unique index if not exists marja_rulings_live on public.marja_rulings (marja, rule) where state = 'published';
 create index if not exists marja_rulings_state on public.marja_rulings (state, marja);
 
--- Once a version has been approved its content can't change, so old calculations always point to what they used.
+-- Once a version has been approved or published its content can't change, so old calculations always point to what they used.
 -- A correction is a new version.
 create or replace function public.marja_rulings_guard() returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -100,12 +106,12 @@ end $$;
 drop trigger if exists marja_rulings_guard on public.marja_rulings;
 create trigger marja_rulings_guard before update or delete on public.marja_rulings for each row execute function public.marja_rulings_guard();
 
--- Publishes an approved version, or goes back to an earlier one, in one step: the version in use is set aside.
+-- Publishes a version, or goes back to an earlier one, in one step: the version in use is set aside.
 create or replace function public.publish_ruling(ruling bigint) returns void language plpgsql security definer set search_path = '' as $$
 declare r public.marja_rulings;
 begin
   select * into r from public.marja_rulings where id = ruling for update;
-  if r.id is null or r.state not in ('approved', 'superseded', 'disabled') then raise exception 'Only a reviewed version can be published.'; end if;
+  if r.id is null or r.state = 'published' then raise exception 'This version can''t be published.'; end if;
   update public.marja_rulings set state = 'superseded' where marja = r.marja and rule = r.rule and state = 'published';
   update public.marja_rulings set state = 'superseded' where marja = r.marja and rule = r.rule and state = 'disabled' and id <> ruling;
   update public.marja_rulings set state = 'published', published_at = now() where id = ruling;
@@ -117,7 +123,7 @@ begin
 end $$;
 
 -- ---------- who works on the rulings ----------
--- Administrators (public.admins) can do everything except approve. Approving needs the reviewer role and the person's real qualification.
+-- Administrators (public.admins) can do everything except sign a review. That needs the reviewer role and the person's real qualification.
 create table if not exists public.marja_roles (
   user_id uuid not null references auth.users (id) on delete cascade,
   role text not null check (role in ('researcher', 'reviewer', 'editor', 'translator')),

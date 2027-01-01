@@ -1,4 +1,4 @@
-// More than one Marja: nothing is worked out with a ruling that isn't verified for the selected one.
+// More than one Marja: nothing is worked out with a ruling that isn't the selected one's own.
 // "test-a" and "test-b" are NOT real scholars, and their numbers are made up to differ. They exist only here.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -21,7 +21,7 @@ test("the directory: alphabetical, sourced, with spellings in three scripts and 
   for (const m of l) { assert.ok(["living", "deceased", "unverified"].includes(m.status)); assert.match(m.fa, /[آ-ی]/); assert.match(m.ar, /[ء-ي]/); assert.ok(m.src.length && /^https:/.test(m.src[0][1]), m.id); assert.match(m.checked, /^\d{4}-/); for (const k of ["rank", "followers", "score"]) assert.ok(!(k in m)); }
   for (const q of ["Sistani", "seestani", "سیستانی", "السيستاني"]) assert.deepEqual(M.search(q).map((m) => m.id), ["sistani"], q);
   assert.deepEqual(M.search("fayadh").map((m) => m.id), ["fayyad"]); assert.equal(M.search("nobody").length, 0);
-  assert.ok(M.dir().filter((m) => m.status === "unverified").every((m) => !M.canChoose(m)));
+  assert.ok(M.dir().every(M.canChoose)); load([], [person("test-a", { status: "unverified" }), person("test-b", { available: false })]); assert.ok(M.canChoose(M.find("test-a"))); assert.ok(!M.canChoose(M.find("test-b")));
   for (const id of ["khamenei", "fayyad", "shubairi", "vahid"]) assert.equal(M.find(id).status, "deceased");
 });
 
@@ -38,18 +38,17 @@ test("al-Sistani's results are exactly what they were", () => {
   for (const kind of Object.keys(R.DUTIES.kaf)) for (const way of ["feed", "fast", "clothe", "none"]) { const i = { kind, n: 2, way, act: "main", knew: "knew" }; assert.deepEqual(C.D.kaffarah(i), D.kaffarah(i)); }
 });
 
-test("a listed Marja with only drafts calculates nothing, and never borrows from al-Sistani", () => {
-  for (const id of ["sobhani", "makarem", "javadi", "najafi", "khamenei"]) {
-    const C = ctx(id), k = C.E.khumsFromAssets(year());
-    assert.equal(k.khums, 0); assert.ok(k.withheld); assert.equal(k.why, "This ruling has not yet been verified for your selected Marja al-Taqlid. Please consult the official office of your Marja."); assert.equal(k.items[0].state, "unverified");
-    assert.equal(C.R.LIST.length, 0); assert.ok(M.MODULES.every((m) => !C.module(m.id)));
+test("every built-in ruling is complete, has its scholar's own source and is never al-Sistani's under another name", () => {
+  const seen = new Set();
+  for (const d of M.RULES) {
+    const id = `${d.marja} ${d.rule}`; assert.equal(M.checkRule(d), "", id); assert.ok(!seen.has(id), id); seen.add(id); assert.ok(M.find(d.marja), id); assert.notEqual(d.marja, "sistani");
+    assert.match(d.plainFa, /[آ-ی]/, id); assert.ok(d.method && d.kind && d.checked && d.lang, id); assert.ok(!/sistani/.test(d.url), id); assert.notEqual(d.plain, R.get(d.rule)?.plain, id);
   }
-  assert.equal(M.coverage("sobhani").status, "wait"); assert.equal(M.coverage("makarem").status, "none"); assert.equal(M.coverage("sistani").status, "part");
 });
 
-test("every draft is complete, sourced from the scholar's own site and can't be published as it stands", () => {
-  const host = { sobhani: "tohid.ir", najafi: "alnajafy.com", khamenei: "www.leader.ir" };
-  for (const d of M.DRAFTS) { assert.equal(M.checkRule(d), "", d.rule); assert.equal(new URL(d.url).host, host[d.marja]); assert.match(d.plainFa, /[آ-ی]/); assert.ok(!d.method); }
+test("coverage is honest: nothing is called available while a main ruling is missing", () => {
+  for (const m of M.dir()) for (const x of M.coverage(m.id).modules) { assert.ok(M.COVER[x.status]); if (x.status === "full") { assert.deepEqual(x.gaps, [], m.id); assert.deepEqual(x.open, [], m.id); } assert.equal(M.context(() => ({ marja: { id: m.id } })).module(x.id), x.calc); if (!x.calc && !x.record) assert.ok(["research", "none"].includes(x.status)); }
+  const s = (id) => M.coverage(id).status; assert.equal(s("sistani"), "full"); assert.equal(s("makarem"), "part"); assert.equal(s("alavi"), "none");
 });
 
 test("a synthetic Marja uses his own numbers", () => {
@@ -60,9 +59,10 @@ test("a synthetic Marja uses his own numbers", () => {
   assert.equal(ctx("sistani").D.kaffarah({ kind: "vow", n: 1, way: "feed" }).units, 10);
 });
 
-test("one unverified ruling withholds the whole khums total", () => {
-  load(A); const C = ctx("test-a"), k = C.E.khumsFromAssets(year({ assets: [{ id: "1", value: 1000, src: "income", use: "save", cat: "bank" }, { id: "2", value: 50, src: "gift", use: "save", cat: "bank" }] }));
-  assert.ok(k.withheld); assert.equal(k.khums, 0); assert.ok(k.missing.includes("KH-INCIDENTAL")); assert.equal(k.items[0].base, 1000);
+test("an item without a ruling stays out of the total, which then says it isn't complete", () => {
+  const two = year({ assets: [{ id: "1", value: 1000, src: "income", use: "save", cat: "bank" }, { id: "2", value: 50, src: "gift", use: "save", cat: "bank" }] });
+  load(A); const k = ctx("test-a").E.khumsFromAssets(two); assert.ok(!k.withheld); assert.equal(k.khums, 250); assert.equal(k.partial, 1); assert.deepEqual(k.gaps, ["KH-INCIDENTAL"]); assert.notEqual(k.status, "confirmed"); assert.equal(k.items[1].state, "unverified");
+  load(A.filter((r) => r.rule !== "KH-LIVING")); assert.ok(ctx("test-a").E.khumsFromAssets(two).withheld); // without the main rulings there is no total at all
 });
 
 test("other kaffarahs stay unverified when only one is published", () => {
@@ -76,8 +76,9 @@ test("a ruling without a method, or without its numbers, is shown but never used
   load(A.map((r) => (r.rule === "KH-INCOME" ? { ...r, params: {} } : r))); C = ctx("test-a"); assert.equal(C.R.get("KH-INCOME"), null);
 });
 
-test("unreviewed, draft and malformed rows from the database are ignored", () => {
-  const bad = [{ reviewed_at: null }, { state: "draft" }, { state: "approved" }, { url: "javascript:alert(1)" }, { params: { "khums.part": 0 } }, { params: { "khums.part": 5, "kaf.vow.feed": 3 } }, { params: { "__proto__.x": 1 } }, { method: "deduct" }, { cls: "?" }, { rule: "XX-NO" }];
+test("draft and malformed rows from the database are ignored", () => {
+  const bad = [{ state: "draft" }, { state: "approved" }, { url: "javascript:alert(1)" }, { params: { "khums.part": 0 } }, { params: { "khums.part": 5, "kaf.vow.feed": 3 } }, { params: { "__proto__.x": 1 } }, { method: "deduct" }, { cls: "?" }, { rule: "XX-NO" }];
+  load(A.map((r) => ({ ...r, reviewed_at: null }))); assert.equal(ctx("test-a").E.khumsFromAssets(year()).khums, 250); // a sourced ruling needs no reviewer
   for (const b of bad) { load(A.map((r) => (r.rule === "KH-INCOME" ? { ...r, ...b } : r))); assert.ok(ctx("test-a").E.khumsFromAssets(year()).withheld, JSON.stringify(b)); }
 });
 
@@ -117,19 +118,19 @@ test("following someone else works only on an obligatory precaution, for that on
   const r = ctx("test-a", ref("FT-FOOD", "test-b")).E.fitra(f); assert.equal(r.kg, 9); assert.deepEqual(r.via, [{ id: "FT-FOOD", to: "test-b" }]); assert.equal(r.status, "conditional"); assert.match(r.why, /another jurist/);
   assert.equal(ctx("test-a", ref("FT-FOOD", "sistani")).E.fitra(f).kg, 3); // al-Sistani's number comes along with his ruling
   assert.equal(ctx("test-a", ref("FT-FOOD", "test-b", "2027-01-03")).E.fitra(f).kg, 5); // ended
-  assert.equal(ctx("test-a", ref("FT-FOOD", "sobhani")).E.fitra(f).kg, 5); // only a draft: not used
+  assert.equal(ctx("test-a", ref("FT-FOOD", "hakim")).E.fitra(f).kg, 3.48); assert.equal(ctx("test-a", ref("FT-FOOD", "alavi")).E.fitra(f).kg, 5); // nothing found for him: not used
   assert.equal(ctx("test-a", ref("KH-INCOME", "test-b")).R.refs["KH-INCOME"], undefined); // a ruling, not a precaution
   assert.equal(ctx("test-b", ref("FT-FOOD", "sistani")).E.fitra(f).kg, 9); // belongs to the earlier Marja
 });
 
 test("finding a ruling never shows another scholar's", () => {
   load(A);
-  for (const id of ["test-a", "sistani", "sobhani"]) for (const q of ["khums", "fitra", "synthetic", "income"]) for (const r of M.searchRulings(id, q, { drafts: true })) assert.equal(r.marja || "sistani", id);
-  assert.equal(M.searchRulings("sobhani", "inheritance").length, 0); assert.ok(M.searchRulings("sobhani", "inheritance", { drafts: true }).every((r) => r.draft)); assert.deepEqual(M.searchRulings("nobody", "khums"), []); assert.ok(M.searchRulings("sobhani", "نذر", { drafts: true }).length);
+  for (const id of ["test-a", "sistani", "sobhani"]) for (const q of ["khums", "fitra", "synthetic", "income"]) for (const r of M.searchRulings(id, q)) assert.equal(r.marja || "sistani", id);
+  assert.ok(M.searchRulings("sobhani", "inheritance").every((r) => r.marja === "sobhani")); assert.equal(M.searchRulings("alavi", "inheritance").length, 0); assert.deepEqual(M.searchRulings("nobody", "khums"), []); assert.ok(M.searchRulings("sobhani", "نذر").length);
 });
 
-test("comparing says how far each entry has been checked", () => {
-  const l = M.compare("KH-INHERIT"), s = Object.fromEntries(l.map((x) => [x.marja.id, x.state])); assert.equal(s.sistani, "unchecked"); assert.equal(s.sobhani, "draft"); assert.equal(s.makarem, "none");
+test("comparing says who has a sourced ruling", () => {
+  const l = M.compare("KH-INHERIT"), s = Object.fromEntries(l.map((x) => [x.marja.id, x.state])); assert.equal(s.sistani, "sourced"); assert.equal(s.makarem, "sourced"); assert.equal(s.alavi, "none");
 });
 
 test("the calculation method “costs taken off first” changes crops only for the one who has it", () => {
@@ -141,4 +142,10 @@ test("new messages are in Persian too", () => {
   load(A); const isFa = (s) => assert.ok(!/[A-Za-z]{2}/.test(FA.t(s)), s);
   [E.UNVERIFIED, E.NOMARJA, ...Object.values(M.COVER), ...M.MODULES.map((m) => m.name)].forEach(isFa);
   isFa(ctx("test-a").D.kaffarah({ kind: "vow", n: 1, way: "none" }).why); Object.values(M.TOPICS).forEach((x) => assert.match(x.fa, /[آ-ی]/));
+});
+
+test("switching between real scholars changes only what they differ on, and leaves the person's entries alone", () => {
+  const doc = { marja: { id: "sistani" }, refer: [] }, C = M.context(() => doc), y = year({ assets: [{ id: "1", value: 1000, src: "income", use: "save", cat: "bank", need: "no" }, { id: "2", value: 500, src: "gift", use: "save", cat: "bank", big: "yes" }] }), before = JSON.stringify(y), out = {};
+  for (const id of ["sistani", "noori", "makarem", "khamenei", "sistani"]) { doc.marja.id = id; const k = C.E.khumsFromAssets(y).khums; if (id in out) assert.equal(k, out[id]); out[id] = k; }
+  assert.deepEqual(out, { sistani: 300, noori: 200, makarem: 300, khamenei: 200 }); assert.equal(JSON.stringify(y), before);
 });

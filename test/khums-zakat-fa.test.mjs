@@ -67,3 +67,25 @@ test("every kaffarah, fidya, radd al-mazalim and vow result is translated", () =
   all({ owner: ["", "known", "few", "unknown"], reach: yn, sure: yn, amt: ["", 5], mixed: yn, total: ["", 100], thing: yn, hope: yn, perm: yn }).forEach((i) => see(D.radd(i)));
   all({ kind: ["", "vow", "oath", "covenant"], said: ["", "god", "oh", "noname", "heart"], self: ["yes", "no"], merit: ["yes", "no"], able: ["", "yes", "later", "no"], consent: ["", "forbid", "rights", "own"], cond: ["", "wait"], what: ["", "money", "fast", "prayer", "other"], sure: ["yes", "no", "none"], amt: ["", 5], days: ["", 3], state: ["", "slip", "broke"] }).forEach((i) => see(D.vow(i)));
 });
+test("what is particular to each Marja is in Persian too", () => {
+  const M = require("../public/kz/marja.js"), all = (o) => Object.entries(o).reduce((l, [k, v]) => l.flatMap((x) => v.map((y) => ({ ...x, [k]: y }))), [{}]), yn = ["", "yes", "no"], bad = new Set();
+  const see = (r) => { for (const s of [r.why, String(r.give || ""), ...(r.needs || [])]) if (s && /[A-Za-z]{2}/.test(FA.t(s))) bad.add(FA.t(s)); };
+  for (const m of M.dir()) {
+    const C = M.context(() => ({ marja: { id: m.id }, refer: [] })), a = (o) => see(C.E.assessAsset({ id: "a", name: "x", value: 100, ...o }, { job: "work", asOf: "2026-12-22" }));
+    for (const use of ["save", "trade", "work", "invest", "mixed", "build", "lent", "personal"]) {
+      all({ src: ["income", "gift"], cat: ["bank", "rentdep", "crypto"], need: yn, hard: ["", "yes", "part", "no"], big: ["yes", "no"], cost: ["", 60, 200], excess: ["", 20] }).forEach((x) => a({ ...x, use, part: 40, collect: "yes", only: "yes", used: "no", date: "2026-02-01" })); a({ src: "income", use, infl: 5 });
+      all({ src: ["exempt"], ex: ["", "mahr", "khul", "blood"], std: ["", "ok", "over"], excess: ["", 10], cost: ["", 50] }).forEach((x) => a({ ...x, use }));
+      for (const heir of ["close", "expected", "unexpected"]) a({ src: "inherit", owed: "no", heir, use, cost: 50, infl: 10 });
+      for (const src of ["loan", "oldcash", "oldinc", "oldneed", "unsure", "paid"]) a({ src, use, cost: 50, loan: 10, repaid: 5, used: "yes", std: "ok" });
+    }
+    const k = C.E.khumsFromAssets({ assets: [], job: "work", start: "2026-01-01", cal: "gregorian", replaced: 1, loss: 1, debts: all({ kind: ["year", "lasting", "no", ""], after: yn }).map((d) => ({ name: "x", bal: 10, ...d })) }); k.notes.forEach((n) => see({ why: n.text })); k.deductions.forEach(see);
+    all({ kind: ["wheat"], kg: [500, 860, 2000], water: ["natural"], owned: ["yes"], costs: ["", 100] }).forEach((i) => see(C.E.zakatItem(i)));
+    all({ kind: ["gold"], coin: yn, money: ["yes"], grams: [10, 900], year: yn, owner: ["yes"], worn: yn }).forEach((i) => see(C.E.zakatItem(i)));
+    all({ kind: ["cow", "sheep", "camel"], count: [3, 30, 40, 70, 120], graze: ["wild", "rented", "fed"], work: ["no", "heavy"], year: yn, owner: ["yes"] }).forEach((i) => see(C.E.zakatItem(i)));
+    see(C.E.zakatItem({ kind: "trade", value: 10 })); all({ people: [3], guests: [0, 1], late: [0, 1, 2], poor: ["yes", "no"], food: ["rice"] }).forEach((f) => see(C.E.fitra(f)));
+    all({ kind: ["ramadan", "qada", "vow", "oath", "covenant"], n: [1, 2], act: ["main", "blood", "other"], knew: ["knew", "doubt"], way: ["feed", "clothe", "fast", "none"], three: yn, haram: ["", "yes"], forced: ["", 1] }).forEach((i) => see(C.D.kaffarah(i)));
+    all({ kind: ["old", "thirst", "preg", "nurse", "ill", "other", "delay"], n: [5], hard: ["hard", "cant", "no"], harm: ["yes"], near: ["yes"], only: yn, passed: ["yes"], late: ["left", "new", "noexcuse", "unaware"] }).forEach((i) => see(C.D.fidya(i)));
+    for (const r of C.R.LIST) if (r.fx) isPersian(r.fx.plain, r.id); if (M.none(m.id)) isPersian(M.none(m.id)[1], m.id);
+  }
+  assert.deepEqual([...bad], []);
+});

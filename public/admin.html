@@ -83,14 +83,14 @@
           <h2>Maraji and rulings</h2>
           <button id="mj-refresh" class="ghost small">Refresh</button>
         </div>
-        <p class="hint">A ruling goes live only after a qualified reviewer, who didn't write it, has compared it with the official source. Published versions never change: a correction is a new version. Your role: <b id="mj-role"></b>.</p>
+        <p class="hint">The app already has the rulings we could source. Use this to correct, add or withdraw one. Publishing needs the source page, the ruling number and the day it was read. A scholar's review is optional. Published versions never change: a correction is a new version. Your role: <b id="mj-role"></b>.</p>
         <p id="mj-msg" class="hint" role="status"></p>
         <div id="mj-body" hidden>
           <div class="mj-bar">
             <label>Marja <select id="mj-marja"></select></label>
-            <label>Show <select id="mj-state"><option value="">Everything</option><option value="draft">Drafts</option><option value="review">Waiting for review</option><option value="approved">Reviewed, not published</option><option value="published">Published</option><option value="old">Earlier and withdrawn</option></select></label>
+            <label>Show <select id="mj-state"><option value="">Everything</option><option value="draft">Drafts</option><option value="review">Waiting for review</option><option value="approved">Reviewed, not in use</option><option value="published">Published</option><option value="old">Earlier and withdrawn</option></select></label>
             <button id="mj-new" class="small">New ruling</button>
-            <button id="mj-import" class="small ghost">Bring in the app's summaries for review</button>
+            <button id="mj-import" class="small ghost">Bring in the app's rulings as drafts</button>
           </div>
           <p id="mj-cover" class="hint"></p>
           <div class="mj-scroll"><table>
@@ -103,7 +103,7 @@
             <p class="hint">A Marja can be chosen in the app once his status, source and the day you checked it are filled in. The built-in list stays in use unless you save a change here.</p>
             <div class="mj-bar"><button id="mj-dir" class="small ghost">Edit the selected Marja</button><button id="mj-dirnew" class="small ghost">Add a Marja</button></div>
             <h3>People</h3>
-            <p class="hint">Researchers write, editors and translators improve the wording, and reviewers approve. A reviewer needs a name and a real qualification. Publishing stays with administrators.</p>
+            <p class="hint">Researchers write, editors and translators improve the wording, and reviewers, if you have one, sign what they checked. A reviewer needs a name and a real qualification. Publishing stays with administrators.</p>
             <ul id="mj-people" class="balances"></ul>
             <form id="mj-roleform" class="mj-bar"><label>User <select id="mj-user"></select></label><label>Role <select id="mj-userrole"><option value="researcher">Researcher</option><option value="reviewer">Reviewer</option><option value="editor">Editor</option><option value="translator">Translator</option></select></label><label>Name <input id="mj-username" maxlength="120" /></label><label>Qualification <input id="mj-qual" maxlength="300" placeholder="For a reviewer" /></label><button type="submit" class="small">Give role</button></form>
             <h3>Requested by users</h3>
@@ -132,6 +132,7 @@
   <script src="kz/engine.js"></script>
   <script src="kz/duties.js"></script>
   <script src="kz/marja-data.js"></script>
+  <script src="kz/packs.js"></script>
   <script src="kz/marja.js"></script>
   <script src="admin-marja.js"></script>
   <script src="admin.js"></script>

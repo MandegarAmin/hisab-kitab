@@ -14,7 +14,7 @@ function fakeDb(seed = {}) {
     auth: { admin: { getUserById: async (u) => ({ data: { user: { id: u, email: "u@example.org" } } }) } } };
 }
 const admin = { id: "a", email: "a@x", admin: true, roles: [] }, res = { id: "r", email: "r@x", admin: false, roles: ["researcher"] }, rev = { id: "v", email: "v@x", admin: false, roles: ["reviewer"], reviewer: "Test Reviewer, synthetic" }, tr = { id: "t", email: "t@x", admin: false, roles: ["translator"] };
-const fields = { rule: "FT-FOOD", marja: "sobhani", ruling_no: "1", url: "https://example.org/", summary_en: "SYNTHETIC", params: '{"fitraKg": 4}', method: "std" };
+const fields = { rule: "FT-FOOD", marja: "sobhani", ruling_no: "1", url: "https://example.org/", summary_en: "SYNTHETIC", params: '{"fitraKg": 4}', method: "std", verified_on: "2027-01-01" };
 const no = (p, s) => assert.rejects(p, (e) => e.status === s);
 
 test("draft, review, approve, publish, new version and back, each by the right person", async () => {
@@ -37,8 +37,8 @@ test("nobody reviews their own work, and an edit goes back through review", asyn
   await marjaAction(db, tr, { action: "marja.save", id, fields: { summary_fa: "متن" } }); assert.equal(db.T.marja_rulings[0].state, "draft"); await no(marjaAction(db, tr, { action: "marja.save", id, fields: { params: "{}" } }), 403); await no(marjaAction(db, tr, { action: "marja.save", fields }), 403);
 });
 
-test("a ruling that can't be used safely can't be sent for review", async () => {
-  const db = fakeDb(); for (const bad of [{ url: "http://x" }, { summary_en: "" }, { params: "{}" }, { params: '{"khums.part": 5}' }, { ruling_no: "" }]) { const { id } = await marjaAction(db, res, { action: "marja.save", fields: { ...fields, ...bad } }); await no(marjaAction(db, res, { action: "marja.submit", id }), 400); }
+test("a ruling that can't be used safely can't be sent for review or published", async () => {
+  const db = fakeDb(); for (const bad of [{ url: "http://x" }, { summary_en: "" }, { params: "{}" }, { params: '{"khums.part": 5}' }, { ruling_no: "" }, { verified_on: "" }]) { const { id } = await marjaAction(db, res, { action: "marja.save", fields: { ...fields, ...bad } }); await no(marjaAction(db, res, { action: "marja.submit", id }), 400); await no(marjaAction(db, admin, { action: "marja.publish", id, compared: true }), 400); }
   await no(marjaAction(db, res, { action: "marja.save", fields: { ...fields, marja: "nobody" } }), 400);
 });
 
@@ -50,4 +50,10 @@ test("importing the app's summaries only makes drafts, once", async () => {
 test("only staff get in, and a reviewer needs a qualification", async () => {
   await no(requireStaff(fakeDb(), { id: "x" }), 403); const s = await requireStaff(fakeDb({ marja_roles: [{ user_id: "v", role: "reviewer", name: "N", qualification: "Q" }] }), { id: "v" }); assert.equal(s.admin, false); assert.equal(s.reviewer, "N, Q");
   await no(marjaAction(fakeDb(), admin, { action: "marja.setRole", userId: "u", role: "reviewer" }), 400); await no(marjaAction(fakeDb(), res, { action: "marja.setRole", userId: "u", role: "editor" }), 403);
+});
+
+test("an administrator can publish a sourced ruling without a reviewer, after confirming the comparison", async () => {
+  const db = fakeDb(), { id } = await marjaAction(db, res, { action: "marja.save", fields });
+  await no(marjaAction(db, res, { action: "marja.publish", id, compared: true }), 403); await no(marjaAction(db, admin, { action: "marja.publish", id }), 400);
+  await marjaAction(db, admin, { action: "marja.publish", id, compared: true }); assert.equal(db.T.marja_rulings[0].state, "published"); assert.equal(db.T.audit_log.at(-1).details.reviewed, false);
 });
