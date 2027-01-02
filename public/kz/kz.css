@@ -51,6 +51,10 @@
 .kzrule ul{margin:0;padding-left:20px}
 .kzsheet .chk{padding:4px 0}.kzsheet .fld .small{line-height:1.35}
 .kzsheet .kznote{margin-bottom:10px}
+/* the top of a window stays in view: Back (when opened from another window), title, close */
+.kzsheet{padding-top:0}.kzsheet .grab{margin:14px auto 2px}
+.kztop{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;gap:8px;background:var(--card);padding:8px 0;margin-bottom:8px}
+.kztop h2{margin:0;text-align:center}.kztop .btn{justify-self:start;min-height:40px;padding:0 12px}.kztop .dclose{justify-self:end;cursor:pointer}
 .kztab{width:100%;border-collapse:collapse;font-size:15px}
 .kztab td:first-child{position:static;max-width:none;white-space:normal;background:none}
 .kztab td{white-space:normal;text-align:left;padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}.kztab td:last-child{text-align:right;font-weight:600;padding-left:12px}
