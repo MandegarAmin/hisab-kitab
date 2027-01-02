@@ -22,7 +22,7 @@
 <script src="kz/ui-duties.js"></script>
 <script src="kz/ui-marja.js"></script>
 <script src="kz/ui.js"></script>
-<script>(function(){var t=null;try{t=localStorage.getItem("hk-theme")}catch(e){}if(t!=="dark"&&t!=="light"){try{t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){t="light"}}var r=document.documentElement;r.classList.add(t==="dark"?"hk-dark":"hk-light");r.setAttribute("data-theme",t)})()</script>
+<script src="hk-theme.js"></script>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["menu-bar", "notifications"]}</script>
 <style>
 /* VOICE: calm, exact money tool you open five times a day
@@ -43,16 +43,16 @@ body,main,.card,.gsec,.tabs,.btn,.chip,input,select,textarea{transition:backgrou
 .sky-day,.sky-night{position:absolute;inset:0;transition:opacity 1.8s ease}
 .sky-day{background:radial-gradient(38% 120% at 62% 0%,rgb(253 224 71 / .45),transparent 70%),radial-gradient(70% 160% at 0% 0%,rgb(255 79 0 / .35),transparent 60%),linear-gradient(165deg,#0369a1,#1d4ed8 55%,#4338ca)}
 .sky-night{opacity:0;background:radial-gradient(50% 140% at 62% 0%,rgb(199 210 254 / .22),transparent 70%),radial-gradient(70% 160% at 0% 0%,rgb(255 79 0 / .18),transparent 60%),linear-gradient(165deg,#020617,#0f172a 55%,#1e1b4b)}
-.top.night .sky-day{opacity:0}.top.night .sky-night{opacity:1}
+:root.hk-dark .top .sky-day{opacity:0}:root.hk-dark .top .sky-night{opacity:1}
 .cloud{position:absolute;border-radius:50%;background:rgb(255 255 255 / .22);filter:blur(10px);transition:opacity 1.2s ease,transform 2.2s ease}
 .c1{width:140px;height:34px;left:22%;top:14%}.c2{width:200px;height:40px;left:74%;top:58%}
-.top.night .cloud{opacity:0;transform:translateX(40px)}
+:root.hk-dark .top .cloud{opacity:0;transform:translateX(40px)}
 .stars i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 4px 1px rgb(255 255 255 / .8);opacity:0;transform:scale(.3);transition:opacity .7s ease calc(var(--d) * .35),transform .7s ease calc(var(--d) * .35)}
 .stars i.b{box-shadow:0 0 6px 2px rgb(255 255 255 / .9),0 0 14px 4px rgb(199 210 254 / .55)}
-.top.night .stars i{opacity:var(--o);transform:scale(1);transition:opacity 1.4s ease calc(.9s + var(--d)),transform 1.4s ease calc(.9s + var(--d));animation:tw var(--tw) ease-in-out calc(2.4s + var(--d)) infinite alternate}
+:root.hk-dark .top .stars i{opacity:var(--o);transform:scale(1);transition:opacity 1.4s ease calc(.9s + var(--d)),transform 1.4s ease calc(.9s + var(--d));animation:tw var(--tw) ease-in-out calc(2.4s + var(--d)) infinite alternate}
 @keyframes tw{from{filter:brightness(1)}to{filter:brightness(.45)}}
 .shoot{position:absolute;left:8%;top:18%;width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff);opacity:0;transform:rotate(14deg)}
-.top.night .shoot{animation:shoot 1.3s ease-out 2.6s 1 both}
+:root.hk-dark .top .shoot{animation:shoot 1.3s ease-out 2.6s 1 both}
 @keyframes shoot{0%{opacity:0;transform:translate(0,0) rotate(14deg)}15%{opacity:1}100%{opacity:0;transform:translate(260px,64px) rotate(14deg)}}
 .orbit{--r:118px;position:absolute;left:62%;top:calc(var(--r) + 25px);width:0;height:0;transform:rotate(var(--a,0deg));transition:transform 2.4s cubic-bezier(.6,.05,.3,1)}
 .sun,.moon{position:absolute;transform:rotate(calc(-1 * var(--a,0deg)));transition:transform 2.4s cubic-bezier(.6,.05,.3,1)}
@@ -60,7 +60,6 @@ body,main,.card,.gsec,.tabs,.btn,.chip,input,select,textarea{transition:backgrou
 .sun::after{content:"";position:absolute;inset:-15px;border-radius:50%;background:repeating-conic-gradient(rgb(253 224 71 / .45) 0deg 5deg,transparent 5deg 30deg);-webkit-mask:radial-gradient(circle,transparent 50%,#000 53%,transparent 74%);mask:radial-gradient(circle,transparent 50%,#000 53%,transparent 74%);animation:spin 24s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .moon{width:30px;height:30px;left:-15px;top:calc(var(--r) - 15px);border-radius:50%;box-shadow:inset -9px 3px 0 0 #fef3c7;filter:drop-shadow(0 0 6px rgb(254 243 199 / .75)) drop-shadow(0 0 20px rgb(199 210 254 / .5))}
-.top.notrans,.top.notrans *{transition:none!important}
 @media(max-width:760px){.top .sync span{display:none}.top .sync{padding:6px}}
 @media(max-width:460px){.top .sync{position:absolute;left:49px;top:-5px;padding:0;background:none;border:0}.top .sync i{width:11px;height:11px;border:2px solid #0b1220}.wm small{max-width:calc(73vw - 106px)}}
 @media(max-width:460px){.orbit{left:73%;--r:104px;top:calc(var(--r) + 22px)}.sun{width:28px;height:28px;left:-14px;top:calc(-1 * var(--r) - 14px)}.moon{width:26px;height:26px;left:-13px;top:calc(var(--r) - 13px)}.c2{display:none}}
@@ -102,7 +101,7 @@ main{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-ri
 .view{display:none}.view.show{display:block}
 </style>
 <header class="top" id="top"><div class="sky" aria-hidden="true"><div class="sky-day"><span class="cloud c1"></span><span class="cloud c2"></span></div><div class="sky-night"></div><div class="stars"><i style="left:45.3%;top:55.5%;--s:2px;--o:0.75;--d:1.20s;--tw:2.6s"></i><i style="left:79.8%;top:47.8%;--s:2.5px;--o:0.91;--d:0.13s;--tw:2.9s"></i><i class="b" style="left:9.9%;top:78.5%;--s:3px;--o:0.84;--d:0.83s;--tw:3.1s"></i><i class="b" style="left:45.4%;top:72.0%;--s:3px;--o:0.62;--d:0.02s;--tw:3.4s"></i><i style="left:6.8%;top:21.5%;--s:1.5px;--o:0.82;--d:1.09s;--tw:3.0s"></i><i style="left:58.9%;top:22.0%;--s:1.5px;--o:0.84;--d:0.70s;--tw:3.7s"></i><i style="left:45.8%;top:29.6%;--s:2.5px;--o:1.00;--d:1.18s;--tw:3.8s"></i><i style="left:31.9%;top:25.1%;--s:2px;--o:0.56;--d:0.79s;--tw:2.4s"></i><i style="left:11.6%;top:30.8%;--s:1.5px;--o:0.98;--d:1.19s;--tw:2.2s"></i><i style="left:21.6%;top:87.7%;--s:2px;--o:0.72;--d:0.99s;--tw:3.2s"></i><i class="b" style="left:56.5%;top:22.3%;--s:3px;--o:0.67;--d:0.12s;--tw:3.0s"></i><i style="left:95.5%;top:73.7%;--s:1.5px;--o:0.61;--d:0.99s;--tw:2.2s"></i><i class="b" style="left:46.6%;top:48.8%;--s:3px;--o:0.80;--d:0.63s;--tw:2.6s"></i><i class="b" style="left:72.7%;top:16.0%;--s:3px;--o:0.72;--d:0.55s;--tw:4.5s"></i><i style="left:1.0%;top:83.5%;--s:2.5px;--o:0.69;--d:1.24s;--tw:2.7s"></i><i class="b" style="left:39.6%;top:82.6%;--s:3px;--o:0.81;--d:0.06s;--tw:2.5s"></i><i style="left:44.3%;top:4.9%;--s:2.5px;--o:0.70;--d:0.41s;--tw:2.4s"></i><i style="left:9.8%;top:57.6%;--s:1.5px;--o:0.56;--d:0.52s;--tw:3.6s"></i><i style="left:13.5%;top:58.0%;--s:2.5px;--o:0.61;--d:0.54s;--tw:3.6s"></i><i style="left:31.5%;top:25.0%;--s:2.5px;--o:0.66;--d:0.27s;--tw:3.9s"></i><i style="left:93.2%;top:22.1%;--s:2px;--o:0.95;--d:0.84s;--tw:3.2s"></i><i style="left:11.2%;top:7.6%;--s:2px;--o:0.66;--d:0.99s;--tw:2.8s"></i><i style="left:81.7%;top:58.9%;--s:2px;--o:0.78;--d:1.30s;--tw:4.4s"></i><i class="b" style="left:13.4%;top:48.1%;--s:3px;--o:0.93;--d:0.86s;--tw:2.8s"></i><i style="left:90.9%;top:22.8%;--s:1.5px;--o:0.58;--d:0.58s;--tw:2.8s"></i><i style="left:5.6%;top:29.9%;--s:2.5px;--o:0.81;--d:0.18s;--tw:3.0s"></i><i class="b" style="left:88.3%;top:94.2%;--s:3px;--o:0.88;--d:0.73s;--tw:4.4s"></i><i style="left:58.8%;top:89.0%;--s:2px;--o:0.96;--d:0.98s;--tw:4.4s"></i><i style="left:3.1%;top:62.5%;--s:2px;--o:0.58;--d:0.44s;--tw:2.5s"></i><i style="left:8.1%;top:45.7%;--s:2px;--o:0.88;--d:1.26s;--tw:3.9s"></i><i style="left:70.0%;top:77.0%;--s:2px;--o:0.71;--d:0.96s;--tw:4.3s"></i><i style="left:86.4%;top:42.4%;--s:1.5px;--o:0.94;--d:0.80s;--tw:3.6s"></i><i style="left:38.5%;top:57.6%;--s:2.5px;--o:0.58;--d:0.13s;--tw:2.5s"></i><i style="left:26.2%;top:42.3%;--s:2px;--o:0.72;--d:1.03s;--tw:3.5s"></i><i style="left:44.2%;top:81.1%;--s:1.5px;--o:0.78;--d:0.72s;--tw:2.9s"></i><i class="b" style="left:9.6%;top:6.1%;--s:3px;--o:0.60;--d:1.09s;--tw:3.7s"></i><i style="left:48.7%;top:86.5%;--s:2px;--o:0.69;--d:0.95s;--tw:2.7s"></i><i class="b" style="left:17.6%;top:87.3%;--s:3px;--o:0.97;--d:0.70s;--tw:2.8s"></i><i class="b" style="left:40.7%;top:27.1%;--s:3px;--o:0.74;--d:1.13s;--tw:4.3s"></i><i style="left:87.3%;top:39.4%;--s:2.5px;--o:0.96;--d:0.29s;--tw:2.5s"></i><i style="left:35.4%;top:86.4%;--s:1.5px;--o:0.87;--d:1.33s;--tw:2.8s"></i><i style="left:17.6%;top:45.5%;--s:2px;--o:0.97;--d:1.16s;--tw:3.1s"></i><i class="b" style="left:52.0%;top:65.8%;--s:3px;--o:0.93;--d:1.37s;--tw:3.2s"></i><i style="left:8.3%;top:6.9%;--s:2.5px;--o:0.57;--d:0.99s;--tw:3.5s"></i><i style="left:31.3%;top:76.8%;--s:1.5px;--o:0.84;--d:0.57s;--tw:2.6s"></i><i style="left:76.4%;top:28.5%;--s:1.5px;--o:0.91;--d:1.38s;--tw:2.5s"></i></div><span class="shoot"></span><div class="orbit"><div class="sun"></div><div class="moon"></div></div></div>
-  <div class="toprow"><div class="brand"><svg class="logo" viewBox="0 0 60 48" role="img" aria-label="Hisab-Kitab"><defs><linearGradient id="lgk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff4f00"/></linearGradient></defs><g fill="none" stroke-linejoin="miter" stroke-linecap="square"><path d="M27 2H2V34H18" stroke="#fff" stroke-width="2.4"/><path d="M33 34H58V2H42" stroke="#fff" stroke-width="2.4"/><path d="M11 9V27M24 9V27M11 18H24" stroke="#fff" stroke-width="3.2" stroke-linecap="butt"/><path d="M35.5 9V27M49 9 36.8 19.2M40.6 16.2 50 27" stroke="url(#lgk)" stroke-width="3.2" stroke-linecap="butt"/></g><text x="30" y="46" text-anchor="middle" textLength="58" lengthAdjust="spacing" fill="#fff" font-size="7.6" font-weight="600" style="font-family:inherit">Hisab-Kitab</text></svg><div class="wm"><b>Hisab<span>-Kitab</span></b><small id="hsub">Personal finance</small></div></div><div class="hright"><button class="inst" id="inst" hidden>Install desktop app</button><div class="sync" id="sync"><i></i><span>Loading…</span></div><button type="button" class="thsw" id="themebtn" role="switch" aria-checked="false" aria-label="Night mode" title="Night mode"><span class="st"></span><span class="st"></span><span class="st"></span><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg></span></button></div></div>
+  <div class="toprow"><div class="brand"><svg class="logo" viewBox="0 0 60 48" role="img" aria-label="Hisab-Kitab"><defs><linearGradient id="lgk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff4f00"/></linearGradient></defs><g fill="none" stroke-linejoin="miter" stroke-linecap="square"><path d="M27 2H2V34H18" stroke="#fff" stroke-width="2.4"/><path d="M33 34H58V2H42" stroke="#fff" stroke-width="2.4"/><path d="M11 9V27M24 9V27M11 18H24" stroke="#fff" stroke-width="3.2" stroke-linecap="butt"/><path d="M35.5 9V27M49 9 36.8 19.2M40.6 16.2 50 27" stroke="url(#lgk)" stroke-width="3.2" stroke-linecap="butt"/></g><text x="30" y="46" text-anchor="middle" textLength="58" lengthAdjust="spacing" fill="#fff" font-size="7.6" font-weight="600" style="font-family:inherit">Hisab-Kitab</text></svg><div class="wm"><b>Hisab<span>-Kitab</span></b><small id="hsub">Personal finance</small></div></div><div class="hright"><button class="inst" id="inst" hidden>Install desktop app</button><div class="sync" id="sync"><i></i><span>Loading…</span></div><button type="button" class="thsw" id="themebtn" data-theme-toggle role="switch" aria-checked="false" aria-label="Night mode" title="Night mode"><span class="st"></span><span class="st"></span><span class="st"></span><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg></span></button></div></div>
   <div class="msw" id="msw">
     <button class="arr" id="prev" aria-label="Previous month">‹</button>
     <select id="mmon" aria-label="Month"></select><select id="myear" aria-label="Year"></select>
@@ -590,10 +589,10 @@ textarea.csv{width:100%;height:140px;font-size:13px;border-radius:10px;border:1p
 .thsw svg{width:16px;height:16px}.thsw svg path{fill:none;stroke:#475569;stroke-width:2.2;stroke-linejoin:round;transition:fill .3s,stroke .3s}
 .thsw .st{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;transition:opacity .3s}
 .thsw .st:nth-of-type(1){left:12px;top:9px}.thsw .st:nth-of-type(2){left:20px;top:19px;width:2px;height:2px}.thsw .st:nth-of-type(3){left:9px;top:21px;width:2px;height:2px}
-.thsw[aria-checked=true]{background:linear-gradient(135deg,#1e1b4b,#4338ca)}
-.thsw[aria-checked=true] .knob{transform:translateX(26px);background:#0f172a}
-.thsw[aria-checked=true] svg path{fill:#fde047;stroke:#fde047}
-.thsw[aria-checked=true] .st{opacity:.9}
+:root.hk-dark .thsw{background:linear-gradient(135deg,#1e1b4b,#4338ca)}
+:root.hk-dark .thsw .knob{transform:translateX(26px);background:#0f172a}
+:root.hk-dark .thsw svg path{fill:#fde047;stroke:#fde047}
+:root.hk-dark .thsw .st{opacity:.9}
 .thsw:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
 @media(max-width:460px){.top .sync span{display:none}.top .sync{padding:6px}.wm b{font-size:21px}}
 /* tab bar: active pill */
@@ -2090,17 +2089,8 @@ setTimeout(()=>deskNotifyDaily(false),6000);
 /* ---------- look & feel: theme switch, header line, section nav ---------- */
 function rprog(a){const n=a.filter(Boolean).length,t=a.length||1;return `<div class="rprog"><div><span style="width:${(n/t*100).toFixed(0)}%"></span></div><b>${n}/${a.length} done</b></div>`}
 function hdrStat(){const e=$("hsub");if(!e)return;try{const c=calc(cur);e.textContent=`${MFULL[+cur.slice(5)-1]} ${cur.slice(0,4)} · ${c.total>0?`${money(c.total)} spent${c.inc>0?` of ${money(c.inc)}`:""}`:c.inc>0?`${money(c.inc)} income · no spending yet`:"No spending yet"}`}catch(_){}}
-let skyA=0,hkTheme="light";
-function applyTheme(t,anim){const r=document.documentElement,hd=$("top"),b=$("themebtn");hkTheme=t;
-  r.classList.toggle("hk-dark",t==="dark");r.classList.toggle("hk-light",t!=="dark");r.setAttribute("data-theme",t);
-  b.setAttribute("aria-checked",String(t==="dark"));b.title=t==="dark"?"Night mode is on":"Night mode is off";
-  if(anim){skyA+=180}else{skyA=t==="dark"?180:0;hd.classList.add("notrans");requestAnimationFrame(()=>requestAnimationFrame(()=>hd.classList.remove("notrans")))}
-  hd.style.setProperty("--a",skyA+"deg");hd.classList.toggle("night",t==="dark");
-  for(const m of document.querySelectorAll('meta[name="theme-color"]'))m.setAttribute("content",t==="dark"?"#020617":"#0369a1")}
-{const r=document.documentElement;let th=r.classList.contains("hk-dark")?"dark":r.classList.contains("hk-light")?"light":null;if(!th){try{th=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(_){th="light"}}applyTheme(th,false);
-  $("themebtn").onclick=()=>{const nt=hkTheme==="dark"?"light":"dark";try{localStorage.setItem("hk-theme",nt)}catch(_){}applyTheme(nt,true);if(view==="year"){drawStack();drawIvs()}}
-  // keep our choice even if the page host changes its own theme attribute
-  new MutationObserver(()=>{if(r.getAttribute("data-theme")!==hkTheme||!r.classList.contains(hkTheme==="dark"?"hk-dark":"hk-light")){r.classList.toggle("hk-dark",hkTheme==="dark");r.classList.toggle("hk-light",hkTheme!=="dark");if(r.getAttribute("data-theme")!==hkTheme)r.setAttribute("data-theme",hkTheme)}}).observe(r,{attributes:true,attributeFilter:["data-theme","class"]})}
+// Day / night itself lives in hk-theme.js; the year charts pick their colours when drawn.
+document.addEventListener("hk-theme",()=>{if(view==="year"){drawStack();drawIvs()}});
 {const hd=$("top"),setH=()=>document.documentElement.style.setProperty("--hh",hd.offsetHeight+"px");setH();const roH=new ResizeObserver(setH);roH.observe(hd)}
 function navSpy(){if(view!=="goals"&&view!=="todo"&&view!=="khums")return;const v=$("v-"+view),btns=[...v.querySelectorAll(".gnav [data-to]")],lim=$("top").offsetHeight+90;let act=btns[0];
   for(const b of btns){const s=$(b.dataset.to);if(s&&s.getBoundingClientRect().top<=lim)act=b}for(const b of btns)b.classList.toggle("on",b===act)}

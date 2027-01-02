@@ -2,7 +2,7 @@
 
 A personal finance app: monthly spending by category, income, budgets, a year view,
 financial goals (emergency fund, a debt payoff planner using the standard loan formula, net worth; every section can be renamed, annotated, moved, removed or added), a to-do list with bills and
-subscriptions, a Khums & Zakat calculator (with kaffarah, fidya, radd al-mazalim, vows and charity), a PDF summary, and light and dark themes.
+subscriptions, a Khums & Zakat calculator (with kaffarah, fidya, radd al-mazalim, vows and charity), a PDF summary, and day and night modes that follow the device or a manual choice.
 
 Each person signs in with their own account. Their data is saved to Supabase and is
 private to them, enforced in the database with Row Level Security. Admins get an

@@ -1,11 +1,5 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  // Match the app's day/night header.
-  if (document.documentElement.classList.contains("hk-dark")) {
-    $("top").classList.add("night");
-    $("top").style.setProperty("--a", "180deg");
-  }
-
   var cfg = window.HISAB_CONFIG || {};
   if (!cfg.supabaseUrl || !window.supabase) {
     $("aerr").textContent = "Sign-in isn't available right now. Please try again later.";
