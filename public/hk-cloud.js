@@ -6,6 +6,7 @@
 //                  (one row per user and key; Row Level Security keeps each user's rows private)
 //   - "downloads": save({filename, data}) as a normal browser download
 //   - "desktop":   not available on the web (null)
+// Visitors trying the app without an account get none of that: see hk-guest.js.
 // It must load in <head> before the app's scripts: it sends signed-out visitors to login.html
 // and sets window.HK_UID so the app's on-device cache is kept separate per account.
 (function () {
@@ -23,6 +24,24 @@
   }
 
   var user = storedUser();
+  var guest = window.HKGuest;
+  if (user && guest) guest.pause();
+
+  // Trying without an account (hk-guest.js): the page stays on this device, with no database client.
+  // Links from confirmation and reset emails carry their own hash and always go to the sign-in page.
+  var fromEmail = /(^#|&)(access_token|error|error_code|type)=/.test(location.hash);
+  if (!user && guest && !fromEmail && guest.begin(/[?&]guest=1(&|$)/.test(location.search))) {
+    if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+    window.HK_GUEST = true;
+    window.HK_UID = guest.UID;
+    window.HK_EMAIL = "";
+    window.HK_CUR = String(guest.meta().cur || "").slice(0, 5);
+    // No "db": the app then saves on this device only.
+    var onDevice = { downloads: { save: saveFile } };
+    window.claude = { use: async function (name) { return onDevice[name] || null; } };
+    return;
+  }
+
   if (!user || !window.supabase) {
     location.replace("login.html" + (location.hash || ""));
     // Stop the rest of the page from running with no account.
@@ -42,6 +61,14 @@
       location.replace("login.html");
     }
   });
+
+  async function saveFile(opts) {
+    var url = URL.createObjectURL(opts.data);
+    var a = document.createElement("a");
+    a.href = url; a.download = opts.filename || "download";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
 
   function netErr(error) {
     // Errors worth retrying (offline, timeouts, server hiccups) look like "unavailable" to the app.
@@ -115,13 +142,7 @@
     user: { id: async function () { return user.id; } },
     db: { collection: function () { return collection || (collection = makeCollection()); } },
     downloads: {
-      save: async function (opts) {
-        var url = URL.createObjectURL(opts.data);
-        var a = document.createElement("a");
-        a.href = url; a.download = opts.filename || "download";
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      },
+      save: saveFile,
     },
     desktop: null,
   };

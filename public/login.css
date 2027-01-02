@@ -95,6 +95,14 @@ input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in 
 .msg{font-size:14px;background:var(--okb);color:var(--ok);border-radius:12px;padding:10px 12px;margin-top:8px}
 .msg:empty{display:none}
 
+.guest{border-top:1px solid var(--line);margin-top:8px;padding:14px 0 8px;display:grid;gap:6px;text-align:center}
+.try{display:grid;place-items:center;min-height:46px;border:1.5px solid var(--link);border-radius:14px;color:var(--link);font-weight:600;text-decoration:none;transition:background-color .15s}
+.try:hover{background:color-mix(in srgb,var(--link) 10%,transparent)}
+.guest small{font-size:13px;color:var(--mute)}
+.foot{display:flex;justify-content:center;gap:4px;margin-top:6px}
+.foot a{display:inline-grid;place-items:center;min-height:44px;padding:0 12px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;text-shadow:0 1px 3px rgb(0 0 0 / .45)}
+.foot a:hover{text-decoration:underline;text-underline-offset:3px}
+
 /* ---------- the ledger and its town ---------- */
 .wall{fill:url(#gWall)}.shade{fill:#1b1f4b;opacity:.13}
 .dome{fill:url(#gDome)}.domes{fill:#06283d;opacity:.2}.cone{fill:#ff6a1f}.band{fill:#ff8a3d}

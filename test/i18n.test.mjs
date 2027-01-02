@@ -7,8 +7,8 @@ const require = createRequire(import.meta.url);
 const ROWS = require("../public/i18n/strings.js"), I = require("../public/i18n/i18n.js");
 const read = (f) => fs.readFileSync(new URL("../public/" + f, import.meta.url), "utf8");
 const bare = (s) => s.replace(/[\u2066\u2068\u2069]/g, "").replace(/\u00a0/g, " ");
-const LATIN_OK = /^(Hisab|Kitab|Hisab-Kitab|PDFs?|CSV|JSON|Excel|Claude|Windows|iPhone|Safari|Permissions|Netflix|Enter|DELETE|Share|Add|to|Home|Screen|Install|as|app|https|hakim|AC|N|P|A4|SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)$/;
-const latin = (s) => (s.replace(/\u2068[^\u2069]*\u2069/g, "").replace(/\{\d\}/g, "").match(/[A-Za-z][\w-]*/g) || []).filter((w) => !LATIN_OK.test(w));
+const LATIN_OK = /^(Hisab|Kitab|Hisab-Kitab|PDFs?|CSV|JSON|Excel|Claude|Windows|iPhone|Safari|Permissions|Netflix|Enter|DELETE|Share|Add|to|Home|Screen|Install|as|app|https|hakim|AC|N|P|A4|SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|Supabase|SQL|Editor)$/;
+const latin = (s) => (s.replace(/\u2068[^\u2069]*\u2069/g, "").replace(/\{\d\}/g, "").replace("supabase/contact.sql", "").match(/[A-Za-z][\w-]*/g) || []).filter((w) => !LATIN_OK.test(w));
 
 test("every row has English, Persian and Arabic, once, with the same changing parts", () => {
   const seen = new Set(), parts = (s) => (s.match(/\{\d\}/g) || []).sort().join();

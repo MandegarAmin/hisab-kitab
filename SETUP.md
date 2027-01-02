@@ -71,6 +71,12 @@ Admin actions run in a server-side Cloudflare Worker that uses the Supabase
 Sign in to the app: an **Admin** button appears in the top bar.
 Admins cannot delete, disable or demote their own account, so there is always at least one admin.
 
+### Messages from the Contact us page
+
+1. In Supabase **SQL Editor**, run [`supabase/contact.sql`](supabase/contact.sql) once. Until then the form says messages can't be sent yet.
+2. Messages appear at the top of the Admin page. Reply opens your own email app.
+3. To show an email address or phone number on the page, fill in `contact` in [`public/config.js`](public/config.js). Everyone can see it.
+
 ### Maraji and rulings
 
 The rulings the app calculates with are built in, so this part is optional. It lets you correct, add or withdraw a ruling without changing code.

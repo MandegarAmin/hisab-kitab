@@ -3,6 +3,7 @@
 // Authorization: Bearer <the signed-in user's Supabase access token>
 import { createClient } from "@supabase/supabase-js";
 import { HttpError, requireAdmin, requireUser, deleteSelf, handleAction } from "./admin-core.mjs";
+import { contactAction } from "./contact.mjs";
 import { requireStaff, marjaAction } from "./marja-admin.mjs";
 
 export async function handleAdminRequest(req, { url, key, siteOrigin }) {
@@ -28,6 +29,9 @@ export async function handleAdminRequest(req, { url, key, siteOrigin }) {
       return Response.json({ data: await marjaAction(db, staff, body) });
     }
     const admin = await requireAdmin(db, req.headers.get("authorization"));
+    if (typeof body?.action === "string" && body.action.startsWith("contact.")) {
+      return Response.json({ data: await contactAction(db, admin, body) });
+    }
     const siteUrl = (siteOrigin || new URL(req.url).origin).replace(/\/$/, "") + "/login.html";
     const result = await handleAction(db, admin, body, { siteUrl });
     return Response.json({ data: result });

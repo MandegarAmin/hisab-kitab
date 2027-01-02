@@ -31,6 +31,15 @@
     <div class="grid">
       <section class="card wide" data-admin>
         <div class="card-head">
+          <h2>Messages</h2>
+          <button id="msg-refresh" class="ghost small">Refresh</button>
+        </div>
+        <p class="hint" id="msg-note" role="status"></p>
+        <ul id="messages" class="messages"></ul>
+      </section>
+
+      <section class="card wide" data-admin>
+        <div class="card-head">
           <h2>Users</h2>
           <input id="user-search" placeholder="Search by name or email" />
         </div>
@@ -130,7 +139,7 @@
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+  <script src="lib/supabase.js"></script>
   <script src="config.js"></script>
   <script src="kz/rules.js"></script>
   <script src="kz/engine.js"></script>

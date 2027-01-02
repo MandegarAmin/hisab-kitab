@@ -67,7 +67,9 @@
     <button class="go" type="submit" id="asubmit"><span>Sign in</span></button>
     <div class="links"><button type="button" id="atoggle">New here? Create an account</button><button type="button" id="aforgot">Forgot password?</button></div>
     <div class="msg" id="amsg" role="status"></div>
+    <div class="guest"><a class="try" id="atry" href="./?guest=1">Try it without an account</a><small>Opens with example numbers. What you enter stays in this browser.</small></div>
   </form>
+  <nav class="foot" aria-label="More"><a href="./?guest=1#about">About us</a><a href="./?guest=1#contact">Contact us</a></nav>
   <form class="card" id="newpwform" novalidate hidden>
     <h1>Choose a new password</h1>
     <label class="fld" for="newpw">New password</label>
@@ -78,7 +80,7 @@
 </div>
 </main>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="lib/supabase.js"></script>
 <script src="login.js"></script>
 </body>
 </html>

@@ -10,8 +10,11 @@
 <script src="i18n/strings.js"></script>
 <script src="i18n/i18n.js"></script>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="hk-guest.js"></script>
 <script src="hk-cloud.js"></script>
+<script src="hk-pages.js"></script>
+<link rel="stylesheet" href="hk-pages.css">
 <script src="kz/rules.js"></script>
 <script src="kz/engine.js"></script>
 <script src="kz/duties.js"></script>
@@ -947,10 +950,10 @@ function renderBudgets(){
 /* ---------- routing ---------- */
 let view="month";
 function show(){
-  const h=location.hash.slice(1);view=["month","year","goals","todo","khums","budgets"].includes(h)?h:"month";
-  for(const v of ["month","year","goals","todo","khums","budgets"])$("v-"+v).classList.toggle("show",v===view);
+  const h=location.hash.slice(1),VIEWS=["month","year","goals","todo","khums","budgets",...PG.views];view=VIEWS.includes(h)?h:PG.start;
+  for(const v of VIEWS)$("v-"+v).classList.toggle("show",v===view);
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
-  $("msw").style.visibility=view==="budgets"||view==="khums"?"hidden":"";$("mmon").hidden=view==="year";$("fab").hidden=view!=="month";
+  $("msw").style.visibility=view==="budgets"||view==="khums"||PG.views.includes(view)?"hidden":"";$("mmon").hidden=view==="year";$("fab").hidden=view!=="month";
   render();
 }
 function render(){
@@ -961,7 +964,7 @@ function render(){
   $("mmon").value=String(+cur.slice(5));$("myear").value=String(cy);
   const step=view==="year"?12:1;$("prev").disabled=addMonths(cur,-step)<`${MIN_Y}-01`;$("next").disabled=addMonths(cur,step)>`${MAX_Y}-12`;
   $("prev").setAttribute("aria-label",view==="year"?"Previous year":"Previous month");$("next").setAttribute("aria-label",view==="year"?"Next year":"Next month");
-  if(view==="month"){renderMonth();renderGoalCard();renderDueCard()}else if(view==="year")renderYear();else if(view==="goals")renderGoals();else if(view==="todo"){if(rvTyping())rvRedraw=true;else renderTodo()}else if(view==="khums")KZ.render();else renderBudgets();
+  PG.strip(view);if(PG.views.includes(view))PG.render(view);else if(view==="month"){renderMonth();renderGoalCard();renderDueCard()}else if(view==="year")renderYear();else if(view==="goals")renderGoals();else if(view==="todo"){if(rvTyping())rvRedraw=true;else renderTodo()}else if(view==="khums")KZ.render();else renderBudgets();
   updBadge();
   if(typeof deskUpdate==="function")deskUpdate();
 }
@@ -2121,6 +2124,10 @@ addEventListener("hashchange",closeDrawer);
 /* ---------- Khums & Zakat: gives the page in kz/ui.js what it shares with the other tabs ---------- */
 const KZ=window.HK_KZ({S,$,esc,nf,money,label,parseAmt,today,addMonths,isKey,gid,G,T,save,roleCat,fmtDY,dBetween,hjLabel,nextHijri,doPrint,localDay:d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`,cats:()=>CATS,toast:tToast,
   logTx(cat,amt,date,desc){const r=logExpense(cat,amt,date,desc);if(r){const t=mon(r.k).tx.find(x=>x.id===r.id);t.note="From Khums & Zakat";save("m-"+r.k)}return r},unlogTx:unlogExpense});
+
+/* ---------- Home (trying without an account), About us and Contact us: hk-pages.js ---------- */
+const PG=window.HK_PAGES({S,$,esc,nf0,money,pct,label,today,addMonths,calc,bud,T,dueLabel,dBetween,render,cache,cats:()=>CATS,col:()=>COL,toast:tToast,
+  addExpense(){cur=today().slice(0,7);newExpense()},setMonth(k){cur=k}});
 
 /* ---------- language: the choice also travels with the account, for the next device ---------- */
 addEventListener("hk-lang",e=>{if(!e.detail.quiet){S.settings.lang=HK.lang;save("settings")}$("blist").innerHTML="";KZ.render();render()});
