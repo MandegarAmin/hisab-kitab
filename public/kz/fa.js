@@ -346,8 +346,25 @@
     "Zakat on trade goods is recommended, not obligatory, so nothing is due. Check them under khums.": "زکات مال‌التجاره مستحب است نه واجب، پس چیزی واجب نیست. آن را در بخش خمس بررسی کنید.",
     "He advises zakat on trade goods as a precaution. The app doesn't work out the amount.": "ایشان زکات مال‌التجاره را از باب احتیاط توصیه می‌کند. برنامه مقدار آن را محاسبه نمی‌کند.",
     "Ask the office how to work it out.": "از دفتر بپرسید چگونه محاسبه شود.",
+    "For him a guest you invited isn't counted, so leave those out.": "به نظر ایشان مهمانی که دعوت کرده‌اید حساب نمی‌شود، پس او را وارد نکنید.",
+    "Khums is settled on the original value. The rise in value counts, by obligatory precaution.": "خمس اصل مال داده شده است. افزایش قیمت آن بنا بر احتیاط واجب حساب می‌شود.",
+    "Below the minimum of about {0} kg dried weight. For him wheat and barley count together, so if you have both, enter them as one.": "کمتر از نصاب است (حدود {0} کیلوگرم وزن خشک). به نظر ایشان گندم و جو با هم حساب می‌شود، پس اگر هر دو را دارید یک‌جا وارد کنید.",
+    "Below the minimum of {0}. For him silver coins can complete it, so if you have both, ask his office.": "کمتر از نصاب است ({0}). به نظر ایشان سکهٔ نقره می‌تواند آن را کامل کند، پس اگر هر دو را دارید از دفتر ایشان بپرسید.",
+    "For him gold and silver coins owe zakat even if they are no longer used as money.": "به نظر ایشان سکهٔ طلا و نقره زکات دارد، حتی اگر دیگر پول رایج نباشد.",
+    "Animals on pasture that was bought or rented count as fed by their owner, so they have no zakat.": "دامی که در چراگاه خریده یا اجاره‌شده بچرد علف‌خوردهٔ مالک حساب می‌شود و زکات ندارد.",
+    "Each of them is fed a meal. His book sets no weight for it.": "به هر کدام یک وعده طعام داده می‌شود. کتاب ایشان وزنی برای آن تعیین نکرده است.",
+    "Price of one meal": "قیمت یک وعده", "Neither, I'll fast": "هیچ‌کدام، روزه می‌گیرم",
+    "Three days for each. For him this is a free choice.": "برای هر کدام سه روز. به نظر ایشان این نیز به انتخاب شماست.",
+    "Because it was broken with something forbidden, he requires all of the choices together. This counts only the one you chose.": "چون با چیز حرام باطل شده، ایشان همهٔ موارد را با هم لازم می‌داند. در این‌جا فقط موردی که انتخاب کرده‌اید حساب شده است.",
     "Guests arriving after sunset aren't counted.": "مهمانی که پس از غروب برسد حساب نمی‌شود.",
     "We found his ruling on the amount, but not on who has to pay and for whom.": "حکم ایشان دربارهٔ مقدار را یافتیم، ولی نه دربارهٔ اینکه چه کسی و برای چه کسانی باید بدهد.",
+    "Is it more than mahr al-sunna (500 dirhams of silver)?": "آیا بیش از مهرالسنّه (۵۰۰ درهم نقره) است؟",
+    "Ask his office what that comes to today.": "مقدار امروز آن را از دفتر ایشان بپرسید.",
+    "How much of it is above mahr al-sunna?": "چه مقدار آن بیش از مهرالسنّه است؟",
+    "Enter how much of it is above mahr al-sunna.": "مقدار بیش از مهرالسنّه را وارد کنید.",
+    "Mahr isn't liable up to mahr al-sunna.": "مهریه تا اندازهٔ مهرالسنّه خمس ندارد.",
+    "Agree on the amount with the owner.": "دربارهٔ مقدار با صاحب مال مصالحه کنید.",
+    "It belongs to one of a few people. Divide it between them. If it can't be divided, draw lots.": "مال از آنِ یکی از چند نفر است. آن را میان آنان تقسیم کنید و اگر قابل تقسیم نیست، قرعه بکشید.",
     "Is it more than suits your standing?": "آیا بیش از شأن شماست؟",
     "Enter how much of it is above your normal standing.": "مقدار بیش از شأن را وارد کنید.",
     "Do you need this capital to keep living as people like you do?": "آیا برای ادامهٔ زندگی در حد شأن خود به این سرمایه نیاز دارید؟",
@@ -436,6 +453,8 @@
     "{0} The value is your own estimate, not a market price.": "{0} ارزش واردشده برآورد خودتان است، نه قیمت بازار.",
     "Choose what happened.": "بگویید چه اتفاقی افتاده است.", "Speak to the office.": "به دفتر مراجعه کنید.", "These have heavier kaffarahs of their own and may involve blood money. The app doesn't work them out.": "این موارد کفّارهٔ سنگین‌تر خود را دارد و ممکن است دیه هم داشته باشد. برنامه آن‌ها را محاسبه نمی‌کند.",
     "No kaffarah, because you had a valid excuse or no choice. Check under fidya whether food is owed for the days.": "کفّاره ندارد، چون عذر شرعی داشته یا ناچار بوده‌اید. در بخش فدیه ببینید آیا برای آن روزها طعام واجب است.", "No kaffarah is owed for this, only making up the day. Paying it anyway is a recommended precaution.": "این مورد کفّاره ندارد و فقط قضا دارد. پرداخت کفّاره احتیاط مستحب است.", "No kaffarah, because you were sure it didn't break the fast. The day still has to be made up.": "کفّاره ندارد، چون یقین داشتید روزه را باطل نمی‌کند. ولی قضای آن روز واجب است.",
+    "A second one for forcing a fasting wife is a recommended precaution and isn't counted here.": "کفّارهٔ دوم برای مجبور کردن همسر روزه‌دار احتیاط مستحب است و اینجا حساب نشده است.",
+    "If fasting would only harm you and not the child, only the days are made up and no food is owed.": "اگر روزه فقط برای خودتان ضرر داشته و نه برای کودک، فقط قضا لازم است و طعام واجب نیست.",
     "For staying without ghusl until dawn, this is an obligatory precaution.": "در باقی ماندن بدون غسل تا اذان صبح، این حکم بنابر احتیاط واجب است.", "Because you suspected it and didn't check, this is an obligatory precaution.": "چون احتمال می‌دادید و نپرسیدید، این حکم بنابر احتیاط واجب است.", "The extra one for forcing a fasting wife is an obligatory precaution.": "کفّارهٔ اضافه بابت مجبور کردن همسر روزه‌دار بنابر احتیاط واجب است.", "Because it was broken with something forbidden, doing both the fasting and the feeding is a recommended precaution.": "چون با کار حرام باطل شده، انجام هر دو (روزه و اطعام) احتیاط مستحب است.",
     "Enter how many days.": "تعداد روزها را وارد کنید.", "Enter how many times.": "تعداد دفعات را وارد کنید.", "Choose what you can do.": "بگویید چه کاری می‌توانید بکنید.", "food for {0} people": "طعام برای {0} نفر", "a garment for each of {0} people": "یک لباس برای هر یک از {0} نفر",
     "For each one, {0} different people get a mudd of food (about 750 g).": "برای هر کدام، به {0} نفر متفاوت یک مُدّ طعام (حدود ۷۵۰ گرم) داده می‌شود.", "{0} different people each get a mudd of food (about 750 g).": "به {0} نفر متفاوت، هر کدام یک مُدّ طعام (حدود ۷۵۰ گرم) داده می‌شود.", "Hand over wheat or wheat flour, by obligatory precaution.": "بنابر احتیاط واجب، گندم یا آرد گندم بدهید.", "One proper garment for each person, to keep.": "یک لباس مناسب برای هر نفر، که مال خودش شود.",
@@ -466,7 +485,7 @@
     if (f) ENG[k.replace(f[0], f[2].replace("{n}", "{" + n + "}"))] = ENG[k].replace(f[1], f[3].replace("{n}", "{" + n + "}")); });
   Object.keys(ENG).forEach(function (k) { T[k] = ENG[k]; });
   // Words inside formulas.
-  var FORMULA = [[/ from earlier years/g, " از سال‌های گذشته"], [/ already settled/g, " که خمسش داده شده"], [/(\d+) animals, from the official table/g, "$1 رأس، طبق جدول رسمی"], [/ per kg/g, " هر کیلوگرم"], [/ kg/g, " کیلوگرم"], [/ people/g, " نفر"], [/ garments/g, " لباس"], [/ days/g, " روز"], [/ months/g, " ماه"], [/ g(?= ×)/g, " گرم"]];
+  var FORMULA = [[/ meals/g, " وعده"], [/ from earlier years/g, " از سال‌های گذشته"], [/ already settled/g, " که خمسش داده شده"], [/(\d+) animals, from the official table/g, "$1 رأس، طبق جدول رسمی"], [/ per kg/g, " هر کیلوگرم"], [/ kg/g, " کیلوگرم"], [/ people/g, " نفر"], [/ garments/g, " لباس"], [/ days/g, " روز"], [/ months/g, " ماه"], [/ g(?= ×)/g, " گرم"]];
 
   // Our Persian summary of each ruling. Lists follow the order of cond and exc in rules.js.
   function r(plain, more) { return Object.assign({ plain: plain, cond: [], exc: [], prec: "", rec: "" }, more || {}); }

@@ -42,7 +42,7 @@
   Object.keys(KAF).forEach(function (k) { ["feed", "clothe", "fast", "then"].forEach(function (x) { PARAMS["kaf." + k + "." + x] = int; }); PARAMS["kaf." + k + ".free"] = flag; });
   // What a topic must carry before it can be calculated with. Each number has one owner, so it always travels with its ruling.
   var NEEDS = { "KH-INCOME": ["khums.part"], "RM-MIXED": ["radd.part"], "ZK-CROP-NISAB": ["crops.min"], "ZK-CROP-RATE": ["crops.natural", "crops.pumped", "crops.both"], "ZK-GOLD": ["metal.gold.first", "metal.gold.step"], "ZK-SILVER": ["metal.silver.first", "metal.silver.step"], "ZK-COIN": ["zakatPart"],
-    "FT-FOOD": ["fitraKg"], "KF-FOOD": ["mudd"], "FD-FOOD": ["mudd"], "KF-RAMADAN": ["kaf.ramadan.feed", "kaf.ramadan.fast"], "KF-LATEQADA": ["kaf.qada.feed"], "KF-VOW": ["kaf.vow.feed"], "KF-OATH": ["kaf.oath.feed"], "KF-COVENANT": ["kaf.covenant.feed"], "KF-ITIKAF": ["kaf.itikaf.feed"], "KF-DISAVOW": ["kaf.disavow.feed"] };
+    "FT-FOOD": ["fitraKg"], "KF-FOOD": ["mudd"], "FD-FOOD": ["mudd"], "KF-RAMADAN": ["kaf.ramadan.feed"], "KF-LATEQADA": ["kaf.qada.feed"], "KF-VOW": ["kaf.vow.feed"], "KF-OATH": ["kaf.oath.feed"], "KF-COVENANT": ["kaf.covenant.feed"], "KF-ITIKAF": ["kaf.itikaf.feed"], "KF-DISAVOW": ["kaf.disavow.feed"] };
   // std = the steps described in docs/khums-zakat.md, with what is different for him in `opts`. A new method needs code and tests.
   var METHODS = { std: "Same steps as the calculator", deduct: "Growing costs are taken off the harvest first" };
   function methodOk(rule, m) { return m === "std" ? true : m === "deduct" && rule === "ZK-CROP-COST"; }
@@ -58,7 +58,7 @@
     if (!String(x.no || "").trim()) return "Give the ruling number or the place in the source.";
     var p = x.params || {}, can = paramsFor(x.rule), k; if (typeof p !== "object" || Array.isArray(p)) return "The numbers aren't valid.";
     for (k in p) { if (can.indexOf(k) < 0) return "“" + k + "” isn't a number this topic can set."; if (!PARAMS[k](p[k])) return "“" + k + "” isn't valid."; }
-    if (x.method) { if (!methodOk(x.rule, x.method)) return "This calculation method doesn't fit this topic."; var miss = (NEEDS[x.rule] || []).filter(function (n) { return p[n] == null; }); if (miss.length) return "To calculate with it, these numbers are needed: " + miss.join(", ") + "."; }
+    if (x.method) { if (!methodOk(x.rule, x.method)) return "This calculation method doesn't fit this topic."; var miss = (NEEDS[x.rule] || []).filter(function (n) { return p[n] == null && !(n === "mudd" && x.opts && x.opts.meal); }); if (miss.length) return "To calculate with it, these numbers are needed: " + miss.join(", ") + "."; }
     return "";
   }
 

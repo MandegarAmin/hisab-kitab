@@ -126,11 +126,11 @@ test("following someone else works only on an obligatory precaution, for that on
 test("finding a ruling never shows another scholar's", () => {
   load(A);
   for (const id of ["test-a", "sistani", "sobhani"]) for (const q of ["khums", "fitra", "synthetic", "income"]) for (const r of M.searchRulings(id, q)) assert.equal(r.marja || "sistani", id);
-  assert.ok(M.searchRulings("sobhani", "inheritance").every((r) => r.marja === "sobhani")); assert.equal(M.searchRulings("javadi", "inheritance").length, 0); assert.deepEqual(M.searchRulings("nobody", "khums"), []); assert.ok(M.searchRulings("sobhani", "نذر").length);
+  assert.ok(M.searchRulings("sobhani", "inheritance").every((r) => r.marja === "sobhani")); assert.equal(M.searchRulings("hujjat", "inheritance").length, 0); assert.deepEqual(M.searchRulings("nobody", "khums"), []); assert.ok(M.searchRulings("sobhani", "نذر").length);
 });
 
 test("comparing says who has a sourced ruling", () => {
-  const l = M.compare("KH-INHERIT"), s = Object.fromEntries(l.map((x) => [x.marja.id, x.state])); assert.equal(s.sistani, "sourced"); assert.equal(s.makarem, "sourced"); assert.equal(s.javadi, "none");
+  const l = M.compare("KH-INHERIT"), s = Object.fromEntries(l.map((x) => [x.marja.id, x.state])); assert.equal(s.sistani, "sourced"); assert.equal(s.makarem, "sourced"); assert.equal(s.javadi, "sourced"); assert.equal(s.hujjat, "none");
 });
 
 test("the calculation method “costs taken off first” changes crops only for the one who has it", () => {
