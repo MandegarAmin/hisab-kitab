@@ -22,7 +22,7 @@ Follow [SETUP.md](SETUP.md): create a Supabase project, run `supabase/schema.sql
 - `public/hk-cloud.js`: gives the app the small storage API it expects (`window.claude.use("db" | "user" | "downloads")`),
   backed by Supabase. Each user's data is a handful of JSON documents (`settings`, `goals`, `todo`, `khums`, and one `m-YYYY-MM` per month)
   in the `documents` table. It also sends signed-out visitors to the sign-in page.
-- `public/login.html`, `public/login.js`: sign in, sign up, password reset and invite links.
+- `public/login.html`, `public/login.css`, `public/login.js`: sign in, sign up, password reset and invite links. The scenery is one inline SVG, moved with CSS only.
 - `public/admin.html`, `public/admin.js`, `public/admin-marja.js`: the admin page.
 - `server/worker.mjs` (Cloudflare Worker, answers `/api/admin`) and the rest of `server/`: the server-side admin API. It uses the service-role key and checks that the caller is an admin.
 - `supabase/schema.sql`: the `documents` table and its Row Level Security policy.
