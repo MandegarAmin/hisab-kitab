@@ -8,4 +8,6 @@
 window.HISAB_CONFIG = {
   supabaseUrl: "https://esjkelbghtnabyzjmuob.supabase.co",
   supabaseAnonKey: "sb_publishable_GXePKFWuPGp5d-gneiK5Bg_ZWzcMxTv",
+  // Shown to everyone on the Contact us page. Leave a line empty to show nothing for it.
+  contact: { email: "", phone: "" },
 };

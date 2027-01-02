@@ -3,7 +3,8 @@
 // Supabase auth profile (user_metadata), which only that user and admins can see.
 (function () {
   var client = window.HK_SUPABASE;
-  if (!client) return;
+  var guest = !!window.HK_GUEST; // trying without an account: no profile, a different menu
+  if (!client && !guest) return;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var user = null;
@@ -68,15 +69,19 @@
   var ICON = {
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
     shield: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>',
+    mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>',
     out: '<svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   };
 
   function displayName() {
+    if (guest) return "Guest";
     var n = (user && user.user_metadata && user.user_metadata.full_name) || "";
     return n.trim() || (user && user.email ? user.email.split("@")[0] : "Account");
   }
   function initials() {
+    if (guest) return "G";
     var n = (user && user.user_metadata && user.user_metadata.full_name || "").trim();
     if (n) { var p = n.split(/\s+/); return ((p[0][0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
     return (user && user.email ? user.email[0] : "?").toUpperCase();
@@ -89,9 +94,13 @@
     '<button type="button" class="hkacc-btn" id="hkacc-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span class="hkacc-av" id="hkacc-av"></span></button>' +
     '<div class="hkacc-menu" id="hkacc-menu" role="menu">' +
     '<div class="hkacc-who"><b id="hkacc-mn"></b><span id="hkacc-me"></span></div>' +
-    '<button type="button" class="hkacc-item" role="menuitem" id="hkacc-manage">' + ICON.user + 'Manage account</button>' +
+    (guest ? '<a class="hkacc-item" role="menuitem" href="login.html#signup">' + ICON.user + 'Create an account</a>' : '') +
+    '<button type="button" class="hkacc-item" role="menuitem" id="hkacc-manage"' + (guest ? ' hidden' : '') + '>' + ICON.user + 'Manage account</button>' +
     '<a class="hkacc-item" role="menuitem" id="hkacc-admin" href="admin.html" hidden>' + ICON.shield + 'Admin</a>' +
-    '<button type="button" class="hkacc-item out" role="menuitem" id="hkacc-out">' + ICON.out + 'Sign out</button>' +
+    '<a class="hkacc-item" role="menuitem" href="#about">' + ICON.info + 'About us</a>' +
+    '<a class="hkacc-item" role="menuitem" href="#contact">' + ICON.mail + 'Contact us</a>' +
+    (guest ? '<a class="hkacc-item" role="menuitem" href="login.html">' + ICON.out + 'Sign in</a>' : '') +
+    '<button type="button" class="hkacc-item out" role="menuitem" id="hkacc-out"' + (guest ? ' hidden' : '') + '>' + ICON.out + 'Sign out</button>' +
     '</div>';
   var top = document.getElementById("top");
   var toprow = top && top.querySelector(".toprow");
@@ -155,7 +164,7 @@
   function renderHeader() {
     paintAvatar($("hkacc-av"));
     $("hkacc-mn").textContent = displayName();
-    $("hkacc-me").textContent = user ? user.email : "";
+    $("hkacc-me").textContent = guest ? "Trying without an account" : user ? user.email : "";
     $("hkacc-btn").title = user ? displayName() + " (" + user.email + ")" : "";
     $("hkacc-admin").hidden = !isAdmin;
     var em = $("hk-acct-email"); if (em) em.textContent = user ? user.email : "";
@@ -174,6 +183,7 @@
   }
   $("hkacc-btn").onclick = function (e) { e.stopPropagation(); setMenu(!$("hkacc-menu").classList.contains("show")); };
   document.addEventListener("click", function (e) { if (!wrap.contains(e.target) && !menu.contains(e.target)) setMenu(false); });
+  menu.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
   // Phones resize the page when the address bar shows or hides: keep the menu in place instead of closing it.
   window.addEventListener("resize", function () { if (menu.classList.contains("show")) placeMenu(); });
   window.addEventListener("scroll", function () { if (menu.classList.contains("show")) placeMenu(); }, { passive: true });
@@ -455,6 +465,7 @@
 
   // ---------- Start ----------
   (async function () {
+    if (guest) { renderHeader(); return; }
     var s = await client.auth.getSession();
     user = s.data.session ? s.data.session.user : null;
     if (!user) return;
@@ -470,6 +481,7 @@
     var r = await client.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
     isAdmin = !!(r && r.data);
     renderHeader();
+    if (window.HKGuest) window.HKGuest.offer(client, user);
     var link = $("hk-admin"); if (link && isAdmin) link.style.display = "";
   })();
 })();

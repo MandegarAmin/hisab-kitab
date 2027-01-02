@@ -175,12 +175,34 @@
   }
   $("viewer-close").addEventListener("click", () => { $("viewer").hidden = true; });
 
+  // ---------- Messages from the Contact us page ----------
+  const TOPIC_LABELS = { question: "A question", problem: "Something isn't working", idea: "An idea", ruling: "A Khums or Zakat ruling", privacy: "My account or privacy", other: "Something else" };
+  async function loadMessages() {
+    const { missing, messages } = await api("contact.list");
+    const open = messages.filter((m) => !m.done).length;
+    $("msg-note").textContent = missing ? "To receive messages, run supabase/contact.sql once in the Supabase SQL Editor."
+      : !messages.length ? "No messages yet." : open ? `Waiting for a reply: ${open}` : "Every message is marked as done.";
+    $("messages").replaceChildren(...messages.map((m) => {
+      const act = (label, fn, cls = "small ghost") => { const b = el("button", { className: cls, textContent: label }); b.addEventListener("click", fn); return b; };
+      const change = (action, params) => run(async () => { await api(action, { id: m.id, ...params }); await loadMessages(); });
+      return el("li", { className: m.done ? "done" : "" },
+        el("div", {}, el("b", { textContent: m.name || m.email })),
+        el("div", { className: "hint", style: "margin:0", textContent: [m.email, TOPIC_LABELS[m.topic] || m.topic, fmtDate(m.at)].join(" · ") }),
+        el("p", { className: "text", dir: "auto", textContent: m.message }),
+        el("div", { className: "acts" },
+          el("a", { className: "ghost small button-like", textContent: "Reply by email", href: "mailto:" + encodeURIComponent(m.email) + "?subject=" + encodeURIComponent("Your message to Hisab-Kitab") }),
+          act(m.done ? "Mark as open" : "Mark as done", () => change("contact.done", { done: !m.done })),
+          act("Delete", () => { if (confirm("Delete this message? This can't be undone.")) change("contact.delete"); }, "small ghost danger")));
+    }));
+  }
+  $("msg-refresh").addEventListener("click", () => run(loadMessages));
+
   // ---------- Activity log ----------
   const ACTION_LABELS = {
     create_user: "Created user", invite_user: "Invited user", delete_user: "Deleted user",
     disable_user: "Disabled user", enable_user: "Enabled user", send_password_reset: "Sent password reset",
     grant_admin: "Made admin", revoke_admin: "Removed admin", view_user_data: "Viewed data",
-    delete_own_account: "Deleted own account",
+    delete_own_account: "Deleted own account", delete_message: "Deleted a message",
     marja_draft: "Wrote a ruling draft", marja_edit: "Edited a ruling draft", marja_submit: "Sent a ruling for review", marja_approve: "Approved a ruling", marja_return: "Returned a ruling",
     marja_publish: "Published a ruling", marja_disable: "Withdrew a ruling", marja_rollback: "Went back to an earlier ruling", marja_delete_draft: "Deleted a draft", marja_import: "Brought in summaries for review",
     marja_directory: "Changed the Maraji directory", marja_role_given: "Gave a rulings role", marja_role_removed: "Removed a rulings role",
@@ -198,7 +220,7 @@
 
   const rulings = window.HK_ADMIN_MARJA({ api, run, el, $, users: () => users, after: () => me && me.admin && run(loadAudit) });
   async function refreshAll() {
-    await run(() => Promise.all([loadStats(), loadUsers(), loadAudit()]));
+    await run(() => Promise.all([loadStats(), loadUsers(), loadMessages(), loadAudit()]));
   }
 
   // ---------- Start ----------

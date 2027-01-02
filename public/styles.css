@@ -118,3 +118,10 @@ a.button-like { text-decoration: none; display: inline-block; }
 #mj-form textarea { font: inherit; width: 100%; }
 .mj-chk { display: flex; gap: 8px; align-items: flex-start; }
 .mj-chk input { width: auto; }
+
+/* Messages from the Contact us page */
+.messages { list-style: none; margin: 0; padding: 0; }
+.messages li { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.messages li.done { opacity: .65; }
+.messages .text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.messages .acts { display: flex; flex-wrap: wrap; gap: 8px; }

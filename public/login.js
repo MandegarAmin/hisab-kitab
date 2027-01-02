@@ -159,4 +159,5 @@
   };
 
   if (recovering) showNewPw();
+  else if (location.hash === "#signup") setMode(true);
 })();
