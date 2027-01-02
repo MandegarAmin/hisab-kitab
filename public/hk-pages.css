@@ -49,7 +49,7 @@
 .hksteps b{color:var(--mute);font-size:20px;font-weight:400}
 [dir=rtl] .hksteps b{transform:scaleX(-1)}
 .hkcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.hkcards a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;color:inherit;text-decoration:none}
+.hkcards a{display:grid;align-content:start;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;color:inherit;text-decoration:none}
 .hkcards i{grid-row:span 2;color:var(--acc);margin-top:2px}
 .hkcards i svg{width:24px;height:24px}
 .hkcards span{font-size:14px;color:var(--mute);line-height:1.4}
