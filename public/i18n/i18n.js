@@ -40,7 +40,7 @@
     P = P.sort(function (a, b) { return bare(b[0]).length - bare(a[0]).length; }) // the most specific first
       .map(function (r) {
         var order = [], src = r[0].replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\d)\}/g, function (_, n) { order.push(+n); return "((?:" + OPEN + "[^" + SHUT + "]*" + SHUT + "|[^" + OPEN + SHUT + "])+?)"; });
-        return { re: new RegExp("^" + src + "$"), to: r[col], order: order, lead: /^[^{]{2,}/.test(r[0]) ? /^[^{]+/.exec(r[0])[0] : "" };
+        return { re: new RegExp("^" + src + "$"), to: r[col], order: order, lead: /^[^{]{2,}/.test(r[0]) ? /^[^{]+/.exec(r[0])[0] : "", dot: r[0].indexOf(" · ") > 0 };
       });
     return (books[lang] = { T: T, P: P, memo: new Map() });
   }
@@ -49,20 +49,22 @@
     if (b.T[s] !== undefined) return b.T[s];
     if (!/[A-Za-z]/.test(s.replace(/\u2068[^\u2069]*\u2069/g, ""))) { if (!/[{(·+=:]/.test(s)) return null; }
     var d = DATE.exec(s); if (d) return (d[1] ? d[1] + " " : "") + b.T[d[2]] + " " + d[3];
+    if (s.lastIndexOf("· ", 0) === 0) { var rest = words(s.slice(2), b); return rest === null ? null : "· " + rest; }
+    var joined = s.indexOf(" · ") > 0;
     for (var i = 0; i < b.P.length; i++) {
-      var p = b.P[i]; if (p.lead && s.lastIndexOf(p.lead, 0) !== 0) continue;
+      var p = b.P[i]; if (joined && !p.dot || p.lead && s.lastIndexOf(p.lead, 0) !== 0) continue;
       var m = p.re.exec(s); if (!m) continue;
       var v = []; p.order.forEach(function (n, j) { v[n] = m[j + 1]; });
       return p.to.replace(/\{(\d)\}/g, function (_, n) { var w = words(v[n], b); return w === null ? v[n] : w; });
     }
-    if (s.indexOf(" · ") > 0) { var hit = false, out = s.split(" · ").map(function (x) { var w = words(x, b); if (w !== null) hit = true; return w === null ? x : w; }); return hit ? out.join(" · ") : null; }
+    if (joined) { var hit = false, out = s.split(" · ").map(function (x) { var w = words(x, b); if (w !== null) hit = true; return w === null ? x : w; }); return hit ? out.join(" · ") : null; }
     return null;
   }
   // Numbers keep their left-to-right order inside right-to-left text. Words in Latin letters (addresses, codes) stay as they are.
   var NUM = /\u2068[^\u2069]*\u2069|\((?:[A-Z]{2,5} |[^\s\w(){}]{1,3} ?)?\d[\d,]*(?:\.\d+)?%?\)|(?:[A-Z]{2,5} )?[-−+]?\d[\d,]*(?:\.\d+)?(?:[/:×-]\d+)*%?|[A-Za-z][\w@.\-/]*/g;
   function digits(s, lang) {
     var D = DIGITS[lang];
-    return s.replace(NUM, function (x) {
+    return s.replace(/(\p{Sc}) (?=\d)/gu, "$1\u00a0").replace(NUM, function (x) { // the currency sign stays with its amount
       if (x.charAt(0) === OPEN || !/\d/.test(x) || /^[A-Za-z]/.test(x) && !/^[A-Z]{2,5} /.test(x)) return x;
       var y = x.replace(/(\d),(?=\d)/g, "$1٬").replace(/(\d)\.(?=\d)/g, "$1٫").replace(/\d/g, function (d) { return D.charAt(+d); });
       return y.length > 1 && /[^۰-۹٠-٩]/.test(y) ? LTR + y + SHUT : y;

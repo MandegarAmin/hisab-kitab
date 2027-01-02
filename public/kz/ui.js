@@ -10,7 +10,7 @@ window.HK_KZ = function (app) {
   /* ---------- language ---------- */
   // The language is the app's (i18n/i18n.js). Entries, saved calculations and engine results stay in English inside and are
   // translated when shown. t() looks a text up in fa.js or ar-ui.js; {0}, {1} are filled in after the translation.
-  var HK = window.HK_I18N, BOOK = { fa: window.KZ_FA, ar: window.KZ_AR_UI }, lang = function () { return HK.lang; }, rtl = function () { return lang() !== "en"; }, DIGS = { fa: "۰۱۲۳۴۵۶۷۸۹", ar: "٠١٢٣٤٥٦٧٨٩" };
+  var HK = window.HK_I18N, BOOK = { fa: window.KZ_FA, ar: window.KZ_AR_UI }, lang = function () { return HK.lang; }, rtl = function () { return lang() !== "en"; }, fa = function () { return lang() === "fa"; }, DIGS = { fa: "۰۱۲۳۴۵۶۷۸۹", ar: "٠١٢٣٤٥٦٧٨٩" };
   // The title of a ruling or topic, and the name of a Marja, in the language on screen.
   var titleOf = function (r) { return lang() === "fa" ? r.fa : lang() === "ar" ? BOOK.ar.title(r.id) || r.fa : r.en; };
   var nameOf = function (m) { return !m ? "" : lang() === "fa" ? m.fa : lang() === "ar" ? m.ar || m.fa : m.en; };

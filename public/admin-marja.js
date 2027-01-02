@@ -9,13 +9,14 @@ window.HK_ADMIN_MARJA = function ({ api, run, el, $, users, after }) {
   const AR = { ...window.KZ_AR, ...window.KZ_AR_UI.TOPICS }; // the titles of the topics, as in the Khums & Zakat tab
   const topic = (id) => (M.TOPICS[id] ? (HK.lang === "fa" ? M.TOPICS[id].fa : HK.lang === "ar" ? AR[id][0] : M.TOPICS[id].en) : id);
   const named = (m) => (HK.lang === "en" ? m.en : U(HK.lang === "ar" && m.ar || m.fa)), short = (m) => (HK.lang === "fa" ? m.short[1] : HK.lang === "ar" ? window.KZ_AR_UI.NAMES[m.id] || m.short[1] : m.short[0]);
+  const kz = (t) => (HK.lang === "en" ? t : (HK.lang === "fa" ? window.KZ_FA : window.KZ_AR_UI).t(t)); // words of the Khums & Zakat tab
   const may = (...r) => me.admin || r.some((x) => me.roles.includes(x));
   const say = (t) => { $("mj-msg").textContent = t || ""; };
 
   async function load() {
     say("Loading…");
-    try { me = await api("marja.me"); data = await api("marja.list"); } catch (e) { say(e.message); $("mj-role").textContent = me ? (me.admin ? "administrator" : me.roles.join(", ")) : "–"; return; }
-    $("mj-role").textContent = [me.admin && "administrator", ...me.roles].filter(Boolean).join(", ");
+    try { me = await api("marja.me"); data = await api("marja.list"); } catch (e) { say(e.message); $("mj-role").textContent = me ? (me.admin ? "administrator" : me.roles.join(" · ")) : "–"; return; }
+    $("mj-role").textContent = [me.admin && "administrator", ...me.roles].filter(Boolean).join(" · ");
     M.setRemote({ maraji: data.maraji, rulings: data.rulings.filter((r) => r.state === "published" || r.state === "disabled") });
     const sel = $("mj-marja"), was = sel.value || "sistani";
     sel.replaceChildren(...M.dir().map((m) => el("option", { value: m.id, textContent: U(short(m)) + (m.status === "living" ? "" : ` (${m.status === "deceased" ? "deceased" : "status not confirmed"})`) })));
@@ -25,7 +26,8 @@ window.HK_ADMIN_MARJA = function ({ api, run, el, $, users, after }) {
 
   function draw() {
     const id = $("mj-marja").value, st = $("mj-state").value, mine = data.rulings.filter((r) => r.marja === id);
-    const c = M.coverage(id); $("mj-cover").textContent = `${M.COVER[c.status]}. ${c.modules.map((m) => `${m.name}: ${M.COVER[m.status].toLowerCase()} (${m.has}/${m.need})`).join(" · ")}`;
+    const c = M.coverage(id), low = (t) => (HK.lang === "en" ? t.toLowerCase() : kz(t));
+    $("mj-cover").textContent = `${kz(M.COVER[c.status])}. ${c.modules.map((m) => `${kz(m.name)}: ${low(M.COVER[m.status])} (${m.has}/${m.need})`).join(" · ")}`;
     const list = mine.filter((r) => !st || (st === "old" ? r.state === "superseded" || r.state === "disabled" : r.state === st)).sort((a, b) => a.rule.localeCompare(b.rule) || b.version - a.version);
     $("mj-rows").replaceChildren(...(list.length ? list.map((r) => {
       const td = el("td", { className: "actions" }), b = (label, fn, cls = "small ghost") => { const x = el("button", { type: "button", className: cls, textContent: label }); x.addEventListener("click", fn); td.append(x); };
