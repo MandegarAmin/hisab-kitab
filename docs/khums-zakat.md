@@ -20,7 +20,8 @@ the rulings of the Marja al-Taqlid the person chooses. Only Ayatollah al-Sistani
 | `public/kz/fa.js` | The Persian texts: page, results, rulings, open questions, and the wording to check. |
 | `public/kz/ar.js` | Arabic title and one-line description of every ruling, in our own words. |
 | `public/kz/kz.css` | The few styles the shared ones in `index.html` don't cover. |
-| `test/khums-zakat-fa.test.mjs` | Checks that every ruling and engine result has a Persian text. |
+| `public/kz/ar-ui.js` | The same texts in Arabic. |
+| `test/khums-zakat-fa.test.mjs` | Checks that every ruling and engine result has a Persian and an Arabic text, with the same numbers. |
 | `test/marja.test.mjs`, `test/marja-admin.test.mjs` | Several Maraji (made-up ones, marked synthetic), and the admin workflow. |
 | `test/marja-scenarios.test.mjs` | Twenty everyday cases for every Marja we have sources from, with figures worked out by hand. |
 | `test/duties.test.mjs` | Kaffarah, fidya, radd al-mazalim, vows, payments, prices and rule changes. |
@@ -67,7 +68,6 @@ Each ruling links to its own source in the app. The full list, what was searched
 ### Not built
 
 - The AI assistant. `searchRulings(id, query)` already returns only one Marja's rulings, which is what it would need.
-- Arabic as a full page language. Names and ruling summaries have Arabic, and the page is in English and Persian.
 
 ## Stored data
 
@@ -96,7 +96,7 @@ One JSON document per person, key `khums`, in the existing `documents` table und
 | `vals[]` | A price: `kind`, `price`, `cur`, `unit`, `src`, `url`, `at`, `auto`, `past`, `q` (`live`, `seen`, `est`), `orig` (before conversion) |
 | `giv` | Month entries counted as charity (1) or left out (0) |
 | `seen` | Last rules version the person has been told about |
-| `lang` | `fa` for Persian. Missing means English |
+| `lang` | No longer used. The language is now one setting for the whole app |
 | `snaps[]` | A frozen calculation: figures, items, answers, formula, rates, Marja, rules version and the sources used. Without `marja` it is al-Sistani's |
 
 Payments are append-only in the app. The database doesn't enforce it.
@@ -205,13 +205,14 @@ Ordinary cash and bank savings ─ no zakat, checked under khums
 
 ## Languages
 
-The button at the top of the tab switches between English and Persian. The choice is saved with the tab's data, so it follows the account.
+The picker in the header switches the whole app between English, Persian (Farsi/Dari) and Arabic. The choice is kept on the device and in the account's settings. Persian and Dari share one version.
 
-- Stored data and engine results are always in English. `t()` in `ui.js` looks the text up in `fa.js` when it is shown, so saved calculations switch language too.
-- Persian uses Persian digits and a right-to-left layout. Amounts keep their left-to-right order. Persian digits are accepted in every number field.
+- Stored data and engine results are always in English. `t()` in `ui.js` looks the text up in `fa.js` or `ar-ui.js` when it is shown, so saved calculations switch language too.
+- Persian and Arabic use their own digits and a right-to-left layout. Amounts keep their left-to-right order. Their digits are accepted in every number field.
 - Dates stay Gregorian, as in the rest of the app and its date fields. The khums date also shows the solar and lunar Hijri date.
 - Ruling titles in Persian are the titles in the official book, or our own where the source is the English edition. The summaries are our own translation of our own summaries, and say so.
-- The other tabs, the print window and anything added to To-Do or Month stay in English.
+- The Arabic summaries are our own wording too. They were translated from our English ones, they are not the official text, and no scholar has checked them.
+- The other tabs use `public/i18n/` (see the README). What the app adds to To-Do or Month is saved in English and translated when shown.
 
 **Persian wording to check.** The app shows this list in Persian under Rulings.
 
@@ -257,11 +258,10 @@ These need an answer from the office or a knowledgeable person. The app shows th
 
 ## Built, and still to come
 
-Built: kaffarah, fidya, radd al-mazalim, vows, charity, live and typed-in prices, the overview of all duties, partial payments, notices when a ruling changes, English and Persian, khums, zakat, fitra, earlier years, profile questions, payments, rulings, yearly report (print, PDF, CSV for Excel), saved calculations, exchange rates.
+Built: kaffarah, fidya, radd al-mazalim, vows, charity, live and typed-in prices, the overview of all duties, partial payments, notices when a ruling changes, English, Persian and Arabic, khums, zakat, fitra, earlier years, profile questions, payments, rulings, yearly report (print, PDF, CSV for Excel), saved calculations, exchange rates.
 
 Not built yet:
 
-- The page in Arabic (rulings have an Arabic title and description), and Persian in the other tabs.
 - Past gold and silver prices, and automatic property prices. We found no free source, so they are typed in.
 - The official text inside the app. Each ruling links to it instead.
 - Automatic checks of sistani.org for changes. A person has to re-read the sources and edit `rules.js`. The notice then appears when the tab is opened.

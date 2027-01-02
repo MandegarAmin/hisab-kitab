@@ -1,12 +1,13 @@
-// The Persian texts of the Khums & Zakat tab: nothing missing, nothing left in English.
+// The Persian and Arabic texts of the Khums & Zakat tab: nothing missing, nothing left in English.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const E = require("../public/kz/engine.js"), R = require("../public/kz/rules.js"), FA = require("../public/kz/fa.js"), D = require("../public/kz/duties.js"), AR = require("../public/kz/ar.js");
+const E = require("../public/kz/engine.js"), R = require("../public/kz/rules.js"), FA = require("../public/kz/fa.js"), D = require("../public/kz/duties.js"), AR = require("../public/kz/ar.js"), AU = require("../public/kz/ar-ui.js");
 
 const isPersian = (s, from) => assert.ok(!/[A-Za-z]{2}/.test(s.replace(/\bEUR\b/g, "")), `left in English: ${from} → ${s}`);
-const check = (s) => { if (s) isPersian(FA.t(s), s); };
+const check = (s) => { if (s) { isPersian(FA.t(s), s); isPersian(AU.t(s), s); } };
+const checkFormula = (f) => { for (const L of [FA, AU]) isPersian(L.FORMULA.reduce((s, [a, b]) => s.replace(a, b), f), f); };
 
 test("every ruling has a Persian summary with the same conditions, exceptions and precaution", () => {
   assert.deepEqual(Object.keys(FA.RULES).sort(), R.LIST.map((r) => r.id).sort());
@@ -20,7 +21,7 @@ test("every ruling has a Persian summary with the same conditions, exceptions an
 
 test("placeholders survive translation", () => {
   const ph = (s) => (s.match(/\{\d\}/g) || []).sort().join();
-  for (const [k, v] of Object.entries(FA.T)) assert.equal(ph(v), ph(k), k);
+  for (const L of [FA, AU]) for (const [k, v] of Object.entries(L.T)) assert.equal(ph(v), ph(k), k);
 });
 
 test("every result of the khums engine is translated", () => {
@@ -40,7 +41,7 @@ test("every result of the khums engine is translated", () => {
 
 test("every zakat and fitra result is translated", () => {
   const all = (o) => Object.entries(o).reduce((l, [k, v]) => l.flatMap((x) => v.map((y) => ({ ...x, [k]: y }))), [{}]);
-  const see = (r) => { check(r.why); check(String(r.give)); r.needs.forEach(check); isPersian(FA.FORMULA.reduce((s, [a, b]) => s.replace(a, b), r.formula), r.formula); };
+  const see = (r) => { check(r.why); check(String(r.give)); r.needs.forEach(check); checkFormula(r.formula); };
   const yn = ["", "yes", "no"];
   all({ kind: E.CROPS, kg: ["", 500, 840, 2000], water: ["", "natural", "pumped", "both"], owned: yn, price: ["", 2] }).forEach((i) => see(E.zakatItem(i)));
   all({ kind: ["gold", "silver"], coin: yn, money: yn, grams: ["", 10, 9000], year: yn, owner: yn, worn: ["", "yes"] }).forEach((i) => see(E.zakatItem(i)));
@@ -51,7 +52,7 @@ test("every zakat and fitra result is translated", () => {
 });
 
 test("names people type are left alone", () => {
-  assert.equal(FA.t("Ali's shop"), "Ali's shop"); assert.equal(FA.t("constructor"), "constructor");
+  for (const L of [FA, AU]) { assert.equal(L.t("Ali's shop"), "Ali's shop"); assert.equal(L.t("constructor"), "constructor"); }
 });
 
 test("every ruling has an Arabic title and description", () => {
@@ -60,7 +61,7 @@ test("every ruling has an Arabic title and description", () => {
 });
 test("every kaffarah, fidya, radd al-mazalim and vow result is translated", () => {
   const all = (o) => Object.entries(o).reduce((l, [k, v]) => l.flatMap((x) => v.map((y) => ({ ...x, [k]: y }))), [{}]);
-  const see = (r) => { check(r.why); check(r.give); r.needs.forEach(check); isPersian(FA.FORMULA.reduce((s, [a, b]) => s.replace(a, b), r.formula), r.formula); };
+  const see = (r) => { check(r.why); check(r.give); r.needs.forEach(check); checkFormula(r.formula); };
   const yn = ["", "yes", "no"];
   all({ kind: ["", ...Object.keys(R.DUTIES.kaf)], n: ["", 1, 3], act: ["", "main", "blood", "other", "excuse"], knew: ["", "knew", "doubt", "sure"], way: ["", "feed", "clothe", "fast", "none"], three: yn, eighteen: yn, haram: ["", "yes"], forced: ["", 1], price: [2], each: [3] }).forEach((i) => see(D.kaffarah(i)));
   all({ kind: ["", "old", "thirst", "preg", "nurse", "ill", "other", "delay"], n: ["", 5], hard: ["", "hard", "cant", "no"], harm: yn, near: yn, only: yn, passed: yn, late: ["", "left", "new", "noexcuse", "unaware"], price: ["", 2] }).forEach((i) => see(D.fidya(i)));
@@ -69,7 +70,7 @@ test("every kaffarah, fidya, radd al-mazalim and vow result is translated", () =
 });
 test("what is particular to each Marja is in Persian too", () => {
   const M = require("../public/kz/marja.js"), all = (o) => Object.entries(o).reduce((l, [k, v]) => l.flatMap((x) => v.map((y) => ({ ...x, [k]: y }))), [{}]), yn = ["", "yes", "no"], bad = new Set();
-  const see = (r) => { for (const s of [r.why, String(r.give || ""), ...(r.needs || [])]) if (s && /[A-Za-z]{2}/.test(FA.t(s))) bad.add(FA.t(s)); };
+  const see = (r) => { for (const s of [r.why, String(r.give || ""), ...(r.needs || [])]) if (s) for (const L of [FA, AU]) if (/[A-Za-z]{2}/.test(L.t(s))) bad.add(L.t(s)); };
   for (const m of M.dir()) {
     const C = M.context(() => ({ marja: { id: m.id }, refer: [] })), a = (o) => see(C.E.assessAsset({ id: "a", name: "x", value: 100, ...o }, { job: "work", asOf: "2026-12-22" }));
     for (const use of ["save", "trade", "work", "invest", "mixed", "build", "lent", "personal"]) {
@@ -90,4 +91,19 @@ test("what is particular to each Marja is in Persian too", () => {
     for (const r of C.R.LIST) if (r.fx) isPersian(r.fx.plain, r.id); if (M.none(m.id)) isPersian(M.none(m.id)[1], m.id);
   }
   assert.deepEqual([...bad], []);
+});
+
+test("the Arabic version has every Persian text, every ruling and every open question", () => {
+  const M = require("../public/kz/marja.js"), ok = (s) => { if (!s) return; const a = AU.t(s); assert.match(a, /[\u0600-\u06ff]/, s); assert.ok(!/[A-Za-z]{2}/.test(a.replace(/[a-z]+(\.[a-z]+)+|PDF/g, "")), s + " → " + a); assert.ok(!/[۰-۹0-9پچژگکی]/.test(a.replace(/\{\d\}|پرسمان|رساله|توضیح/g, "")), "Persian letters or Latin digits: " + a); };
+  for (const k of Object.keys(FA.T)) assert.ok(Object.hasOwn(AU.T, k), k);
+  for (const r of [...R.LIST, ...M.RULES]) [r.plain, r.prec, r.rec, ...(r.cond || []), ...(r.exc || [])].forEach(ok);
+  for (const m of ["", ...M.dir().map((x) => x.id)]) for (const e of Object.values(M.context(() => ({ marja: { id: m }, refer: [] })).R.EDITIONS)) ok(e.en);
+  for (const q of R.OPEN) { ok(q.title); ok(q.text); assert.deepEqual(AU.OPEN[q.id], [AU.t(q.title), AU.t(q.text)]); }
+  for (const id of new Set(M.RULES.map((r) => r.rule))) assert.match(AU.title(id), /^[^A-Za-z]{2,}$/, id);
+  for (const m of M.dir()) assert.ok(AU.NAMES[m.id], m.id);
+});
+test("numbers in the Arabic rulings are the numbers of the English ones", () => {
+  const nums = (s) => [...new Set(s.replace(/\{\d\}/g, "").replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/٫/g, ".").replace(/(\d)[,٬](\d)/g, "$1$2").match(/\d+(\.\d+)?/g) || [])].sort().join();
+  const words = /^(1|2|60)$/; // "1 calf" and "feed sixty of the 60" are written as words
+  for (const [k, v] of Object.entries(AU.T)) if (nums(k) !== nums(v)) for (const n of nums(k).split(",").concat(nums(v).split(",")).filter((n) => !(nums(k).split(",").includes(n) && nums(v).split(",").includes(n)))) assert.match(n || "1", words, k + " → " + v);
 });
