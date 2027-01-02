@@ -7,6 +7,7 @@
 .hkpg .row2{flex-wrap:wrap}
 .hkpg .row2 .btn{flex:1 1 auto}
 .hk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.hk2+.card{margin-top:16px}
 .hkh{margin:28px 0 12px}
 .hkpg .card h2{font-size:18px}
 .hkpg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -29,7 +30,7 @@
 .hktile .small{overflow-wrap:anywhere}
 .hkbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;height:190px;border-bottom:0}
 .hkbars button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;padding:24px 0 0;border:0;background:none;border-radius:8px}
-.hkbars i{display:block;width:min(36px,70%);background:var(--acc);border-radius:4px 4px 0 0;flex:none;max-height:calc(100% - 26px)}
+.hkbars i{display:block;width:min(36px,70%);background:var(--acc);border-radius:4px 4px 0 0;flex:none;height:calc((100% - 26px) * var(--v))}
 .hkbars em{font-style:normal;font-size:12px;color:var(--mute);height:20px;flex:none}
 .hkbars .tip{position:absolute;top:0;font-size:12px;font-weight:600;opacity:0;transition:opacity .12s}
 .hkbars button:hover,.hkbars button:focus-visible{background:var(--bg)}
@@ -98,7 +99,7 @@
 
 /* tab bar with Home in it */
 nav.tabs.hkg .wide{display:none}
-@media(max-width:899px){nav.tabs.hkg{grid-template-columns:repeat(7,minmax(0,1fr))}nav.tabs.hkg a{font-size:11px;text-align:center;line-height:1.2}}
+@media(max-width:899px){nav.tabs.hkg{grid-template-columns:repeat(7,minmax(0,1fr))}nav.tabs.hkg a{font-size:11px;text-align:center;line-height:1.2;white-space:normal}}
 @media(min-width:900px){nav.tabs.hkg .wide{display:flex}nav.tabs.hkg .wide:nth-last-child(2){margin-top:10px}}
 @media(min-width:900px) and (max-height:760px){nav.tabs.hkg{overflow-y:auto}}
 @media(max-width:800px){.hk2,.hkcontact{grid-template-columns:minmax(0,1fr)}.hktiles,.hkcards{grid-template-columns:repeat(2,minmax(0,1fr))}.hkpoints{grid-template-columns:minmax(0,1fr)}}

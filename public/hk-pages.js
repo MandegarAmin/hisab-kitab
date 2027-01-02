@@ -2,7 +2,7 @@
 // Contact us (for everyone). index.html calls HK_PAGES once with what the pages share with the app.
 window.HK_PAGES = function (app) {
   var S = app.S, $ = app.$, esc = app.esc, guest = !!window.HK_GUEST, HG = window.HKGuest;
-  var cfg = window.HISAB_CONFIG || {}, main = document.querySelector("main");
+  var cfg = window.HISAB_CONFIG || {}, U = window.HK_I18N.u, main = document.querySelector("main");
   var LAST = "month"; // the tab to go back to from About and Contact
 
   var ICO = {
@@ -83,8 +83,8 @@ window.HK_PAGES = function (app) {
     var max = Math.max.apply(null, ms.map(function (m) { return m.v; }));
     if (!max) return '<div class="empty">Your spending for the last six months will show here.</div>';
     return '<div class="hkbars">' + ms.map(function (m) {
-      var tip = app.label(m.k) + ": " + app.money(m.v);
-      return '<button type="button" data-g="month" data-k="' + m.k + '" aria-label="' + esc(tip) + '"><span class="tip num">' + esc(app.money(m.v)) + '</span><i style="height:' + Math.max(1, m.v / max * 100).toFixed(1) + '%"></i><em>' + esc(app.label(m.k).slice(0, 3)) + "</em></button>";
+      var tip = app.label(m.k) + " · " + app.money(m.v);
+      return '<button type="button" data-g="month" data-k="' + m.k + '" aria-label="' + esc(tip) + '"><span class="tip num">' + esc(app.money(m.v)) + '</span><i style="--v:' + Math.max(0.01, m.v / max).toFixed(3) + '"></i><em>' + esc(app.label(m.k).slice(0, 3)) + "</em></button>";
     }).join("") + "</div>";
   }
   function tight(now) {
@@ -93,7 +93,7 @@ window.HK_PAGES = function (app) {
     if (!rows.length) return '<div class="empty">Set a budget and the categories closest to their limit will show here.</div>';
     return rows.map(function (x) {
       var over = x.a > x.b;
-      return '<div class="hkmeter"><span class="n">' + esc(x.n) + '</span><span class="num small">' + esc(app.money(x.a) + " / " + app.money(x.b)) + '</span><span class="bar"><span style="width:' + Math.min(100, x.a / x.b * 100).toFixed(1) + "%;background:" + (over ? "var(--bad)" : esc(x.col)) + '"></span></span>' + (over ? '<span class="pill p-bad">Over budget</span>' : "") + "</div>";
+      return '<div class="hkmeter"><span class="n">' + esc(U(x.n)) + '</span><span class="num small">' + esc(app.money(x.a) + " / " + app.money(x.b)) + '</span><span class="bar"><span style="width:' + Math.min(100, x.a / x.b * 100).toFixed(1) + "%;background:" + (over ? "var(--bad)" : esc(x.col)) + '"></span></span>' + (over ? '<span class="pill p-bad">Over budget</span>' : "") + "</div>";
     }).join("");
   }
   function home() {
@@ -110,7 +110,7 @@ window.HK_PAGES = function (app) {
         tile("Spent this month", app.money(c.total), bud ? app.pct(c.total / bud) + " of budget" : "No budgets set") +
         tile("Money left over", app.money(c.left), "Income minus spending") +
         tile("Savings rate", app.pct(c.rate), "Share of income you keep") +
-        (bill ? tile("Next bill", app.money(bill.a), bill.n + " · " + app.dueLabel(bill.d)) : tile("Next bill", "–", "Nothing due")) +
+        (bill ? tile("Next bill", app.money(bill.a), U(bill.n) + " · " + app.dueLabel(bill.d)) : tile("Next bill", "–", "Nothing due")) +
       "</div>" +
 
       '<div class="hk2"><div class="card"><h2>Spending, last six months</h2>' + bars(now) + '</div><div class="card"><h2>Closest to the limit</h2>' + tight(now) + "</div></div>" +
@@ -145,7 +145,7 @@ window.HK_PAGES = function (app) {
     var b = e.target.closest("[data-g]"); if (!b || !guest) return;
     var g = b.dataset.g;
     if (g === "own") { var had = JSON.parse(JSON.stringify(S)); load(HG.ownOnly(S)); app.toast("Example numbers removed", function () { load(had); }); scrollTo(0, 0); }
-    else if (g === "examples") { var s = HG.sample(); s.settings.cats = S.settings.cats; load(s); scrollTo(0, 0); }
+    else if (g === "examples") { var s = HG.sample(); s.settings.cats = S.settings.cats; s.settings.lang = S.settings.lang; load(s); scrollTo(0, 0); }
     else if (g === "add") app.addExpense();
     else if (g === "month") { app.setMonth(b.dataset.k); location.hash = "month"; }
     else if (g === "end") { $("hkend").hidden = false; $("hkend").scrollIntoView({ block: "nearest" }); }

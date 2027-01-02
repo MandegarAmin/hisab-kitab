@@ -101,6 +101,15 @@
     return S;
   }
 
+  // The examples are saved in English and shown in the chosen language, like the built-in categories.
+  function translateExamples() {
+    var saved = window.HK_STRINGS && window.HK_STRINGS.SAVED; if (!saved) return;
+    var s = sample(), add = function (x) { if (saved.indexOf(x) < 0) saved.push(x); };
+    SPEND.forEach(function (x) { add(x[1]); }); add("Phone repair");
+    s.goals.goals.concat(s.goals.debts, s.todo.subs, s.todo.wish, s.todo.setaside).forEach(function (x) { add(x.name); });
+    s.todo.tasks.forEach(function (x) { add(x.title); });
+  }
+
   /* ---------- telling the examples from the visitor's own entries ---------- */
   var isEx = function (x) { return !!x && /^ex-/.test(String(x.id)); };
   var list = function (o, k) { return o && Array.isArray(o[k]) ? o[k] : []; };
@@ -158,6 +167,7 @@
     if (!askedFor && !meta().active) return false;
     setMeta({ active: true, at: Date.now() });
     if (!read(DATA)) write(DATA, sample());
+    translateExamples();
     return true;
   }
   // Someone signed in. Keep the entries for the offer below, but stop opening the trial, or a
