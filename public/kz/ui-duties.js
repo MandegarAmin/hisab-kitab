@@ -82,7 +82,7 @@ window.HK_KZ_DUTIES = function (u) {
   function changeNote() {
     var k = K(), since = !C.id ? "" : k.seen || k.snaps.map(function (s) { return String(s.rulesVersion || ""); }).sort()[0]; if (!since) return "";
     var ch = R.changes(since), old = stale(); if (!ch.length && !old.length) return "";
-    return '<div class="kznote' + (old.length ? " warn" : "") + '"><b>' + t("The rulings in this app were updated.") + "</b>" + (ch.length ? "<ul>" + ch.map(function (h) { return "<li>" + esc(h.topic ? t(h.text, J.TOPICS[h.topic][u.fa() ? "fa" : "en"]) : t(h.text)) + "</li>"; }).join("") + "</ul>" : "") +
+    return '<div class="kznote' + (old.length ? " warn" : "") + '"><b>' + t("The rulings in this app were updated.") + "</b>" + (ch.length ? "<ul>" + ch.map(function (h) { return "<li>" + esc(h.topic ? t(h.text, u.titleOf(J.TOPICS[h.topic])) : t(h.text)) + "</li>"; }).join("") + "</ul>" : "") +
       "<div>" + (old.length ? t("These may have changed. Check them and save again: {0}.", esc(old.join(t(", ")))) : t("None of your saved figures are affected.")) + "</div>" + (ch.length ? '<div class="kzbtns" style="margin-top:8px">' + btn("seen", "Got it", "btn") + "</div>" : "") + "</div>";
   }
   function secOverview(m0) {

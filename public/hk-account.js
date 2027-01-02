@@ -6,6 +6,7 @@
   if (!client) return;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var U = window.HK_I18N.u; // names and addresses are shown as typed
   var user = null;
   var isAdmin = false;
 
@@ -31,7 +32,7 @@
     ".hkacc-who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;display:grid;gap:2px}",
     ".hkacc-who b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     ".hkacc-who span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-    ".hkacc-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 12px;border-radius:10px;text-align:left}",
+    ".hkacc-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 12px;border-radius:10px;text-align:start}",
     ".hkacc-item:hover,.hkacc-item:focus-visible{background:var(--bg)}",
     ".hkacc-item svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;flex:none;color:var(--mute)}",
     ".hkacc-item[hidden],.hkacc-menu [hidden]{display:none!important}",
@@ -48,18 +49,18 @@
     "@container (max-width:560px){html .brow,html .brow:has(.rmc){grid-template-columns:28px 12px minmax(0,1fr) 104px 38px;column-gap:8px;row-gap:0}",
     "html .brow > .grip-h,html .brow > .dot,html .brow > input,html .brow > .rmc{grid-row:span 2}",
     "html .brow > .cname{grid-column:3;grid-row:1;align-self:end;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.2;font-size:15px}",
-    "html .brow > .y{display:block;grid-column:3;grid-row:2;align-self:start;text-align:left;font-size:12px;margin-top:2px}}",
+    "html .brow > .y{display:block;grid-column:3;grid-row:2;align-self:start;text-align:start;font-size:12px;margin-top:2px}}",
     "#hkprof .err:empty,#hkprof .ok:empty{min-height:0;margin:0}",
     "#hkprof .err:not(:empty),#hkprof .ok:not(:empty){margin:2px 0 6px;font-size:14px}",
     "#hkprof .acts{margin-top:4px}",
     "#hkprof .two > .fld{min-width:0}",
-    "#hkprof .fld input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left;line-height:44px}",
-    "#hkprof .fld input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}",
+    "#hkprof .fld input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:start;line-height:44px}",
+    "#hkprof .fld input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}",
     "#hkprof label.btn{display:inline-flex;align-items:center;justify-content:center}",
     "html.hk-badge .scrim .sheet{margin-bottom:var(--hkb,0px);max-height:calc(92vh - var(--hkb,0px));border-radius:22px;padding-bottom:16px}",
     "@media(min-width:700px){html.hk-badge .scrim .sheet{margin-bottom:0;max-height:calc(100vh - 2 * var(--hkb,0px) - 16px)}}",
     ".hkp-top{position:sticky;top:-14px;height:0;z-index:5}",
-    ".hkp-x{position:absolute;right:-6px;top:0;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgb(0 0 0 / .15)}",
+    ".hkp-x{position:absolute;inset-inline-end:-6px;top:0;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgb(0 0 0 / .15)}",
     ".hkp-x svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}",
     "@media(min-width:700px){#hkprof{align-items:center}#hkprof .sheet{border-radius:22px}}",
   ].join("\n");
@@ -117,34 +118,37 @@
     var sp = document.getElementById("sync");
     if (sp && sp.offsetHeight >= 20) document.documentElement.style.setProperty("--hksh", sp.offsetHeight + "px");
     var cs = getComputedStyle(top);
-    var edgeR = parseFloat(cs.paddingRight) || 16;
+    var end = window.HK_I18N.rtl() ? "left" : "right"; // the far edge: everything here mirrors in Persian and Arabic
+    [hright, wrap].forEach(function (x) { x.style.left = x.style.right = ""; });
+    var edgeR = parseFloat(end === "left" ? cs.paddingLeft : cs.paddingRight) || 16;
     var hTop = top.getBoundingClientRect().top;
     top.classList.add("hkl");
     // Sync + night mode: right edge of the page (same margin as the picture), level with the logo row.
     if (hright.parentNode !== top) top.appendChild(hright);
-    hright.style.right = px(edgeR);
+    hright.style[end] = px(edgeR);
     var tr = toprow.getBoundingClientRect();
     hright.style.top = px(tr.top - hTop + (tr.height - hright.offsetHeight) / 2);
-    if ((brand && hits(hright, brand, 12)) || matchMedia("(max-width:460px)").matches) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
+    if ((brand && hits(hright, brand, 12)) || matchMedia("(max-width:460px)").matches) { hright.style[end] = hright.style.top = ""; toprow.appendChild(hright); }
     // Profile picture: right edge of the page, level with the month switcher.
     if (wrap.parentNode !== top) top.appendChild(wrap);
-    wrap.style.position = ""; wrap.style.right = px(edgeR);
+    wrap.style.position = ""; wrap.style[end] = px(edgeR);
     var r = msw.getBoundingClientRect();
     wrap.style.top = px(r.top - hTop + (r.height - wrap.offsetHeight) / 2);
     var arrows = msw.querySelectorAll("button.arr");
     var lastArr = arrows[arrows.length - 1] || msw;
     if (hits(wrap, lastArr, 10)) {
       // Phones: no room beside the switcher, so it joins the night-mode switch in the top row.
-      wrap.style.right = wrap.style.top = ""; wrap.style.position = "relative";
+      wrap.style[end] = wrap.style.top = ""; wrap.style.position = "relative";
       hright.appendChild(wrap);
       if (hright.parentNode === top) {
         var tr2 = toprow.getBoundingClientRect();
         hright.style.top = px(tr2.top - hTop + (tr2.height - hright.offsetHeight) / 2);
-        if ((brand && hits(hright, brand, 12)) || matchMedia("(max-width:460px)").matches) { hright.style.right = hright.style.top = ""; toprow.appendChild(hright); }
+        if ((brand && hits(hright, brand, 12)) || matchMedia("(max-width:460px)").matches) { hright.style[end] = hright.style.top = ""; toprow.appendChild(hright); }
       }
     }
   }
   window.addEventListener("resize", layout);
+  window.addEventListener("hk-lang", function () { layout(); setMenu(false); });
   if (window.ResizeObserver && top) new ResizeObserver(function () { layout(); }).observe(top);
   setTimeout(layout, 0);
 
@@ -154,18 +158,19 @@
   }
   function renderHeader() {
     paintAvatar($("hkacc-av"));
-    $("hkacc-mn").textContent = displayName();
-    $("hkacc-me").textContent = user ? user.email : "";
-    $("hkacc-btn").title = user ? displayName() + " (" + user.email + ")" : "";
+    $("hkacc-mn").textContent = U(displayName());
+    $("hkacc-me").textContent = user ? U(user.email) : "";
+    $("hkacc-btn").title = user ? U(displayName() + " (" + user.email + ")") : "";
     $("hkacc-admin").hidden = !isAdmin;
-    var em = $("hk-acct-email"); if (em) em.textContent = user ? user.email : "";
+    var em = $("hk-acct-email"); if (em) em.textContent = user ? U(user.email) : "";
   }
 
   function placeMenu() {
     var r = $("hkacc-btn").getBoundingClientRect(), m = menu;
     var vw = document.documentElement.clientWidth, vh = window.innerHeight;
     m.style.top = Math.round(Math.min(r.bottom + 8, Math.max(8, vh - m.offsetHeight - 8))) + "px";
-    m.style.right = Math.round(Math.min(Math.max(8, vw - r.right), Math.max(8, vw - m.offsetWidth - 8))) + "px";
+    var far = window.HK_I18N.rtl(), gap = far ? r.left : vw - r.right;
+    m.style.left = m.style.right = ""; m.style[far ? "left" : "right"] = Math.round(Math.min(Math.max(8, gap), Math.max(8, vw - m.offsetWidth - 8))) + "px";
   }
   function setMenu(open) {
     menu.classList.toggle("show", open);
@@ -205,7 +210,8 @@
     '<div class="acts"><span></span><button type="submit" class="btn pri">Save profile</button></div></form>' +
 
     '<div class="sec"><h3>Appearance</h3>' +
-    '<label class="fld">Theme on this device<select id="hkp-theme"><option value="system">Match my device</option><option value="light">Day</option><option value="dark">Night</option></select></label></div>' +
+    '<label class="fld">Theme on this device<select id="hkp-theme"><option value="system">Match my device</option><option value="light">Day</option><option value="dark">Night</option></select></label>' +
+    '<label class="fld" data-i18n="off"><span id="hkp-langl"></span><select id="hkp-lang">' + window.HK_I18N.langs.map(function (l) { return '<option value="' + l + '" lang="' + l + '">' + window.HK_I18N.names[l] + '</option>'; }).join("") + '</select></label></div>' +
 
     '<form class="sec" id="hkp-email" novalidate><h3>Email</h3>' +
     '<label class="fld">Email address<input id="hkp-em" type="email" autocomplete="email"></label>' +
@@ -249,6 +255,7 @@
     $("hkp-cur").value = m.currency || "";
     $("hkp-em").value = user ? user.email : "";
     $("hkp-pw1").value = ""; $("hkp-pw2").value = "";
+    $("hkp-lang").value = window.HK_I18N.lang; $("hkp-langl").textContent = window.HK_I18N.t("Language");
     $("hkp-theme").value = window.HKTheme.choice();
     ["hkp-perr", "hkp-pok", "hkp-eerr", "hkp-eok", "hkp-wer", "hkp-wok", "hkp-xok", "hkp-derr"].forEach(function (id) { $(id).textContent = ""; });
     $("hkp-delbox").hidden = true;
@@ -328,6 +335,7 @@
     } catch (err) { $("hkp-averr").textContent = err.message; }
   };
 
+  $("hkp-lang").onchange = function (e) { window.HK_I18N.set(e.target.value); $("hkp-langl").textContent = window.HK_I18N.t("Language"); };
   $("hkp-theme").onchange = function (e) { window.HKTheme.set(e.target.value); };
 
   $("hkp-email").onsubmit = async function (e) {
@@ -338,7 +346,7 @@
     if (em.toLowerCase() === (user.email || "").toLowerCase()) { $("hkp-eerr").textContent = "That's already your email."; return; }
     var r = await client.auth.updateUser({ email: em }, { emailRedirectTo: new URL("./", location.href).href });
     if (r.error) { $("hkp-eerr").textContent = r.error.message; return; }
-    $("hkp-eok").textContent = "Check " + em + " for a confirmation link.";
+    $("hkp-eok").textContent = "Check " + U(em) + " for a confirmation link.";
   };
 
   $("hkp-pw").onsubmit = async function (e) {

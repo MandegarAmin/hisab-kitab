@@ -4,7 +4,7 @@ window.HK_KZ_MARJA = function (u) {
   "use strict";
   var app = u.app, esc = app.esc, C = u.C, J = u.J, M = u.M, t = u.t, th = u.th, dig = u.dig, day = u.day, K = u.K, F = u.F, note = u.note, btn = u.btn, idA = u.idA, query = "";
   var nowIso = function () { return new Date().toISOString(); };
-  var full = function (m) { return m ? m[u.fa() ? "fa" : "en"] : ""; }, short = function (m) { return m ? m.short[u.fa() ? 1 : 0] : ""; };
+  var full = u.nameOf, short = function (m) { return !m ? "" : u.lang() === "ar" ? window.KZ_AR_UI.NAMES[m.id] || m.short[1] : m.short[u.fa() ? 1 : 0]; };
   function name(id) { return full(J.find(id)) || t("No Marja chosen"); }
   var STAT = { living: ["Living", "p-ok"], deceased: ["Deceased", "p-none"], unverified: ["Status not confirmed", "p-none"] }, CPILL = { full: "p-ok", part: "p-warn", research: "p-none", none: "p-none" };
   function stat(m) { var s = STAT[m.status]; return '<span class="pill ' + s[1] + '">' + t(s[0]) + "</span>"; }
@@ -28,7 +28,7 @@ window.HK_KZ_MARJA = function (u) {
   function bar(mod) { var c = C.id && mod && J.coverage(C.id).modules.find(function (m) { return m.id === mod; }); return '<div class="card kzcard">' + (c ? "<div>" + cover(c.status) + "</div>" : "") + bare() + gapNote(C.me) + '<div class="kzbtns">' + (C.id ? office(C.me) + btn("nav", "See what is covered", "btn", ' data-to="kz-marja"') : btn("marja", "Choose my Marja", "btn pri")) + "</div>" + (C.id ? '<div class="small">' + t("You can still keep and record payments here. No other scholar's ruling is used in its place.") + "</div>" : "") + "</div>"; }
 
   // For a scholar whose sources we couldn't read: what exists, and where to go.
-  function gapNote(m) { var n = m && J.none(m.id); return n ? '<div class="small">' + esc(n[u.fa() ? 1 : 0]) + "</div>" : ""; }
+  function gapNote(m) { var n = m && J.none(m.id); return n ? '<div class="small">' + esc(u.lang() === "ar" ? t(n[0]) : n[u.fa() ? 1 : 0]) + "</div>" : ""; }
   var SAY = { full: "Available according to the published rulings of your selected Marja.", part: "Common calculations are available. Some specialized cases may require additional information.", research: "Additional rulings being researched", none: "Source information unavailable" };
 
   /* ---------- the section ---------- */
@@ -41,7 +41,7 @@ window.HK_KZ_MARJA = function (u) {
       return h + "</section>";
     }
     var m = C.me, c = J.coverage(m.id);
-    h += '<div class="card kzcard"><div class="kzhead"><div><div class="kzname">' + esc(full(m)) + "</div>" + (u.fa() ? "" : '<div class="kzfa" lang="fa" dir="rtl" style="white-space:normal">' + esc(m.fa) + "</div>") + "</div>" + cover(c.status) + "</div>";
+    h += '<div class="card kzcard"><div class="kzhead"><div><div class="kzname">' + esc(full(m)) + "</div>" + (u.rtl() ? "" : '<div class="kzfa" lang="fa" dir="rtl" style="white-space:normal">' + esc(m.fa) + "</div>") + "</div>" + cover(c.status) + "</div>";
     h += '<div class="small">' + (c.calc ? esc(line()) + ". " + t("Rulings version {0}.", dig(String(C.R.VERSION || "–").slice(0, 10))) : "") + "</div>";
     if (!c.calc) h += '<div class="kznote warn">' + t("We couldn't read any source of his rulings yet, so nothing is worked out. Your entries and payments are kept. Please ask his office.") + "</div>";
     else h += '<div class="small">' + t(SAY[c.status]) + " " + t("Each ruling links to the source it was read in.") + "</div>";
@@ -54,7 +54,7 @@ window.HK_KZ_MARJA = function (u) {
     h += '<div class="kzbtns">' + office(m) + btn("compare", "Compare rulings") + btn("refer", "Follow someone else on a precaution") + "</div>";
     return h + '<div class="small">' + t("The app doesn't say who is most learned, and choosing here doesn't make following someone religiously valid. That is between you and the scholars you ask.") + "</div></div></section>";
   }
-  var topic = function (id) { var x = J.TOPICS[id]; return x ? x[u.fa() ? "fa" : "en"] : id; };
+  var topic = function (id) { var x = J.TOPICS[id]; return x ? u.titleOf(x) : id; };
   function covTable(c) { return '<table class="kztab"><tbody>' + c.modules.map(function (m) { var l = m.gaps.concat(m.open.filter(function (x) { return m.gaps.indexOf(x) < 0; })); return "<tr><td>" + t(m.name) + '<div class="small">' + (m.status === "full" || !m.has ? "" : t("Not found or only in part: {0}.", l.map(topic).join(t(", ")))) + "</div></td><td>" + cover(m.status) + "</td></tr>"; }).join("") + "</tbody></table>"; }
   function guidance() { return '<div class="small">' + t("Muslims who follow a Marja usually find one by asking two trustworthy people who can judge scholarship, or through what is widely known among scholars. Ask a scholar you trust. The app can't choose for you.") + "</div>"; }
 
@@ -67,7 +67,7 @@ window.HK_KZ_MARJA = function (u) {
   function profile(m) {
     var c = J.coverage(m.id), langs = C.of(m.id).R.LIST.map(function (r) { return r.lang || "fa"; }).filter(function (x, n, a) { return a.indexOf(x) === n; }), L = { fa: "Persian", en: "English", ar: "Arabic", ur: "Urdu" };
     var rows = [["Status", t(STAT[m.status][0]) + (m.died ? ", " + day(m.died) : "")], ["Official website", m.site ? '<a href="' + esc(m.site) + '" target="_blank" rel="noopener" style="color:inherit"><bdi>' + esc(m.site.replace(/^https:\/\/(www\.)?|\/$/g, "")) + "</bdi></a>" : t("Not confirmed yet")], ["Office", m.office ? esc(m.office) : ""], ["Languages read for this app", langs.map(function (x) { return t(L[x] || x); }).join(t(", "))], ["Details last checked", m.checked ? day(m.checked) : "–"], ["Details from", m.src.map(function (s) { return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener" style="color:inherit"><bdi>' + esc(s[0]) + "</bdi></a>"; }).join("<br>")]];
-    return '<div class="kzcard"><div><div class="kzname">' + esc(full(m)) + '</div><div class="small">' + [m.en, m.fa, m.ar].filter(function (x) { return x && x !== full(m); }).map(function (x) { return "<bdi>" + esc(x) + "</bdi>"; }).join("<br>") + "</div></div><div>" + stat(m) + " " + (J.canChoose(m) ? cover(c.status) : "") + "</div>" + (m.bio[0] ? "<div>" + esc(m.bio[u.fa() ? 1 : 0] || m.bio[0]) + "</div>" : "") +
+    return '<div class="kzcard"><div><div class="kzname">' + esc(full(m)) + '</div><div class="small">' + [m.en, m.fa, m.ar].filter(function (x) { return x && x !== full(m); }).map(function (x) { return "<bdi>" + esc(x) + "</bdi>"; }).join("<br>") + "</div></div><div>" + stat(m) + " " + (J.canChoose(m) ? cover(c.status) : "") + "</div>" + (m.bio[0] ? "<div>" + esc(u.lang() === "ar" ? t(m.bio[0]) : m.bio[u.fa() ? 1 : 0] || m.bio[0]) + "</div>" : "") +
       '<table class="kztab"><tbody>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return "<tr><td>" + t(r[0]) + "</td><td>" + r[1] + "</td></tr>"; }).join("") + "</tbody></table>" + gapNote(m) + (J.canChoose(m) ? covTable(c) : "") + "</div>";
   }
   // Everything that must keep its old result is set aside first, worked out with the rulings it was made with.
@@ -114,12 +114,12 @@ window.HK_KZ_MARJA = function (u) {
   };
   var rulesBtn = function (id) { return u.rules([id]); };
   // A ruling's own summary in the language on screen.
-  function text(r) { return u.fa() ? (r.fx || window.KZ_FA.RULES[r.id]).plain : r.plain; }
+  function text(r) { return u.wordsOf(r).plain; }
 
   /* ---------- finding a ruling ---------- */
   function rulesTop() { if (!C.id) return bar(); return '<div class="card kzcard"><label class="fld" style="margin:0">' + t("Search the rulings of {0}", esc(short(C.me))) + '<input id="kzrq" autocomplete="off" maxlength="80" placeholder="' + esc(t("e.g. inheritance, fitra, 2288")) + '" value="' + esc(query) + '"></label><div id="kzrr">' + results() + "</div>" + (C.R.LIST.length ? "" : bare()) + "</div>"; }
   function results() {
-    if (!query.trim()) return ""; var l = J.searchRulings(C.id, query, { text: function (r) { return r.fx ? "" : window.KZ_FA.RULES[r.id].plain; } });
+    if (!query.trim()) return ""; var l = J.searchRulings(C.id, query, { text: function (r) { return (r.fx ? "" : window.KZ_FA.RULES[r.id].plain) + " " + (u.lang() === "ar" ? u.titleOf(r) + " " + text(r) : ""); } });
     return !l.length ? '<div class="small">' + t("Nothing found among his rulings. Please ask his office.") + "</div>" : '<div class="small">' + t(l.length === 1 ? "{0} ruling found" : "{0} rulings found", dig(l.length)) + "</div>" + l.slice(0, 12).map(function (r) { return '<div class="kzrule">' + u.ruleHtml(r) + "</div>"; }).join("");
   }
   function find(q) { query = String(q || "").slice(0, 80); var b = document.getElementById("kzrr"); if (b) b.innerHTML = results(); }

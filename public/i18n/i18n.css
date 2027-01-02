@@ -1,0 +1,37 @@
+/* The language picker, and what has to be mirrored for Persian and Arabic. Most of the app uses logical properties
+   (margin-inline-start and so on) and needs nothing here. */
+.hk-langsel{position:relative;display:inline-flex;align-items:center;flex:none}
+.hk-langsel svg{position:absolute;inset-inline-start:8px;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;pointer-events:none}
+.hk-langsel select{height:var(--hksh,30px);max-width:128px;border-radius:99px;border:1px solid rgb(255 255 255 / .22);background:rgb(255 255 255 / .12);color:inherit;font:600 13px/1.2 system-ui,"Segoe UI",Tahoma,sans-serif;padding-block:0;padding-inline:29px 8px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.hk-langsel select:focus-visible{outline:2px solid #ffd166;outline-offset:2px}
+.hk-langsel option{color:#111;background:#fff}
+.top .hk-langsel{color:#fff}
+.top-actions .hk-langsel{color:var(--ink,inherit)}
+.top-actions .hk-langsel select{border-color:var(--line,#ccc);background:none;height:38px}
+/* Phones: only the globe. The list still opens with the full names. */
+@media(max-width:560px){.top .hk-langsel svg{inset-inline-start:7px}.top .hk-langsel select{width:30px;padding-inline:0;color:transparent}}
+
+html[lang=fa] body,html[lang=ar] body{font-family:Vazirmatn,"Segoe UI",Tahoma,"Noto Naskh Arabic","Geeza Pro",system-ui,sans-serif}
+html[dir=rtl] *{letter-spacing:0!important} /* joined letters must not be pulled apart */
+html[dir=rtl] .wm b{direction:ltr}
+html[dir=rtl] svg{direction:ltr} /* charts run left to right; text-anchor depends on it */
+html[dir=rtl] .top .cloud,html[dir=rtl] .sky{direction:ltr}
+html[dir=rtl] .ysum{left:auto;right:50%;transform:translateX(50%)}
+html[dir=rtl].exporting .ysum{right:0;transform:none}
+html[dir=rtl] .ywrap::before{left:auto;right:var(--c1,0);background:linear-gradient(to left,rgb(0 0 0 / .14),transparent)}
+html[dir=rtl] .ywrap::after{right:auto;left:0;background:linear-gradient(to right,rgb(0 0 0 / .14),transparent)}
+html[dir=rtl] .dpanel{right:auto;left:0;transform:translateX(-100%);border-radius:0 22px 22px 0;box-shadow:12px 0 40px rgb(0 0 0 / .3)}
+html[dir=rtl] .drawer.open .dpanel{transform:none}
+html[dir=rtl] .toast{padding:10px 16px 10px 10px}
+html[dir=rtl] .tile::after{right:auto;left:-18px}
+html[dir=rtl] .gcard .gbar span,html[dir=rtl] #goalcard .gbar span{background:linear-gradient(270deg,var(--gc),color-mix(in srgb,var(--gc) 55%,#fff))}
+html[dir=rtl] input[inputmode=decimal],html[dir=rtl] input[inputmode=numeric]{direction:ltr}
+html[dir=rtl] input[inputmode=decimal],html[dir=rtl] input[inputmode=numeric],html[dir=rtl] input[type=email],html[dir=rtl] input[type=password]{text-align:right}
+html[dir=rtl] .amt input{text-align:center}
+html[dir=rtl] .inc input,html[dir=rtl] .brow input{text-align:left}
+html[dir=rtl] .calc .cscr{text-align:right}
+@media(max-width:460px){html[dir=rtl] .top .sync{left:auto;right:49px}}
+@media screen and (min-width:900px){
+  html[dir=rtl] .tabs{left:auto;right:0;border-right:0;border-left:1px solid var(--line)}
+  html[dir=rtl] main{margin-left:auto;margin-right:max(92px,calc((100vw - 1100px) / 2))}
+}

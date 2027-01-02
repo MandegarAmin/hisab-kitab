@@ -1,5 +1,6 @@
 (function () {
-  const nf = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const HK = window.HK_I18N, U = (s) => HK.u(s), T = (s) => HK.plain(HK.t(s)); // U: shown as typed. T: for the browser's own dialogs
+  const nf = new Intl.NumberFormat(HK.numbers, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const money = (v) => nf.format(+v || 0);
   const cfg = window.HISAB_CONFIG || {};
   const $ = (id) => document.getElementById(id);
@@ -9,8 +10,8 @@
     for (const c of children) node.append(c);
     return node;
   };
-  const fmtDate = (s) => (s ? new Date(s).toLocaleString() : "Never");
-  const fmtDay = (s) => (s ? new Date(s).toLocaleDateString() : "");
+  const fmtDate = (s) => (s ? new Date(s).toLocaleString(HK.locale()) : "Never");
+  const fmtDay = (s) => (s ? new Date(s).toLocaleDateString(HK.locale()) : "");
 
   if (!cfg.supabaseUrl || !window.supabase) {
     $("admin-gate").textContent = "Accounts aren't configured for this app.";
@@ -90,24 +91,24 @@
         actions.append(b);
       };
       btn("View data", () => viewUser(u));
-      btn("Reset password", () => confirmThen(`Send a password reset email to ${u.email}?`,
-        () => api("sendPasswordReset", { userId: u.id }), `Reset email sent to ${u.email}.`));
+      btn("Reset password", () => confirmThen(`Send a password reset email to ${U(u.email)}?`,
+        () => api("sendPasswordReset", { userId: u.id }), `Reset email sent to ${U(u.email)}.`));
       if (u.id !== me.id) {
         btn(u.banned ? "Enable" : "Disable", () => confirmThen(
-          u.banned ? `Let ${u.email} sign in again?` : `Disable ${u.email}? They won't be able to sign in.`,
+          u.banned ? `Let ${U(u.email)} sign in again?` : `Disable ${U(u.email)}? They won't be able to sign in.`,
           () => api("setBanned", { userId: u.id, banned: !u.banned })));
         btn(u.admin ? "Remove admin" : "Make admin", () => confirmThen(
-          u.admin ? `Remove admin rights from ${u.email}?` : `Make ${u.email} an admin? They will see all users' data.`,
+          u.admin ? `Remove admin rights from ${U(u.email)}?` : `Make ${U(u.email)} an admin? They will see all users' data.`,
           () => api("setAdmin", { userId: u.id, admin: !u.admin })));
         btn("Delete", () => confirmThen(
-          `Permanently delete ${u.email} and all their data? This can't be undone.`,
+          `Permanently delete ${U(u.email)} and all their data? This can't be undone.`,
           () => api("deleteUser", { userId: u.id })), "small ghost danger");
       }
 
       tb.append(el("tr", {},
         el("td", {}, el("div", { className: "who" },
           u.avatar ? el("img", { className: "av", src: u.avatar, alt: "" }) : el("span", { className: "av", textContent: ((u.name || u.email || "?").trim()[0] || "?").toUpperCase() }),
-          el("div", {}, el("div", { textContent: (u.name || "—") + (u.id === me.id ? " (you)" : "") }), el("div", { className: "hint", style: "margin:0", textContent: u.email })))),
+          el("div", {}, el("div", { textContent: (u.name ? U(u.name) : "—") + (u.id === me.id ? " (you)" : "") }), el("div", { className: "hint", style: "margin:0", textContent: U(u.email) })))),
         el("td", { textContent: fmtDay(u.created_at) }),
         el("td", { textContent: fmtDate(u.last_sign_in_at) }),
         el("td", { className: "num", textContent: String(u.months) }),
@@ -119,10 +120,10 @@
   }
 
   async function confirmThen(question, fn, doneMsg) {
-    if (!confirm(question)) return;
+    if (!confirm(T(question))) return;
     const ok = await run(async () => { await fn(); return true; });
     if (ok) {
-      if (doneMsg) alert(doneMsg);
+      if (doneMsg) alert(T(doneMsg));
       await refreshAll();
     }
   }
@@ -137,8 +138,8 @@
     const res = await run(() => api("createUser", { email, password: password || undefined }));
     if (res) {
       $("add-user-msg").textContent = password
-        ? `Created ${res.email}. Share the password with them privately.`
-        : `Invite sent to ${res.email}.`;
+        ? `Created ${U(res.email)}. Share the password with them privately.`
+        : `Invite sent to ${U(res.email)}.`;
       $("new-email").value = "";
       $("new-password").value = "";
       await refreshAll();
@@ -151,7 +152,7 @@
   async function viewUser(u) {
     const d = await run(() => api("viewUserData", { userId: u.id }));
     if (!d) return;
-    $("viewer-title").textContent = `Data for ${d.name ? d.name + " (" + d.email + ")" : d.email}`;
+    $("viewer-title").textContent = `Data for ${U(d.name ? d.name + " (" + d.email + ")" : d.email)}`;
     $("viewer-summary").textContent = `${d.months.length} month(s) with data · ${d.openTasks} open task(s) · ${d.subscriptions} subscription(s) · last change ${d.lastUpdated ? fmtDate(d.lastUpdated) : "never"}`;
     $("viewer-months").replaceChildren(...(d.months.length ? d.months.map((m) => el("tr", {},
       el("td", { textContent: m.month }),
@@ -162,12 +163,12 @@
     $("viewer-latest-title").textContent = d.latestMonth ? `Expenses in ${d.latestMonth}` : "Expenses";
     $("viewer-expenses").replaceChildren(...d.latestExpenses.map((t) => el("tr", {},
       el("td", { textContent: t.date }),
-      el("td", { textContent: t.cat }),
-      el("td", { textContent: t.desc }),
-      el("td", { textContent: t.pay }),
+      el("td", { textContent: U(t.cat) }),
+      el("td", { textContent: U(t.desc) }),
+      el("td", { textContent: U(t.pay) }),
       el("td", { className: "num", textContent: money(t.amt) }))));
     $("viewer-goals").replaceChildren(...(d.goals.length ? d.goals.map((g) => el("li", {},
-      el("span", { textContent: g.name || "(unnamed)" }), el("span", { className: "zero", textContent: `target ${money(g.target)}` })))
+      el("span", { textContent: g.name ? U(g.name) : "(unnamed)" }), el("span", { className: "zero", textContent: `target ${money(g.target)}` })))
       : [el("li", { className: "hint", textContent: "No goals." })]));
     $("viewer").hidden = false;
     $("viewer").scrollIntoView({ behavior: "smooth" });
@@ -189,9 +190,9 @@
     const rows = await api("auditLog");
     $("audit").replaceChildren(...rows.map((r) => el("tr", {},
       el("td", { textContent: fmtDate(r.at) }),
-      el("td", { textContent: r.admin_email || "" }),
-      el("td", { textContent: (ACTION_LABELS[r.action] || r.action) + (r.details && r.details.marja ? ": " + [r.details.marja, r.details.rule, r.details.version && "v" + r.details.version].filter(Boolean).join(" ") : r.details && r.details.role ? ": " + r.details.role : "") }),
-      el("td", { textContent: r.target_email || "" }))));
+      el("td", { textContent: U(r.admin_email) }),
+      el("td", { textContent: (ACTION_LABELS[r.action] || r.action) + (r.details && r.details.marja ? ": " + U([r.details.marja, r.details.rule, r.details.version && "v" + r.details.version].filter(Boolean).join(" ")) : r.details && r.details.role ? ": " + r.details.role : "") }),
+      el("td", { textContent: U(r.target_email) }))));
     if (!rows.length) $("audit").append(el("tr", {}, el("td", { className: "hint", colSpan: 4, textContent: "No admin activity yet." })));
   }
   $("audit-refresh").addEventListener("click", () => run(loadAudit));
@@ -200,6 +201,8 @@
   async function refreshAll() {
     await run(() => Promise.all([loadStats(), loadUsers(), loadAudit()]));
   }
+
+  window.addEventListener("hk-lang", () => { if (me) { if (me.admin) refreshAll(); rulings.load(); } });
 
   // ---------- Start ----------
   (async () => {
@@ -216,13 +219,13 @@
       if (!staff) { $("admin-gate").textContent = err.status === 403 ? "This page is for admins only." : err.message; return; }
       me = { admin: false, email: staff.email };
       document.querySelectorAll("[data-admin]").forEach((n) => { n.hidden = true; });
-      $("admin-who").textContent = `Signed in as ${me.email}`;
+      $("admin-who").textContent = `Signed in as ${U(me.email)}`;
       $("admin-gate").hidden = true;
       $("admin-main").hidden = false;
       await rulings.load();
       return;
     }
-    $("admin-who").textContent = `Signed in as ${me.email}`;
+    $("admin-who").textContent = `Signed in as ${U(me.email)}`;
     $("admin-gate").hidden = true;
     $("admin-main").hidden = false;
     await refreshAll();
