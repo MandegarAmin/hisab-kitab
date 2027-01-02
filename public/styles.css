@@ -13,17 +13,17 @@
   background: var(--bg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171a;
-    --card: #1e2125;
-    --ink: #e8e6e1;
-    --muted: #9aa1ab;
-    --line: #2e3238;
-    --accent: #2dd4bf;
-    --pos: #4ade80;
-    --neg: #f87171;
-  }
+/* Night mode: hk-theme.js sets this class from the device or the saved choice. */
+:root.hk-dark {
+  color-scheme: dark;
+  --bg: #15171a;
+  --card: #1e2125;
+  --ink: #e8e6e1;
+  --muted: #9aa1ab;
+  --line: #2e3238;
+  --accent: #2dd4bf;
+  --pos: #4ade80;
+  --neg: #f87171;
 }
 
 * { box-sizing: border-box; }
