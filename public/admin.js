@@ -114,7 +114,7 @@
         el("td", { className: "num", textContent: String(u.months) }),
         el("td", { className: "num", textContent: String(u.expenses) }),
         el("td", { textContent: u.last_activity ? fmtDate(u.last_activity) : "None" }),
-        el("td", { textContent: status.join(", ") }),
+        el("td", { textContent: status.join(" · ") }),
         actions));
     }
   }
