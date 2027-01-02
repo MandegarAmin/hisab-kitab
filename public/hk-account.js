@@ -19,7 +19,7 @@
     // Night-mode switch at the same height as the Synced pill.
     ".top .thsw{width:50px;height:var(--hksh,28px)}",
     ".top .thsw .knob{top:2px;left:2px;width:calc(var(--hksh,28px) - 6px);height:calc(var(--hksh,28px) - 6px)}",
-    ".top .thsw[aria-checked=true] .knob{transform:translateX(calc(50px - var(--hksh,28px)))}",
+    ":root.hk-dark .top .thsw .knob{transform:translateX(calc(50px - var(--hksh,28px)))}",
     ".top .thsw svg{width:13px;height:13px}",
     ".top .thsw .st:nth-of-type(1){left:10px;top:7px}.top .thsw .st:nth-of-type(2){left:17px;top:15px}.top .thsw .st:nth-of-type(3){left:7px;top:17px}",
     "@media(max-width:760px){.hkacc-btn{width:38px;height:38px}}",
@@ -205,7 +205,7 @@
     '<div class="acts"><span></span><button type="submit" class="btn pri">Save profile</button></div></form>' +
 
     '<div class="sec"><h3>Appearance</h3>' +
-    '<label class="fld">Theme on this device<select id="hkp-theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my device</option></select></label></div>' +
+    '<label class="fld">Theme on this device<select id="hkp-theme"><option value="system">Match my device</option><option value="light">Day</option><option value="dark">Night</option></select></label></div>' +
 
     '<form class="sec" id="hkp-email" novalidate><h3>Email</h3>' +
     '<label class="fld">Email address<input id="hkp-em" type="email" autocomplete="email"></label>' +
@@ -249,8 +249,7 @@
     $("hkp-cur").value = m.currency || "";
     $("hkp-em").value = user ? user.email : "";
     $("hkp-pw1").value = ""; $("hkp-pw2").value = "";
-    var th = null; try { th = localStorage.getItem("hk-theme"); } catch (e) { /* ignore */ }
-    $("hkp-theme").value = th === "dark" || th === "light" ? th : "system";
+    $("hkp-theme").value = window.HKTheme.choice();
     ["hkp-perr", "hkp-pok", "hkp-eerr", "hkp-eok", "hkp-wer", "hkp-wok", "hkp-xok", "hkp-derr"].forEach(function (id) { $(id).textContent = ""; });
     $("hkp-delbox").hidden = true;
     scrim.classList.add("show");
@@ -329,15 +328,7 @@
     } catch (err) { $("hkp-averr").textContent = err.message; }
   };
 
-  $("hkp-theme").onchange = function (e) {
-    var v = e.target.value, want = v;
-    try {
-      if (v === "system") { localStorage.removeItem("hk-theme"); want = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-    } catch (_) { /* ignore */ }
-    var now = document.documentElement.classList.contains("hk-dark") ? "dark" : "light";
-    if (want !== now && $("themebtn")) $("themebtn").click();
-    if (v === "system") { try { localStorage.removeItem("hk-theme"); } catch (_) { /* ignore */ } }
-  };
+  $("hkp-theme").onchange = function (e) { window.HKTheme.set(e.target.value); };
 
   $("hkp-email").onsubmit = async function (e) {
     e.preventDefault();
