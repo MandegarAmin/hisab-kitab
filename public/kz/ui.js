@@ -318,13 +318,22 @@ window.HK_KZ = function (app) {
     return '<label class="fld">' + f.label + '<input id="' + id + '" data-k="' + f.k + '"' + (f.t === "date" ? ' type="date"' : f.t === "amt" || f.t === "num" ? ' inputmode="decimal" autocomplete="off" dir="ltr"' : ' maxlength="' + (f.max || 80) + '" autocomplete="off"') + ' value="' + esc(v == null ? "" : v) + '" placeholder="' + esc(f.ph || (f.t === "amt" ? dig(fa() ? "0" : "0.00") : "")) + '">' + hint + "</label>";
   }
   function drawForm() {
-    var ae = document.activeElement, fk = ae && $("kzform").contains(ae) ? ae.id : "", h = '<div class="grab"></div><h2 style="text-align:center">' + (form.raw ? form.title : t(form.title)) + "</h2>";
+    var ae = document.activeElement, fk = ae && $("kzform").contains(ae) ? ae.id : "", h = '<div class="grab"></div><div class="kztop">' + (trail.length ? '<button type="button" class="btn" data-f="back"><span aria-hidden="true">' + (fa() ? "→" : "←") + "</span> " + t("Back") + "</button>" : "<span></span>") + "<h2>" + (form.raw ? form.title : t(form.title)) + '</h2><button type="button" class="dclose" data-f="close" aria-label="' + esc(t("Close")) + '">✕</button></div>';
     form.shown = form.fields(form.d).filter(Boolean); form.shown.forEach(function (f) { h += fieldHtml(f, form.d); });
     h += '<div class="err" id="kzerr" role="alert"></div><div class="acts">' + (form.del ? '<button type="button" class="btn dan" data-f="del">' + t(form.sure ? "Really delete?" : "Delete") + "</button>" : "") + '<span style="flex:1"></span><button type="button" class="btn" data-f="close">' + t(form.save ? "Cancel" : "Close") + "</button>" + (form.save ? '<button type="submit" class="btn pri">' + t(form.ok || "Save") + "</button>" : "") + "</div>";
     $("kzform").innerHTML = h; if (fk && $(fk)) $(fk).focus();
   }
-  function openForm(o) { form = o; o.d = o.d || {}; drawForm(); $("kzdlg").classList.add("show"); $("kzform").scrollTop = 0; setTimeout(function () { var f = $("kzform").querySelector("input,select,[data-f=close]"); if (f) f.focus(); }, 60); }
-  function closeForm() { $("kzdlg").classList.remove("show"); form = null; }
+  var trail = []; // the windows underneath: opening one from inside another keeps the first, as it was left, for the Back button
+  function openForm(o) {
+    if (form) { var b = document.activeElement; trail.push({ form: form, top: $("kzform").scrollTop, act: b && b.dataset.act, id: b && b.dataset.id }); }
+    form = o; o.d = o.d || {}; drawForm(); $("kzdlg").classList.add("show"); $("kzform").scrollTop = 0;
+    setTimeout(function () { var f = $("kzform").querySelector("input,select") || $("kzform").querySelector("[data-f]"); if (f) f.focus({ preventScroll: true }); }, 60);
+  }
+  function backForm() {
+    var x = trail.pop(); if (!x) return closeForm(); form = x.form; drawForm(); $("kzform").scrollTop = x.top;
+    var f = [].find.call($("kzform").querySelectorAll("[data-act]"), function (b) { return b.dataset.act === x.act && b.dataset.id === x.id; }) || $("kzform").querySelector("[data-f]"); f.focus({ preventScroll: true });
+  }
+  function closeForm() { $("kzdlg").classList.remove("show"); form = null; trail = []; }
   // Reads the visible fields only, so answers to questions that no longer apply are dropped.
   function readForm() {
     var o = {}, bad = null;
@@ -548,7 +557,7 @@ window.HK_KZ = function (app) {
     if (el.type === "checkbox") { if (el.dataset.o) { form.d[k] = Object.assign({}, form.d[k]); if (el.checked) form.d[k][el.dataset.o] = 1; else delete form.d[k][el.dataset.o]; } else { form.d[k] = el.checked; drawForm(); } }
     else { form.d[k] = el.value; if (el.tagName === "SELECT") drawForm(); else if (form.live) form.live(form.d); } });
   dlg.addEventListener("click", function (e) { if (!form) return; if (e.target === dlg) return closeForm(); var r = e.target.closest("[data-act]"); if (r) { var a = r.dataset.act; return ACT[a] ? ACT[a](r.dataset.id, r) : FORMS[a] && FORMS[a](r.dataset.id, r); } var b = e.target.closest("[data-f]"); if (!b) return;
-    if (b.dataset.f === "close") return closeForm(); if (!form.sure) { form.sure = true; b.textContent = t("Really delete?"); return; } form.del(); closeForm(); done(); });
+    if (b.dataset.f === "close") return closeForm(); if (b.dataset.f === "back") return backForm(); if (!form.sure) { form.sure = true; b.textContent = t("Really delete?"); return; } form.del(); closeForm(); done(); });
   fm.addEventListener("submit", function (e) { e.preventDefault(); if (!form || !form.save) return; var r = readForm(), err = r.bad || form.save(r.d); if (err) { $("kzerr").textContent = t(err); return; } var say = form.said; closeForm(); done(say); });
   addEventListener("keydown", function (e) { if (e.key === "Escape" && form) { e.stopImmediatePropagation(); closeForm(); } }, true);
   $("kprint").onclick = ACT.print;
